@@ -17,6 +17,9 @@ async function renderDashboard(container: HTMLElement): Promise<void> {
   const { App } = await import('./App');
   const app = new App(container);
   await app.init();
+  // Entrées animées des panneaux, de la fiche et des fenêtres (Motion, à la demande).
+  const { watchEntrances, APP_ENTRANCE_RULES, APP_ROOT_ATTRIBUTES } = await import('./utils/motion.ts');
+  watchEntrances(container, APP_ENTRANCE_RULES, APP_ROOT_ATTRIBUTES);
 }
 
 // Stale-chunk guard : voir utils/stale-chunk.ts. Rechargement à chaque nouveau déploiement,

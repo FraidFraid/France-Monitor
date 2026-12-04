@@ -358,6 +358,10 @@ export default defineConfig(({ mode }) => {
             if (id.includes('vite/preload-helper')) return 'vendor-preload-helper';
             if (id.includes('maplibre-gl')) return 'maplibre';
             if (id.includes('node_modules/d3')) return 'd3';
+            // Motion (animations) : chargé à la demande (src/utils/motion.ts), jamais dans le lot critique.
+            // Le module relais motion-lib.ts va dans le même lot : laissé seul, il est fusionné dans le lot d'entrée,
+            // qui importe alors Motion dès le premier affichage.
+            if (/node_modules\/(motion|motion-dom|motion-utils|framer-motion)\//.test(id) || id.endsWith('src/utils/motion-lib.ts')) return 'motion';
             if (id.includes('@huggingface/transformers')) return 'transformers';
             if (id.includes('onnxruntime-web')) return 'onnxruntime';
             // Deck.gl ecosystem — ~750 KB, cached independently from app code.

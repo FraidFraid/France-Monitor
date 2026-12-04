@@ -1,3 +1,4 @@
+import { animateLanding } from './landing-motion.ts';
 import { getCurrentLanguage, onLanguageChange, setLanguage, t } from './services/i18n.ts';
 
 // Dimensions intrinsèques des variantes 1440w générées par
@@ -363,6 +364,8 @@ export function renderLandingPage(container: HTMLElement): void {
       }
     });
   });
+
+  animateLanding(container);
 
   if (!isLandingSubscribed) {
     isLandingSubscribed = true;

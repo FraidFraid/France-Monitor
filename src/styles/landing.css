@@ -567,6 +567,11 @@
   .landing-main { padding-bottom: 84px; }
 }
 
+/* Entrée animée (Motion, src/landing-motion.ts) : les blocs marqués attendent leur révélation.
+   La classe est retirée dès que Motion prend la main, ou au bout de 1,5 s s'il n'arrive pas. */
+.landing-motion [data-reveal] { opacity: 0; }
+
 @media (prefers-reduced-motion: reduce) {
+  .landing-motion [data-reveal] { opacity: 1; }
   .landing-button__arrow, .landing-hero-card__go, .landing-hero-card--link img, .landing-sticky-cta { transition: none; }
 }
