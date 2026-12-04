@@ -419,8 +419,8 @@
               tandis que les services métier gèrent l'accès aux données, le cache, les enrichissements et la logique de restitution.
             </p>
             <p>
-              Les routes <code>/api/*</code> sont servies par des fonctions Vercel en production. En local, des plugins Vite émulent
-              ces proxys pour garder une expérience de développement proche de la production.
+              Les routes <code>/api/*</code> sont servies en production par un serveur Node unique, sur une machine virtuelle placée derrière Cloudflare.
+              Les collectes périodiques (presse, carburants, note de situation, archives) sont lancées par des minuteurs du système. En local, le serveur de développement Vite exécute les mêmes gestionnaires de routes.
             </p>
             <p>
               La carte utilise deux moteurs selon le contexte : <code>Deck.gl + MapLibre</code> sur desktop, <code>D3/SVG</code> sur mobile ou machines plus limitées.
@@ -447,7 +447,7 @@
                 </tr>
                 <tr>
                   <td>Backend léger</td>
-                  <td>Vercel Serverless Functions, Upstash Redis, proxys spécialisés.</td>
+                  <td>Serveur Node (routeur unique des routes <code>/api/*</code>), Caddy, minuteurs systemd, Postgres (Neon), cache Upstash Redis.</td>
                 </tr>
                 <tr>
                   <td>IA</td>

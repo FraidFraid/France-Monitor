@@ -1,80 +1,71 @@
 # Roadmap
 
-This roadmap is aligned with the goal of turning France Monitor from a France-focused prototype into a reusable European open-source geospatial monitoring commons.
+France Monitor is a France-focused situational awareness platform built on public data. This page states what is done, what is in progress and what is deferred. It carries the project's own milestones and is not tied to any funding programme.
 
-## M1 — Open-source Release and Documentation
+Status as of December 2026: beta v2, public instance at `francemonitor.com`, no institutional user yet, everything runs on free tiers.
 
-Deliverables:
+## M1: Open-source release and documentation
 
-- public GitHub repository
-- MIT license
-- CI quality gates
+Done:
+
+- public GitHub repository under AGPL-3.0, CI quality gates (lint, typecheck, tests, build, generated-files check)
 - contribution guide and issue/PR templates
-- public architecture, deployment, data-source, privacy, and roadmap docs
-- clear project page on `francemonitor.com`
+- public pages on `francemonitor.com`: about, methodology, documentation, legal, contact, source quality
+- architecture, deployment, data-source, privacy and classification docs
 
-Status: in progress.
+## M2: Stable data model and API contracts
 
-## M2 — Stable Data Model and API Contracts
+Done:
 
-Deliverables:
+- read-only public API with an OpenAPI 3.1 contract at `/openapi.json` (version 0.1.0, experimental)
+- consolidated news events with severity, status and change log (`/api/events*`)
+- alert feeds in standard formats: CAP and Atom (`/api/alerts/cap`, `/api/alerts/atom`)
+- source attribution in every map tooltip and legend, computed source reliability scores
 
-- documented event and source schemas
-- stable `/api/*` response contracts
-- source attribution metadata
-- cache and freshness metadata
-- typed examples for news, weather, energy, transport, and cyber signals
+Next:
 
-## M3 — Reproducible Ingestion Pipelines
+- freeze the response schemas and announce a stability policy (leave "experimental")
+- typed examples per domain (news, weather, energy, transport, cyber)
 
-Deliverables:
+## M3: Reproducible ingestion and memory
 
-- source-by-source ingestion documentation
-- test fixtures for critical sources
-- failure and fallback behavior documentation
-- scheduled refresh guidance
-- reproducible France reference dataset where legally possible
+Done:
 
-Status: server-side news ingestion is live (2026-06): a 5-minute cron collects ~40 RSS feeds into Postgres (Neon) with content-hash deduplication, keyword classification, geocoding, per-feed backoff scheduling, and 90-day retention. The client consumes `/api/news` and falls back to direct feed fetching if the API is unavailable. Test suite: `npm run test:ingest`.
+- server-side news ingestion every 30 minutes (about 40 RSS feeds, Postgres, content-hash deduplication, keyword classification with LLM arbitration, geocoding, 90-day retention). Test suite: `npm run test:ingest`
+- national score recorded server-side every 15 minutes, situation notes archived every 6 hours for 90 days
+- shared national brief: written once server-side, read by every visitor
+- replay tooling: the score and the anticipation rules are replayed on archived days before any rule change (`npm run replay:score`, `npm run replay:anticipation`, reports in `docs/rejeu/`)
+- Anticipation engine (beta): deterministic rules producing evidence-backed hypotheses of consequences, with a public track record of hits and misses
 
-Next steps (validated):
+Next:
 
-- history endpoint surfaced in the UI (`/api/news/history`)
-- optional server-side LLM classification (Groq) behind `GROQ_API_KEY`
-- periodic situation snapshots (energy, weather vigilance, floods) into `situation_snapshots`
-- active alerting, event replay/timeline
-- source reliability scoring (Admiralty scale)
+- source-by-source ingestion documentation and fixtures for the critical sources
+- public source registry
 
-## M4 — European Reusability
+## M4: Reuse beyond France
 
-Deliverables:
+Not started. Deliverables:
 
-- country connector pattern
-- one non-France example connector
+- "how to add a country or a territory" guide
+- country connector pattern and one non-France example connector
 - multi-country administrative geography abstraction
-- self-hosting guide for the API proxy layer
-- deployment checklist for civic-tech/research reuse
+- English version of the self-hosting guide (`docs/deployment-oracle.md` is in French)
 
-## Longer-term Work
+Several sources are already European or global (ENTSOG and GIE gas data, EMSC earthquakes, GDACS alerts, ECB indicators, Copernicus EMS), which is the starting point for a second country.
+
+## M5: Restricted access and institutional deployment (deferred, decision 2026-07)
+
+The public instance stays fully open. This milestone only applies to dedicated institutional deployments and is deferred until a concrete demo or partnership requires it:
+
+- opt-in protected mode via an environment variable (unset = current public behaviour)
+- separate deployment recipe for a préfecture or ministry demo
+- ProConnect (AgentConnect) authentication for state agents
+- role-based access per layer or feature
+- sovereign hosting (French provider) and a sovereign LLM endpoint: deferred until the project is funded
+
+## Longer-term work
 
 - Playwright end-to-end tests for critical UI flows
 - stronger API contract tests
-- optional PostGIS-backed storage model
-- public source registry
 - exportable situation snapshots
 - accessibility and mobile map parity improvements
-
-## M5 — Restricted Access & Institutional Deployment (deferred, decision 2026-07)
-
-The public instance stays fully open. This milestone only applies to dedicated
-institutional deployments, and is intentionally deferred until a concrete
-demo/partnership requires it:
-
-- opt-in protected mode via environment variable (`DEMO_ACCESS_PASSWORD`-style
-  gate; unset = current public behavior, so the main deployment is unaffected)
-- separate demo deployment recipe (Vercel project + env) for
-  préfecture/ministry demos
-- session middleware reusable for the next step
-- ProConnect (AgentConnect) authentication for state agents
-- role-based access (RBAC) per layer/feature, aligned with the
-  "orientation ministères" positioning docs

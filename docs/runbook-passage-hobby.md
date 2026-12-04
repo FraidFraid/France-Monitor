@@ -1,4 +1,6 @@
-# Runbook — passage Vercel Pro → Hobby
+# Runbook : passage Vercel Pro → Hobby (historique)
+
+> **Document historique.** Depuis le 28/09/2026 la production ne tourne plus sur Vercel, Railway ni Render, mais sur une VM Oracle derrière Cloudflare. La procédure en vigueur est `docs/deployment-oracle.md`. Ce runbook est gardé pour mémoire.
 
 Objectif : réduire la facture mensuelle de **≈23 €/mois (Vercel Pro ≈18,5 € + Railway ≈4,6 €) à ≈4,6 €/mois (Railway seul)**, une fois que le routeur API unique (`api/index.js` + `api/_handlers/**`, voir `docs/deployment.md` §1) a supprimé le blocage du plafond de 12 fonctions par déploiement sur le palier Hobby.
 

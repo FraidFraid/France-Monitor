@@ -12,7 +12,7 @@ France Monitor expose une petite API de **lecture** permettant à des tiers (adm
 
 Les données proviennent de **sources ouvertes** (RTE/ODRE, NASA FIRMS, ENTSOG, CERT‑FR, HaveIBeenPwned, RansomwareLive, flux RSS de presse, etc.). Un élément remonté par l'API est un **signal, pas un fait confirmé** : il peut être approximatif, retardé, dédoublonné imparfaitement ou géolocalisé grossièrement. Ne l'utilisez pas comme source unique pour une décision critique, et recoupez toujours avec la source amont citée.
 
-L'API est au stade **0.1.0 (expérimental)**. Aucune garantie de stabilité formelle du contrat n'est offerte à ce stade : les schémas de réponse peuvent évoluer. Le code et la spécification sont sous licence **MIT** ; les données restent soumises aux licences de leurs sources amont.
+L'API est au stade **0.1.0 (expérimental)**. Aucune garantie de stabilité formelle du contrat n'est offerte à ce stade : les schémas de réponse peuvent évoluer. Le code et la spécification sont sous licence **AGPL-3.0** ; les données restent soumises aux licences de leurs sources amont.
 
 ## Endpoints couverts
 

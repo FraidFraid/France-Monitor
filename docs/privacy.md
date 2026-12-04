@@ -30,6 +30,10 @@ To rate the severity of press articles, the ingestion server sends each article'
 
 See `docs/classification.md` for the classification rules and their measured behaviour.
 
+### National brief
+
+The national brief is written once server-side, every 15 minutes at most, from consolidated press events and detected situations, then read by every visitor. No LLM call is made per visitor and no visitor data is part of the prompt. The same provider setting and the same limitation apply.
+
 ## Safety Boundaries
 
 France Monitor is a monitoring and correlation tool. It is not:

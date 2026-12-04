@@ -18,7 +18,7 @@ npm run build
 - Do not add React, Vue, Svelte, or another UI framework.
 - Keep frontend code in Vanilla TypeScript with direct DOM manipulation.
 - Use `[lng, lat]` coordinate order everywhere.
-- Add new data sources through the existing service + dev proxy + Vercel API pattern.
+- Add new data sources through the existing pattern: a client service in `src/services/`, a route handler in `api/_handlers/`, then `npm run generate:api-routes` (see `docs/deployment.md`).
 - Prefer local/private AI processing. Cloud LLM access must go through server-side endpoints.
 - Do not add large dependencies without checking bundle impact.
 

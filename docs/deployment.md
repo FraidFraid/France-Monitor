@@ -1,62 +1,57 @@
 # Deployment
 
-Real topology as of the September 2026 infrastructure audit (`docs/audit-2026-09-infrastructure.md`, read that document for the full detail and the reasoning behind each choice). This page is the operational reference: who runs what, how the environment variables are laid out, how the single API router works, and the local dev commands.
+Operational reference: who runs what in production, how the single API router works, how tasks are scheduled, and the local dev commands.
 
-## 0. Topology — who does what
+Since 2026-09-28 the production runs on **one Oracle Cloud "Always Free" VM (Paris region) behind Cloudflare**, for 0 €/month. The step-by-step procedure (accounts, secrets, backup, rollback) is `docs/deployment-oracle.md` (in French). The previous Vercel + Railway + Render topology is described in `docs/audit-2026-09-infrastructure.md` and `docs/runbook-passage-hobby.md`, both kept as history.
+
+## 0. Topology: who does what
 
 ```
 Browser (every visitor)
-  ├─ HTTPS  → Vercel        (static site + /api/*)
-  ├─ WSS    → Render        (AIS relay, ais-relay.js)
-  ├─ HTTPS  → Railway       (radar rasters, served directly to the browser)
-  └─ HTTPS  → ~40 public APIs called directly (Hub'Eau, ODRE, EDF opendata, geo.api.gouv.fr,
-              api-adresse/BAN, data.gouv.fr, NOAA SWPC, RainViewer, Carto tiles, NASA GIBS…)
+  ├─ HTTPS / WSS → Cloudflare (DNS, CDN, TLS, cache) → the VM
+  └─ HTTPS       → public APIs called directly (Hub'Eau, ODRE, geo.api.gouv.fr,
+                   api-adresse/BAN, data.gouv.fr, NOAA SWPC, map tiles, NASA GIBS…)
 
-Vercel — project `france-monitor` (functions in fra1, CDN observed in cdg1)
-  ├─ dist/ static hosting (index.html, hashed assets, service worker, about/methodology/legal/contact/docs)
-  ├─ ONE serverless function (api/index.js) serving every /api/* route (see §1)
-  ├─ 3 dedicated functions: api/ingest/news.ts, api/fuel-price-series-refresh.js, api/sentinel-ndwi.ts
-  ├─ Daily cron: fuel price refresh (05:00 UTC) — safety-net daily cron: news ingestion (04:15 UTC)
-  ├─ reads/writes: Upstash Redis (cache, locks, situation history), Neon Postgres (news_items)
-  └─ calls: Groq (LLM), RTE, Météo-France, TomTom, NASA FIRMS, Copernicus, Shodan/Censys, Cloudflare Radar…
+VM `francemonitor` (Oracle Cloud Always Free, Ubuntu 24.04 aarch64)
+  ├─ Caddy: TLS, security headers, static files from dist/, reverse proxy.
+  │         Direct connections that do not come from Cloudflare are refused.
+  ├─ fm-api    (127.0.0.1:3000): Node HTTP server `server/prod/http-server.mjs`,
+  │            every /api/* route + background collectors (traffic, environment,
+  │            sovereignty, outages, anticipation)
+  ├─ fm-relay  (127.0.0.1:8090, public path /relay): AIS WebSocket relay (`ais-relay.js`)
+  ├─ fm-radar  (127.0.0.1:8091, public path /radar): Météo-France radar worker
+  │            (`services/radar-worker/`, Python)
+  ├─ systemd timers: see §2
+  └─ local disk: score history, situation notes, shared brief, anticipation
+     register, archives, database backups
 
-Upstash
-  ├─ Redis — response cache, ingest lock, ingest:last-tick stats, situation-history (6h slots, 31d TTL)
-  └─ QStash — external scheduler that POSTs /api/ingest/news every 30 min (see §2 and the Hobby runbook)
+Neon Postgres (EU): feeds, news_items (90-day retention), news_events
+Upstash Redis: response cache, locks, rate limiting
+Groq (US): LLM arbitration of ambiguous press articles, summaries, national brief
 
-Neon Postgres (eu-central-1) — feeds, news_items (~90 days retention), situation_snapshots
-
-Railway — project `radar-worker`, environment `production`
-  ├─ FastAPI/uvicorn container, port 8091, self-refreshing loop every ~300s
-  ├─ downloads + decodes Météo-France DPRadar (IMFR27/PAM), no eccodes at runtime (home-grown bitstream decoders)
-  ├─ publishes manifest.json + rasters/*.webp on a 5 GB volume mounted at /data
-  └─ the browser downloads rasters directly from Railway's public domain (not proxied through Vercel bytes,
-     only the manifest is proxied with a 120s CDN cache)
-
-Render — service `france-monitor` (ais-relay.js, Node)
-  ├─ WSS relay: one upstream subscription to aisstream.io, fanned out to every connected browser
-  ├─ GET /opensky — civil air traffic snapshot, recomputed on every call, no cache (see the perf audit)
-  └─ GET /health
-
-GitHub Actions (public repo FraidFraid/France-Monitor)
-  ├─ ci.yml — lint, typecheck, vitest, build, Python radar-worker tests, generated-files check (§5)
-  ├─ smoke.yml — daily production smoke test against francemonitor.com + Railway + Render health (see the file)
-  └─ radar-refresh.yml — best-effort safety net, POSTs /refresh on Railway (real cadence: every 3–6h, GitHub
-     scheduler drift on low-traffic repos — never rely on it as a primary mechanism, see the file's own comments)
+GitHub Actions (public repo)
+  ├─ ci.yml: lint, typecheck, tests, build, radar-worker tests, generated-files check (§5)
+  ├─ deploy-vm.yml: on every push to `main`, builds and deploys a release to the VM
+  │                 (health check, automatic rollback, 5 releases kept)
+  ├─ smoke.yml: daily production smoke test (API routes, radar worker, AIS relay)
+  ├─ backup-score-history.yml, archive-protests.yml: off-VM copies of what the VM records
+  └─ radar-refresh.yml: best-effort safety net only
 ```
 
-One-line summary: **Vercel hosts the site and proxies/caches ~40 public APIs; Railway does the one real heavy computation (Météo-France radar); Render holds the real-time AIS relay; Upstash and Neon store; GitHub Actions deploys and provides safety nets; the browser does the rest (classification, geocoding, situation history writes).**
+One-line summary: **one VM serves the site, the API, the AIS relay and the radar worker; Cloudflare sits in front; Neon and Upstash store; GitHub Actions deploys and keeps off-VM copies.**
 
 ## 1. The single API router
 
-Vercel Hobby limits a Vite + `api/` deployment to **12 serverless functions**. France Monitor has ~50 API routes, so only 4 files are real Vercel functions:
+France Monitor has about 100 API routes, all served by one router. The layout dates from the Vercel period (a 12-function limit), and the production server keeps it: `server/prod/http-server.mjs` loads the same router and the same three dedicated files.
 
-- `api/index.js` — the router. Every other route lives under `api/_handlers/**`, a directory Vercel ignores (any `_`-prefixed folder is never turned into a function).
+Only 4 files sit directly under `api/`:
+
+- `api/index.js` — the router entry (Vercel-style). Every other route lives under `api/_handlers/**`.
 - `api/ingest/news.ts` — needs its own 300s `maxDuration`, kept as a dedicated function.
 - `api/fuel-price-series-refresh.js` — daily cron target.
 - `api/sentinel-ndwi.ts` — kept dedicated (large POST body handling).
 
-`vercel.json` rewrites `/api/(.*)` to `/api?__fmroute=$1` **before** the SPA fallback (Vercel checks the filesystem — and therefore real function files — before applying rewrites, so `api/ingest/news.ts` etc. are reached directly and never go through the rewrite). `api/index.js` calls `dispatch()` from `api/_utils/dispatch.js`, which:
+On the VM, Caddy forwards `/api/*` to the Node server, which calls `dispatch()` from `api/_utils/dispatch.js` (`vercel.json` is still in the repository and is checked by the router test, but nothing is deployed to Vercel any more). `dispatch()`:
 
 1. Resolves the route from the URL or the `__fmroute` hint against the generated table `api/_routes.js` (`ROUTES` + a small `ALIASES` map for renamed legacy paths).
 2. Lazily imports the matching handler in `api/_handlers/`.
@@ -70,52 +65,59 @@ Vercel Hobby limits a Vite + `api/` deployment to **12 serverless functions**. F
 npm run generate:api-routes
 ```
 
-`tests/api-router.test.ts` fails the build if the checked-in file is stale, if any new file appears directly under `api/` (raising the function count above 4), or if `vercel.json`'s cron schedules stop being once-a-day (a Hobby requirement, see the runbook).
+`tests/api-router.test.ts` fails the build if the checked-in file is stale or if a new file appears directly under `api/`.
 
 ### Adding a new endpoint
 
 1. Create the handler in `api/_handlers/<path>.js` (or `.ts`), Node or Edge style, matching the URL you want (`api/_handlers/energy/foo.js` → `/api/energy/foo`).
 2. Run `npm run generate:api-routes` to regenerate `api/_routes.js`.
-3. Add a matching Vite dev proxy plugin under `src/plugins/` and register it in `vite.config.ts` (dev mirrors prod route-by-route; there is currently one dev plugin per endpoint — see §4 below if that changes).
+3. Nothing more is needed for local dev: the Vite fallback plugin serves the production handler (see §4).
 4. `npm run typecheck && npm test` — the router test and the generated-files CI check (§5) both catch drift.
 
-Do **not** add a new top-level file directly under `api/` — it becomes its own Vercel function and pushes the project over the Hobby 12-function limit.
+Do **not** add a new top-level file directly under `api/`: the router test rejects it.
 
-## 2. Crons and scheduling
+## 2. Scheduling
 
-- Vercel Hobby allows crons but at most **once per day**, hour precision only. `vercel.json` therefore only carries two daily crons: fuel price refresh (`0 5 * * *`) and a **safety-net** news ingestion run (`15 4 * * *`).
-- The real 30-minute news ingestion cadence is driven by **Upstash QStash** (same account as Redis, free tier: 1,000 messages/day, 10 schedules — this uses 48/day), configured entirely in the Upstash console, not in this repo. It calls `POST https://www.francemonitor.com/api/ingest/news` with header `Upstash-Forward-Authorization: Bearer <CRON_SECRET>` (QStash forwards this as a plain `Authorization` header, which `api/ingest/news.ts` already validates — no code change needed). Setup steps: `docs/runbook-passage-hobby.md`.
-- Never rely on `.github/workflows/radar-refresh.yml`'s `*/5 * * * *` schedule for anything time-sensitive: GitHub's scheduler drifts to every 3–6h on low-activity repos. It is a safety net for the Railway worker, which refreshes itself internally every ~5 minutes regardless.
+Scheduled work runs on **systemd timers on the VM** (units in `deploy/oracle/systemd/`). GitHub's scheduler drifts by hours on low-activity repositories, so it is never the primary mechanism.
 
-## 3. Environment variables by platform
+| Timer | Cadence | Role |
+|---|---|---|
+| `fm-ingest-news` | every 30 min | press ingestion into Postgres, event consolidation |
+| `fm-score-recorder` | every 15 min | records the national score and writes the shared brief |
+| `fm-fuel` | every 15 min | fuel data |
+| `fm-fuel-series` | every 3 h | official fuel price series |
+| `fm-oil` | every 3 h | oil data |
+| `fm-arretes` | hourly | prefectoral orders |
+| `fm-archive-protests` | hourly | archive of the demonstrations layer |
+| `fm-eau-potable` | weekly | drinking water dataset |
+| `fm-backup-db` | nightly, 03:15 UTC | database backup |
 
-| Variable | Vercel | Railway | Render | GitHub Actions | Notes |
-|---|---|---|---|---|---|
-| `UPSTASH_REDIS_REST_URL` / `_TOKEN` | required | | | | absent locally → caches disabled in dev |
-| `DATABASE_URL` (Neon) | required | | | | absent locally → `/api/news` returns 503 |
-| `CRON_SECRET` | required | | | required (as `RADAR_WORKER_TOKEN` is separate, see below) | shared secret for QStash + the daily safety-net cron |
-| `RTE_CLIENT_ID` / `_SECRET` | required | | | | Ecowatt, Eco2mix, nuclear unavailability |
-| `METEO_FRANCE_API_KEY` | required | | | | vigilance |
-| `METEO_FRANCE_RADAR_MANIFEST_URL` | required | | | | points at the Railway manifest |
-| `METEO_FRANCE_RADAR_API_KEY` | | required | | | DPRadar access |
-| `RADAR_WORKER_TOKEN` | | required | | required (secret) | shared bearer for `POST /refresh` and `/publish` |
-| `RADAR_STORAGE_DIR`, `RADAR_PUBLIC_BASE_URL` | | required (Railway dashboard) | | | not in `railway.toml` — see §6 |
-| `RADAR_RAW_RETENTION`, `RADAR_RASTER_RETENTION` | | optional (default 24) | | | |
-| `AISSTREAM_API_KEY` | | | required | | Render env, outside this repo |
-| `VITE_AIS_RELAY_URL` | required at build (inlined) | | | | points at the Render WSS endpoint |
-| `AIR_RELAY_URL` / `WS_RELAY_URL` | optional | | | | if set, `/api/traffic/air` calls Render instead of airplanes.live directly |
-| `OPENSKY_CLIENT_ID` / `_SECRET` | optional | | absent (Render `/health` reports `opensky:false`) | | |
-| `TOMTOM_API_KEY` | required (road traffic) | | | | |
-| `SNCF_API_KEY`, `NASA_FIRMS_API_KEY`, `CDSE_*`/`COPERNICUS_*`, `SHODAN_API_KEY`, `CENSYS_*`, `CLOUDFLARE_RADAR_TOKEN` | optional | | | | graceful degradation if absent |
-| `GROQ_API_KEY` | optional | | | | cron reclassification, summaries, brief, synthesis — **never** set `VITE_GROQ_API_KEY` |
-| `GROQ_MODEL` / `GROQ_FAST_MODEL` | optional | | | | defaults `openai/gpt-oss-120b` (brief, synthesis) and `openai/gpt-oss-20b` (summaries, cron). Groq retired `llama-3.3-70b-versatile` in 2026, which silently broke every Groq call; the model list is in `api/_lib/groq-models.js` |
-| `TYPESAFE_API_KEY` | optional, server only | | | | Jev (TypeSafe) news scoring — see `NEWS_SCORING` below |
-| `NEWS_SCORING` | optional (`off` default, `shadow`, `jev`) | | | | gates the Jev scoring path in the ingestion cron; `off`/absent = current keyword+Groq behaviour |
-| `JEV_BUDGET_PER_TICK` | optional (default 200) | | | | per-tick article budget when `NEWS_SCORING` is not `off` |
-| `GIE_API_KEY` | optional | | | | only if the GIE AGSI/ALSI gas-storage API requires a key for the production handler |
-| `VITE_ENABLE_CYBER_PANEL` / `_GAS_PANEL` / `_OIL_LAYER` | **opt-out** — unset = panel active; set to `false` to disable | | | | do not set to `true`, that is already the default |
+Other collections (traffic, environment, sovereignty, outages, anticipation) run inside the API process as background collectors (`server/prod/*-collectors.mjs`). The radar worker refreshes itself about every 5 minutes.
 
-QStash itself needs **no environment variable in this repo** — the schedule (destination URL, cron expression, header) lives in the Upstash console. See `docs/runbook-passage-hobby.md` step 1.
+## 3. Environment variables
+
+- Local development: copy `.env.example` to `.env.local`.
+- Production: `/etc/francemonitor/francemonitor.env` on the VM, template in `deploy/oracle/francemonitor.env.example`. Changing a secret means editing that file and restarting the service.
+
+| Variable | Needed for | Notes |
+|---|---|---|
+| `DATABASE_URL` | news ingestion, events, history | absent → `/api/news` returns 503 |
+| `UPSTASH_REDIS_REST_URL` / `_TOKEN` | shared cache, locks, rate limiting | absent → caches disabled |
+| `CRON_SECRET` | ingestion endpoint | bearer checked by `api/ingest/news.ts` |
+| `RTE_CLIENT_ID` / `_SECRET` | Ecowatt, Eco2mix, nuclear unavailability | |
+| `METEO_FRANCE_API_KEY` | weather vigilance | |
+| `METEO_FRANCE_RADAR_API_KEY`, `RADAR_WORKER_TOKEN`, `RADAR_STORAGE_DIR`, `RADAR_PUBLIC_BASE_URL` | radar worker | |
+| `AISSTREAM_API_KEY` | AIS relay | one upstream subscription per key: do not run a second relay with the same key |
+| `TOMTOM_API_KEY` | road traffic | |
+| `OPENSKY_CLIENT_ID` / `_SECRET` | civil air traffic | anonymous quota if absent |
+| `SNCF_API_KEY`, `NASA_FIRMS_API_KEY`, `CDSE_*` / `COPERNICUS_*`, `CLOUDFLARE_RADAR_TOKEN`, `GIE_API_KEY`, `FOOTBALL_DATA_KEY` | optional sources | graceful degradation if absent |
+| `GROQ_API_KEY` | press arbitration, summaries, brief | **never** set a `VITE_GROQ_API_KEY` |
+| `GROQ_MODEL` / `GROQ_FAST_MODEL` | optional | model list in `api/_lib/groq-models.js` |
+| `FM_BRIEF_TOKEN` | shared brief | only the VM recorder may write the brief; visitors read it |
+| `TYPESAFE_API_KEY`, `NEWS_SCORING`, `JEV_BUDGET_PER_TICK` | optional news scoring path | `NEWS_SCORING` defaults to `off` |
+| `VITE_ENABLE_CYBER_PANEL` / `_GAS_PANEL` / `_OIL_LAYER` | build-time opt-out | unset = active; set to `false` to disable |
+
+Never prefix a server-only secret with `VITE_`: it would be embedded in the client bundle.
 
 ## 4. Local development
 
@@ -126,7 +128,7 @@ npm run dev          # Vite only, http://localhost:3001
 npm run dev:full      # Vite + the Scrapling Python sidecar (Cloudflare-protected PQR RSS, port 8080)
 ```
 
-Local `/api/*` calls are served first by the per-route Vite dev plugins under `src/plugins/` (registered in `vite.config.ts`). Any `/api/*` route without a dedicated plugin falls through to `apiRouterFallbackPlugin()` (`src/plugins/api-router-fallback.ts`, registered **after** every proxy plugin), which runs the production router `api/_utils/dispatch.js` with Vercel-like helpers and loads `.env*` into `process.env`. New endpoints therefore work locally without writing a plugin. Prefer this over writing a plugin that re-implements a handler: the `arcep`, `biogas-sites` and `json-proxy` plugins were removed on 2026-09-23 because they had drifted from production (old ARCEP URL, removed GRDF fields, no ransomware trimming).
+Local `/api/*` calls are served first by the Vite dev plugins under `src/plugins/` (registered in `vite.config.ts`). Any `/api/*` route without a dedicated plugin falls through to `apiRouterFallbackPlugin()` (`src/plugins/api-router-fallback.ts`, registered **after** every proxy plugin), which runs the production router `api/_utils/dispatch.js` and loads `.env*` into `process.env`. New endpoints therefore work locally without writing a plugin. Prefer this over writing a plugin that re-implements a handler: the `arcep`, `biogas-sites` and `json-proxy` plugins were removed on 2026-09-23 because they had drifted from production (old ARCEP URL, removed GRDF fields, no ransomware trimming).
 
 Use relative `/api/...` URLs in client services: absolute `http://localhost:3001/...` dev URLs were removed so the app runs on any port (`npx vite --port 3011`). Radar worker (`npm run radar:dev`, port 8091) and the AIS relay can also be run locally; see `services/radar-worker/` and `ais-relay.js`.
 
@@ -151,20 +153,12 @@ Three files are generated from source and checked by CI (`scripts/check-generate
 
 If you change any of the source files above, run the matching command and commit the regenerated output in the same commit. CI regenerates and diffs `api/` on every push; a stale generated file fails the build with a message telling you which command to run.
 
-## 6. Railway — radar-worker
+## 6. Monitoring
 
-Config-as-code lives in `services/radar-worker/railway.toml` (builder, health check path, restart policy). The public domain (port 8091), the persistent volume (`/data`, 5 GB), and the application secrets (`METEO_FRANCE_RADAR_API_KEY`, `RADAR_WORKER_TOKEN`, `RADAR_STORAGE_DIR`, `RADAR_PUBLIC_BASE_URL`) are configured in the Railway dashboard, not in the repo — `railway.toml` intentionally does not set a start command so it never overrides `services/radar-worker/entrypoint.sh` (root-owns-then-drops-privilege pattern for the mounted volume).
+- `/api/health-check` reports `ok` / `degraded` / `down` from the last ingestion tick age and the newest article age. See `api/_handlers/health-check.js` for the thresholds and keep them in sync with the ingestion cadence (§2).
+- `/healthz` on the Node server is a process probe used by the deploy script.
+- `.github/workflows/smoke.yml` runs daily against production and checks that key routes return JSON (not the SPA fallback HTML), plus the radar worker and AIS relay health endpoints.
 
-## 7. Render — ais-relay
+## 7. Cost
 
-`ais-relay.js` at the repo root runs on Render as service `france-monitor` (`https://france-monitor.onrender.com`). Its start command, port, and `AISSTREAM_API_KEY` are configured directly in the Render dashboard — there is no `render.yaml` in this repo. See the infrastructure audit §1.3 for the free-tier sleep-on-idle risk and the consolidation option (moving the relay to Railway as a second service) if that risk needs to be closed.
-
-## 8. Monitoring
-
-- `/api/health-check` reports `ok` / `degraded` / `down` from the last ingestion tick age and the newest article age — see `api/_handlers/health-check.js` for the current thresholds, and keep them in sync with the actual ingestion cadence (§2) whenever that cadence changes.
-- `.github/workflows/smoke.yml` runs daily against production and checks that key routes return JSON (not the SPA fallback HTML — this is exactly how `/api/ministers/*` and `/api/gie/*` went dark in production without anyone noticing) plus the Railway and Render `/health` endpoints.
-- A free external monitor (UptimeRobot or equivalent) should also watch the three health URLs directly — see step 5 of `docs/runbook-passage-hobby.md`.
-
-## 9. Cost and the Hobby migration
-
-See `docs/runbook-passage-hobby.md` for the full, ordered runbook to move from Vercel Pro to Hobby (≈23€/month → ≈4.6€/month) now that the single-router change removes the function-count blocker. The infrastructure audit (`docs/audit-2026-09-infrastructure.md` §7) has the underlying cost analysis and a further €0 option (self-hosting the radar worker and AIS relay on an Oracle Cloud free VM) for later.
+Everything runs on free tiers: Oracle Always Free VM, Cloudflare Free, Neon Free (watch the 5 GB/month transfer cap), Upstash Free, Groq free tier. The only recurring cost is the domain name. Moving to a French sovereign host and a sovereign LLM endpoint is deferred until the project is funded (see `docs/roadmap.md`).
