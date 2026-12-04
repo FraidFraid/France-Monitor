@@ -1,0 +1,13 @@
+[Unit]
+Description=France Monitor - note de 7 h par mail (07:10, puis rattrapages a 07:40 et 08:40, heure de Paris)
+Documentation=https://github.com/FraidFraid/France-Monitor/blob/main/docs/deployment-oracle.md
+
+[Timer]
+OnCalendar=*-*-* 07:10:00 Europe/Paris
+OnCalendar=*-*-* 07:40:00 Europe/Paris
+OnCalendar=*-*-* 08:40:00 Europe/Paris
+Persistent=false
+AccuracySec=30s
+
+[Install]
+WantedBy=timers.target

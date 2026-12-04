@@ -1,0 +1,29 @@
+[Unit]
+Description=France Monitor - envoi de la note de 7 h par mail (scripts/send-note-mail.mjs), abonnes et envoi par Brevo
+Documentation=https://github.com/FraidFraid/France-Monitor/blob/main/docs/deployment-oracle.md
+After=network-online.target fm-api.service
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=fm
+Group=fm
+WorkingDirectory=/srv/francemonitor/current
+# BREVO_API_KEY : sans elle le script ne fait rien.
+EnvironmentFile=-/etc/francemonitor/francemonitor.env
+ExecStart=/usr/bin/node scripts/send-note-mail.mjs
+TimeoutStartSec=10min
+MemoryMax=300M
+# Pas de Restart= : les passages suivants du minuteur rattrapent une note figee en retard ou une panne de Brevo.
+
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+# Seule ecriture : le temoin du jour et la cle des liens, dans le dossier de l'anticipation (mail/).
+ReadWritePaths=/var/lib/francemonitor/data/anticipation
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictSUIDSGID=true
+LockPersonality=true

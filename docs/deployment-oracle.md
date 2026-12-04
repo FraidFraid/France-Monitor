@@ -478,6 +478,21 @@ ssh -i ~/.ssh/francemonitor_oracle ubuntu@141.145.223.156 'sudo bash /srv/france
 
 Suivi : `journalctl -u fm-archive-protests -n 20`.
 
+### Note de 7 h par mail
+
+Le formulaire Tally d'inscription appelle `/api/anticipation/mail` (webhook). Le serveur envoie un mail de confirmation ; l'adresse
+n'entre dans la liste Brevo « Note de 7 h » (attribut `NOTE_REGIONS`) qu'après le clic. Aucune adresse n'est écrite sur la VM.
+`fm-note-mail.timer` (07:10, puis 07:40 et 08:40, heure de Paris) lance `scripts/send-note-mail.mjs` : une note par abonné, restreinte
+à son périmètre, avec son lien de désinscription. Un témoin par jour (`/var/lib/francemonitor/data/anticipation/mail/sent-AAAA-MM-JJ.json`,
+des nombres seulement) empêche tout double envoi. La clé des liens (`mail/secret`) est créée au premier besoin : ne pas l'effacer, les
+liens de désinscription déjà envoyés cesseraient de fonctionner. Au plus 270 envois par jour (palier gratuit de Brevo : 300).
+
+```bash
+ssh -i ~/.ssh/francemonitor_oracle ubuntu@141.145.223.156 'sudo bash /srv/francemonitor/current/deploy/oracle/install-note-mail.sh'
+```
+
+Suivi : `journalctl -u fm-note-mail -n 20`.
+
 ---
 
 ## Registre d'anticipation (04/11/2026)
