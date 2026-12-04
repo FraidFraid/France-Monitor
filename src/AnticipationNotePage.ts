@@ -8,6 +8,9 @@ import { WORD_LABEL } from './services/anticipation-words.ts';
 import { scenarioPlace } from './components/anticipation/agenda-view.ts';
 import { escapeHtml } from './components/france-intel-events.ts';
 
+/** Formulaire d'inscription à l'envoi de la note par mail (Tally, ouvert dans un nouvel onglet : rien de tiers n'est chargé dans la page). */
+export const NOTE_MAIL_FORM_URL = 'https://tally.so/r/5X1oWv';
+
 const DAY_RE = /^\d{4}-\d{2}-\d{2}$/;
 const PARIS = 'Europe/Paris';
 
@@ -96,7 +99,7 @@ export function noteHtml(note: AnticipationNote): string {
 }
 
 const bar = (): string => `<nav class="anp-bar" aria-label="Note d’anticipation">
-    <a href="/?view=app#live">Retour à la carte</a><a href="/anticipation/bilan">Bilan public</a><a href="/methodology.html#anticipation">Méthode</a>
+    <a href="/?view=app#live">Retour à la carte</a><a href="/anticipation/bilan">Bilan public</a><a href="/methodology.html#anticipation">Méthode</a><a href="${NOTE_MAIL_FORM_URL}" target="_blank" rel="noopener noreferrer">Recevoir par mail</a>
     <button type="button" data-anp-print>Imprimer ou enregistrer en PDF</button></nav>`;
 
 /** Monte la page ; la note se charge après un premier rendu « chargement ». */
