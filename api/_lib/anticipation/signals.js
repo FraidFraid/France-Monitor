@@ -1,7 +1,7 @@
 // api/_lib/anticipation/signals.js : normalisation des relevés du site en signaux datés et attribués (spec anticipation § 6, 04/11/2026).
 // Fonction pure : aucune lecture, aucune horloge (l'heure est passée en argument). Un relevé absent ou trop ancien ne produit aucun
 // signal et son nom entre dans `unknown` : la règle tourne sans lui, elle ne lève jamais.
-import { pressTags } from './press-tags.js';
+import { pressPlace, pressTags } from './press-tags.js';
 import { departementAt } from '../geo-fr.js';
 import { normalizeDepartmentCode } from '../../_shared/departments.js';
 import { deptsOfRailScope } from './rail-hubs.js';
@@ -86,7 +86,11 @@ function fromProtests(/** @type {any} */ protests, /** @type {number} */ now, /*
     if (end + MAX_AGE_MS.rassemblement < now) continue;
     const code = normalizeDepartmentCode(it.dept);
     const dept = code ? [code] : deptOfPoint(it.lat, it.lon);
-    const base = { domain: /** @type {const} */ ('social'), readAt, dept, window: { from: iso(start), to: iso(end) }, ref: it.url || String(it.id), key: String(it.id) };
+    // Lieu du rassemblement tel que la source le donne : point de rendez-vous (adresse quand elle existe), commune, intitulé.
+    const text = (/** @type {unknown} */ v) => (typeof v === 'string' && v.trim() ? v.trim() : null);
+    const city = it.precision === 'departement' ? null : text(it.city);
+    const where = { place: text(it.place), city, title: text(it.title) };
+    const base = { domain: /** @type {const} */ ('social'), readAt, dept, communes: city ? [city] : [], window: { from: iso(start), to: iso(end) }, ref: it.url || String(it.id), key: String(it.id) };
     if (it.arrete) {
       // Document officiel : PDF du recueil ouvert à la page de l'arrêté, et de quoi l'apercevoir dans la fiche (bascule « arrêté publié »).
       const a = it.arrete;
@@ -99,13 +103,13 @@ function fromProtests(/** @type {any} */ protests, /** @type {number} */ now, /*
       };
       out.push(mk({ ...base, ref: url || base.ref, kind: 'arrete_prefectoral', source: 'prefecture', origin: `prefecture:${dept[0] ?? 'n.d.'}`, official: true, publishedAt: parisDayToIso(a.publishedOn), meta: { doc } }));
     } else if (it.source === 'prefecture') {
-      out.push(mk({ ...base, kind: 'rassemblement_annonce', source: 'prefecture', origin: `prefecture:${dept[0] ?? 'n.d.'}`, official: true }));
+      out.push(mk({ ...base, kind: 'rassemblement_annonce', source: 'prefecture', origin: `prefecture:${dept[0] ?? 'n.d.'}`, official: true, meta: where }));
     } else if (signale) {
       const origin = it.source === 'gdelt' ? `gdelt:${it.id}` : `presse:item:${it.id}`;
-      out.push(mk({ ...base, kind: 'rassemblement_signale', source: it.source, origin, value: typeof it.participants === 'number' ? it.participants : null, publishedAt: iso(start), meta: { participants: typeof it.participants === 'number' ? it.participants : null } }));
+      out.push(mk({ ...base, kind: 'rassemblement_signale', source: it.source, origin, value: typeof it.participants === 'number' ? it.participants : null, publishedAt: iso(start), meta: { participants: typeof it.participants === 'number' ? it.participants : null, ...where } }));
     } else {
       const origin = it.source === 'giletsjaunes' ? 'gilets-jaunes' : it.source;
-      out.push(mk({ ...base, kind: 'rassemblement_annonce', source: it.source, origin }));
+      out.push(mk({ ...base, kind: 'rassemblement_annonce', source: it.source, origin, meta: where }));
     }
     } catch (e) { errors.push(`Manifestations: ${it?.id}: ${errMsg(e)}`); }
   }
@@ -268,7 +272,7 @@ function fromFootball(/** @type {any} */ football, /** @type {number} */ now, /*
       const code = normalizeDepartmentCode(m.dept);
       out.push(mk({ kind: 'evenement_sportif', domain: 'event', source: 'football-data', origin: 'football-data', official: false, dept: code ? [code] : [], communes: typeof m.commune === 'string' ? [m.commune] : [],
         window: { from: iso(kick - 2 * H), to: iso(kick + 3 * H) }, publishedAt: iso(kick), readAt: football.readAt, key: String(m.id), ref: String(m.id),
-        meta: { competition: m.competition ?? null, home: m.home ?? null, away: m.away ?? null, venue: m.venue ?? null } }));
+        meta: { competition: m.competition ?? null, home: m.home ?? null, away: m.away ?? null, venue: m.venue ?? m.stadium ?? null, address: m.address ?? null, kickoff: iso(kick) } }));
     } catch (e) { errors.push(`Calendrier sportif: ${m?.id}: ${errMsg(e)}`); }
   }
   return out;
@@ -310,7 +314,11 @@ function fromNews(/** @type {any[]} */ news, /** @type {number} */ now, /** @typ
       let tags = pressTags(n.title, dept[0]);
       if (!tags.topic && e.best !== n) { const other = pressTags(e.best.title, dept[0]); if (other.topic) tags = { ...other, placeDoubt: tags.placeDoubt || other.placeDoubt }; }
       Object.assign(meta, { topic: tags.topic, nature: tags.nature, placeDoubt: tags.placeDoubt });
-      const common = { domain: /** @type {const} */ ('press'), source: String(n.feedName ?? 'presse'), origin: e.origin, dept, publishedAt: iso(t), readAt: iso(now), ref: String(n.link ?? e.origin), key: e.origin, meta };
+      // Lieu dit par les titres de l'événement (établissement, commune) : le premier qui le nomme. Rien d'inventé si aucun ne le dit.
+      const named = [n, e.best].map((x) => pressPlace(x?.title));
+      const place = named.find((x) => x.name)?.name ?? null, commune = tags.placeDoubt ? null : named.find((x) => x.commune)?.commune ?? null;
+      if (place) Object.assign(meta, { place });
+      const common = { domain: /** @type {const} */ ('press'), source: String(n.feedName ?? 'presse'), origin: e.origin, dept, communes: commune ? [commune] : [], publishedAt: iso(t), readAt: iso(now), ref: String(n.link ?? e.origin), key: e.origin, meta };
       out.push(mk({ ...common, kind: 'presse', level: /** @type {Record<string, string>} */ (level)[e.best.severity] ?? null }));
       if (e.social) out.push(mk({ ...common, domain: 'transport', kind: 'mouvement_social_transport', meta: { ...meta, category: e.social.category ?? null } }));
     } catch (err) { errors.push(`Presse: ${e.origin}: ${errMsg(err)}`); }

@@ -41,6 +41,14 @@ export function parisDayLabel(/** @type {number} */ ms) {
   return `${String(d).padStart(2, '0')}/${String(m).padStart(2, '0')}`;
 }
 
+const PARIS_HM = new Intl.DateTimeFormat('fr-FR', { timeZone: 'Europe/Paris', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
+/** Heure de Paris d'un instant : « 14 h », « 17 h 15 » (espaces insécables : une valeur tient sur une ligne). */
+export function parisHourLabel(/** @type {number} */ ms) {
+  const parts = PARIS_HM.formatToParts(new Date(ms));
+  const h = Number(parts.find((p) => p.type === 'hour')?.value), min = parts.find((p) => p.type === 'minute')?.value ?? '00';
+  return min === '00' ? `${h}\u00a0h` : `${h}\u00a0h\u00a0${min}`;
+}
+
 const SLOTS = Object.freeze([
   { id: 'matin', start: 6, end: 14, label: 'matin' },
   { id: 'apres_midi', start: 14, end: 22, label: 'après-midi' },

@@ -1,7 +1,7 @@
 // api/_lib/anticipation/rules/mobilisation-transports.js : règle 1 (v1), rassemblements × transports, même département et même demi-journée.
 // Texte fixé par gabarit, aucun mot ni chiffre produit par une IA. Les seuils sont ceux écrits dans la méthode.
 import { DEPT_NAMES } from '../../../_shared/departments.js';
-import { arreteBascule, cleanSignals, evidenceOf, firstDept, inDept, inPlace, ofPlace, span } from './common.js';
+import { arreteBascule, cleanSignals, evidenceOf, firstDept, inDept, inPlace, ofPlace, placeSuffix, rallyPlace, span } from './common.js';
 import { halfDaysOverlapping, parisDayBounds, parisDayLabel } from './paris-time.js';
 
 /** @typedef {import('../probability.js').Signal} Signal */
@@ -85,7 +85,7 @@ const rule = {
           window: { from: new Date(slot.from).toISOString(), to: new Date(slot.to).toISOString() },
           title: rule.title,
           chain: [
-            { text: `${sr.length} rassemblement${sr.length > 1 ? 's' : ''} annoncé${sr.length > 1 ? 's' : ''} ou signalé${sr.length > 1 ? 's' : ''} ${where}, ${when}`, signalIds: sr.map((s) => s.id) },
+            { text: `${sr.length} rassemblement${sr.length > 1 ? 's' : ''} annoncé${sr.length > 1 ? 's' : ''} ou signalé${sr.length > 1 ? 's' : ''} ${where}, ${when}${placeSuffix(sr.map(rallyPlace))}`, signalIds: sr.map((s) => s.id) },
             { text: `${st.length} perturbation${st.length > 1 ? 's' : ''} de transport relevée${st.length > 1 ? 's' : ''} dans le même département, même demi-journée`, signalIds: st.map((s) => s.id) },
             { text: 'Hypothèse : foule bloquée ou débordements en fin de cortège si les transports restent perturbés', signalIds: ids },
           ],

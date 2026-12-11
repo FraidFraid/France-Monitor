@@ -3,7 +3,7 @@
 // Un stade non reconnu (sans département) est nommé dans l'instantané, pas ici.
 // Sans clé football-data, aucun signal sportif n'existe : la règle ne renvoie rien (le snapshot nomme « Calendrier sportif non configuré »).
 import { DEPT_NAMES } from '../../../_shared/departments.js';
-import { arreteBascule, cleanSignals, evidenceOf, inDept, inPlace, span } from './common.js';
+import { arreteBascule, cleanSignals, evidenceOf, inDept, inPlace, matchPlace, ofPlace, placeSuffix, rallyPlace, span } from './common.js';
 import { halfDaysOverlapping, parisDayBounds, parisDayLabel } from './paris-time.js';
 import mobilisationTransports from './mobilisation-transports.js';
 
@@ -59,13 +59,12 @@ const rule = {
       seen.add(key);
       const cited = [...sm, ...sr, ...ss];
       const arrete = arretes.find((a) => inDept(a, dept) && meets(span(a), slot.from, slot.to));
-      const name = /** @type {Record<string, string>} */ (DEPT_NAMES)[dept] ?? dept;
       const where = inPlace(dept, DEPT_NAMES);
       const today = parisDayBounds(ctx.now);
       const when = slot.from >= today.from && slot.from < today.to ? slot.label : `${slot.label} du ${parisDayLabel(slot.from)}`;
       // Match(s) du stade dans la demi-journée, nommés d'après leurs propres signaux (le match évalué en premier).
       const named = [match, ...sm.filter((s) => s.id !== match.id)];
-      const label = named.map((s) => (s.meta?.home && s.meta?.away ? `${s.meta.home} contre ${s.meta.away}` : 'match')).join(' et ');
+      const label = named.map((s) => `${s.meta?.home && s.meta?.away ? `${s.meta.home} contre ${s.meta.away}` : 'match'}${matchPlace(s) ? ` (${matchPlace(s)})` : ''}`).join(' et ');
       out.push({
         ruleId: RULE_ID,
         ruleVersion: 1,
@@ -75,9 +74,9 @@ const rule = {
         chain: [
           { text: `${named.length > 1 ? 'Matchs' : 'Match'} ${label} ${where}, ${when}`, signalIds: sm.map((s) => s.id) },
           { text: sr.length && ss.length
-            ? `${sr.length} rassemblement${sr.length > 1 ? 's' : ''} et ${ss.length} mouvement${ss.length > 1 ? 's' : ''} social${ss.length > 1 ? 'aux' : ''} dans les transports, même département, même demi-journée`
+            ? `${sr.length} rassemblement${sr.length > 1 ? 's' : ''} et ${ss.length} mouvement${ss.length > 1 ? 's' : ''} social${ss.length > 1 ? 'aux' : ''} dans les transports, même département, même demi-journée${placeSuffix(sr.map(rallyPlace))}`
             : sr.length
-              ? `${sr.length} rassemblement${sr.length > 1 ? 's' : ''} annoncé${sr.length > 1 ? 's' : ''} ou signalé${sr.length > 1 ? 's' : ''} dans le même département, même demi-journée`
+              ? `${sr.length} rassemblement${sr.length > 1 ? 's' : ''} annoncé${sr.length > 1 ? 's' : ''} ou signalé${sr.length > 1 ? 's' : ''} dans le même département, même demi-journée${placeSuffix(sr.map(rallyPlace))}`
               : `${ss.length} mouvement${ss.length > 1 ? 's' : ''} social${ss.length > 1 ? 'aux' : ''} dans les transports, même département, même demi-journée`,
           signalIds: [...sr, ...ss].map((s) => s.id) },
           { text: "Hypothèse : saturation des transports et de l'espace public autour du stade si la mobilisation coïncide avec le match", signalIds: cited.map((s) => s.id) },
@@ -89,7 +88,7 @@ const rule = {
           arreteBascule(arrete),
         ],
         disconfirmers: ['Match reporté ou joué à huis clos', 'Rassemblement annulé ou interdit par arrêté préfectoral', 'Plan de transport finalement maintenu'],
-        verify: [`Dispositif de sécurité auprès de la préfecture du ${name}`, "Plan de transport auprès de l'exploitant local"],
+        verify: [`Dispositif de sécurité auprès de la préfecture ${ofPlace(dept, DEPT_NAMES)}`, "Plan de transport auprès de l'exploitant local"],
         evidence: evidenceOf(cited, { basculeHit: Boolean(arrete), precedentDay: ctx.precedent(RULE_ID, dept), nowMs: ctx.now }),
       });
     }

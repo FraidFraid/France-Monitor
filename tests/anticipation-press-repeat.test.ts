@@ -130,3 +130,49 @@ describe('pressTags : la suite d’un incident scolaire n’est pas un incident'
     expect(pressTags(title, dept)).toMatchObject({ topic: 'lycee', nature: 'fait' });
   });
 });
+
+// ─── Lieux précis dans la note (11/12/2026) : la note ne donnait que le département. ───
+describe('lieux précis', () => {
+  it('pressPlace lit l’établissement et la commune dans le titre, sans rien inventer', async () => {
+    // @ts-expect-error module JS sans déclaration
+    const { pressPlace } = await import('../api/_lib/anticipation/press-tags.js');
+    expect(pressPlace('REPORTAGE. Tensions devant le lycée Déodat-de-Séverac à Toulouse : un membre du personnel blessé')).toEqual({ name: 'lycée Déodat-de-Séverac', commune: 'Toulouse' });
+    expect(pressPlace("Des tirs de mortier d'artifice retentissent au lycée Toulouse-Lautrec, l'établissement évacué à Toulouse")).toEqual({ name: 'lycée Toulouse-Lautrec', commune: 'Toulouse' });
+    expect(pressPlace('Strasbourg. Tir de mortier au lycée Louis-Pasteur : un élève légèrement blessé')).toEqual({ name: 'lycée Louis-Pasteur', commune: 'Strasbourg' });
+    expect(pressPlace('Seine-Saint-Denis : un CPE blessé par un tir de mortier d’artifice devant un lycée du Blanc-Mesnil')).toEqual({ name: null, commune: 'Le Blanc-Mesnil' });
+    // Un département, une région ou une rubrique ne sont pas une commune.
+    expect(pressPlace("Un mortier d'artifice explose dans les couloirs d'un lycée de l'Oise")).toEqual({ name: null, commune: null });
+    expect(pressPlace('Alsace. Blocages et violences au lycée : parents d’élèves au bord de la crise de nerfs')).toEqual({ name: null, commune: null });
+    expect(pressPlace('Éducation. « Violence barbare » : tirs de mortiers, menaces... dans les lycées')).toEqual({ name: null, commune: null });
+  });
+
+  it('la règle lycées nomme l’établissement et la commune, dans la chaîne et dans la zone', () => {
+    const now = Date.parse('2026-12-11T07:50:00Z');
+    const a = { ...press('a', '31', 'x', '2026-12-10T19:00:00.000Z'), communes: ['Toulouse'] };
+    const b = { ...press('b', '31', 'x', '2026-12-10T20:00:00.000Z'), communes: ['Toulouse'] };
+    for (const s of [a, b]) Object.assign(s.meta, { topic: 'lycee', nature: 'fait', placeDoubt: false });
+    Object.assign(a.meta, { place: 'lycée Déodat-de-Séverac' });
+    const [c] = lycees.evaluate([a, b], { now, unknown: [], precedent: () => null });
+    expect(c.chain[0].text).toBe('2 incidents relevés dans un établissement scolaire en Haute-Garonne en 24 h : lycée Déodat-de-Séverac (Toulouse)');
+    expect(c.zone.communes).toEqual(['Toulouse']);
+  });
+
+  it('la règle stade nomme le stade, son adresse, l’heure du coup d’envoi et le lieu du rassemblement', async () => {
+    // @ts-expect-error module JS sans déclaration
+    const { toSignals } = await import('../api/_lib/anticipation/signals.js');
+    // @ts-expect-error module JS sans déclaration
+    const { parseMatch } = await import('../api/_lib/football-data.js');
+    // @ts-expect-error module JS sans déclaration
+    const { default: stade } = await import('../api/_lib/anticipation/rules/evenement-mobilisation.js');
+    const now = Date.parse('2026-12-11T07:50:00Z');
+    const match = parseMatch({ id: 559596, utcDate: '2026-12-12T16:15:00Z', homeTeam: { name: 'Paris Saint-Germain FC', tla: 'PSG' }, awayTeam: { name: 'Paris FC' } }, 'FL1');
+    expect(match).toMatchObject({ stadium: 'Parc des Princes', address: '24 rue du Commandant-Guilbaud, 75016 Paris', venue: null });
+    const protests = { readAt: new Date(now).toISOString(), items: [{ id: 'gj:1', source: 'giletsjaunes', status: 'annonce', title: 'Manifestation (gilets jaunes)', startsAt: '2026-12-12T13:00:00.000Z', allDay: false, city: 'Paris', dept: '75', place: 'Esplanade des Invalides (emplacement approximatif), Paris', precision: 'commune', url: 'https://x' }] };
+    const { signals } = toSignals({ protests, vigilance: null, rail: null, room: null, cyber: null, ecowatt: null, fuel: null, news: null, football: { configured: true, readAt: new Date(now).toISOString(), errors: [], matches: [match] } }, now);
+    const [c] = stade.evaluate(signals, { now, unknown: [], precedent: () => null });
+    expect(c.chain[0].text).toBe("Match Paris Saint-Germain FC contre Paris FC (Parc des Princes, 24 rue du Commandant-Guilbaud, 75016 Paris, coup d'envoi 17 h 15) à Paris, après-midi du 12/12");
+    expect(c.chain[1].text).toBe('1 rassemblement annoncé ou signalé dans le même département, même demi-journée : Esplanade des Invalides (emplacement approximatif), Paris, 14 h');
+    expect(c.verify[0]).toBe('Dispositif de sécurité auprès de la préfecture de Paris');
+    expect(JSON.stringify(c)).not.toContain('—');
+  });
+});

@@ -1,5 +1,6 @@
 // api/_lib/anticipation/rules/common.js : briques communes aux règles (lecture tolérante des signaux, preuves, intervalles).
 import { countOrigins } from '../probability.js';
+import { parisHourLabel } from './paris-time.js';
 
 /** @typedef {import('../probability.js').Signal} Signal */
 /** @typedef {import('../probability.js').Evidence} Evidence */
@@ -19,6 +20,51 @@ export function span(/** @type {Signal} */ s) {
 /** Département principal d'un signal, ou null. */
 export const firstDept = (/** @type {Signal} */ s) => (Array.isArray(s.dept) && typeof s.dept[0] === 'string' ? s.dept[0] : null);
 export const inDept = (/** @type {Signal} */ s, /** @type {string} */ dept) => Array.isArray(s.dept) && s.dept.includes(dept);
+
+const str = (/** @type {unknown} */ v) => (typeof v === 'string' && v.trim() ? v.trim() : null);
+
+/**
+ * Suite « : A ; B ; et 2 autres » d'une ligne de la chaîne, pour nommer les lieux précis derrière un compte. Vide si aucun lieu n'est
+ * connu : la ligne reste alors celle d'avant, rien n'est inventé.
+ * @param {Array<string|null>} labels
+ * @param {number} [max]
+ */
+export function placeSuffix(labels, max = 3) {
+  const list = [...new Set(labels.filter((l) => typeof l === 'string' && l !== ''))];
+  if (!list.length) return '';
+  const rest = list.length - max;
+  return ` : ${list.slice(0, max).join(' ; ')}${rest > 0 ? ` ; et ${rest} autre${rest > 1 ? 's' : ''}` : ''}`;
+}
+
+/** Lieu d'un rassemblement : point de rendez-vous donné par la source (à défaut la commune), puis l'heure de Paris du début. */
+export function rallyPlace(/** @type {Signal} */ s) {
+  const city = str(s.meta?.city) ?? (Array.isArray(s.communes) ? str(s.communes[0]) : null);
+  let where = str(s.meta?.place) ?? city;
+  if (!where) return null;
+  // « Nice, place de la Libération, 06100 Nice » : la commune dite deux fois n'est gardée qu'à la fin.
+  if (city && where.startsWith(`${city}, `) && where.slice(city.length + 2).includes(city)) where = where.slice(city.length + 2);
+  const from = Date.parse(s.window?.from ?? '');
+  return Number.isFinite(from) ? `${where}, ${parisHourLabel(from)}` : where;
+}
+
+/**
+ * Lieux de faits de presse : l'établissement nommé par le titre et sa commune, « lycée Déodat-de-Séverac (Toulouse) », à défaut la
+ * commune seule. Une commune seule n'est pas répétée quand un établissement de cette commune est déjà nommé.
+ * @param {Signal[]} signals
+ * @returns {string[]}
+ */
+export function pressPlaces(signals) {
+  const rows = signals.map((s) => ({ name: str(s.meta?.place), commune: Array.isArray(s.communes) ? str(s.communes[0]) : null }));
+  const named = new Set(rows.filter((r) => r.name && r.commune).map((r) => r.commune));
+  return rows.flatMap((r) => (r.name ? [r.commune ? `${r.name} (${r.commune})` : r.name] : r.commune && !named.has(r.commune) ? [r.commune] : []));
+}
+
+/** Stade d'un match : nom, adresse quand elle est vérifiée, heure du coup d'envoi. Null si rien n'est connu. */
+export function matchPlace(/** @type {Signal} */ s) {
+  const kick = Date.parse(String(s.meta?.kickoff ?? ''));
+  const parts = [str(s.meta?.venue), str(s.meta?.address), Number.isFinite(kick) ? `coup d'envoi ${parisHourLabel(kick)}` : null].filter(Boolean);
+  return parts.length ? parts.join(', ') : null;
+}
 
 /** Libellé (liste `unknown` de toSignals) de la presse absente ou périmée. */
 export const PRESS_UNKNOWN = 'Presse non lue';

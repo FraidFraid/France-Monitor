@@ -3,7 +3,7 @@
 // Tirée des crises manquées de novembre 2026 : neuf incidents dans ou devant des lycées (tirs de mortier, casseurs, confinements)
 // autour des mobilisations des 5 et 7 novembre, sans aucun scénario ouvert. Texte fixé par gabarit, aucun mot ni chiffre produit par une IA.
 import { DEPT_NAMES } from '../../../_shared/departments.js';
-import { arreteBascule, cleanSignals, evidenceOf, firstDept, freshFacts, inDept, inPlace, newFactVerdict, PRESS_UNKNOWN, publishedMs as published, span } from './common.js';
+import { arreteBascule, cleanSignals, evidenceOf, firstDept, freshFacts, inDept, inPlace, newFactVerdict, placeSuffix, pressPlaces, PRESS_UNKNOWN, rallyPlace, publishedMs as published, span } from './common.js';
 import { parisDayBounds, parisDayLabel } from './paris-time.js';
 
 /** @typedef {import('../probability.js').Signal} Signal */
@@ -74,8 +74,8 @@ const rule = {
       const arrete = arretes.find((a) => inDept(a, dept) && meets(span(a), win.from, win.to));
       const where = inPlace(dept, DEPT_NAMES);
       const chain = [
-        { text: `${plural(local.length, 'incident relevé', 'incidents relevés')} dans un établissement scolaire ${where} en 24 h`, signalIds: local.map((s) => s.id) },
-        ...(rs.length ? [{ text: `${plural(rs.length, 'rassemblement annoncé ou signalé', 'rassemblements annoncés ou signalés')} ${where}, ${when}`, signalIds: rs.map((s) => s.id) }] : []),
+        { text: `${plural(local.length, 'incident relevé', 'incidents relevés')} dans un établissement scolaire ${where} en 24 h${placeSuffix(pressPlaces(local))}`, signalIds: local.map((s) => s.id) },
+        ...(rs.length ? [{ text: `${plural(rs.length, 'rassemblement annoncé ou signalé', 'rassemblements annoncés ou signalés')} ${where}, ${when}${placeSuffix(rs.map(rallyPlace))}`, signalIds: rs.map((s) => s.id) }] : []),
         { text: `Hypothèse : nouveaux blocages, tirs de mortier ou dégradations aux abords des lycées ${where}, ${when} aux heures de cours`, signalIds: cited.map((s) => s.id) },
       ];
       out.push({

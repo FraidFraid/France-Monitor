@@ -21,7 +21,7 @@
  * @property {string} observedAt
  * @property {string} checkedAt
  * @property {string} ref Référence de la source (adresse ou identifiant).
- * @property {{phenomenon?: string, echeance?: 'J'|'J1', network?: string, eventId?: number|null, category?: string|null, severity?: string|null, participants?: number|null}} [meta] Champs propres à chaque nature de signal.
+ * @property {{phenomenon?: string, echeance?: 'J'|'J1', network?: string, eventId?: number|null, category?: string|null, severity?: string|null, participants?: number|null, topic?: string|null, nature?: string, placeDoubt?: boolean, title?: string|null, place?: string|null, city?: string|null, home?: string|null, away?: string|null, venue?: string|null, address?: string|null, kickoff?: string|null}} [meta] Champs propres à chaque nature de signal.
  * @typedef {object} Evidence Preuves réunies pour un scénario, entrée du plancher.
  * @property {number} origins Origines indépendantes.
  * @property {boolean} hasOfficial Au moins une origine officielle.

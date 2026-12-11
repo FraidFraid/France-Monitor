@@ -82,3 +82,42 @@ export function pressTags(title, dept) {
   const placeDoubt = Boolean(dept) && named.length > 0 && !named.includes(String(dept));
   return { topic, nature, placeDoubt };
 }
+
+/** Mot capitalisé d'un nom propre (« Déodat-de-Séverac », « Saint-Étienne », « Blanc-Mesnil »). */
+const PROPER = "\\p{Lu}[\\p{L}'’]*(?:-[\\p{L}'’]+)*";
+const SCHOOL_NAME_RE = new RegExp(`\\b(lycée|collège|cité scolaire)\\s+(${PROPER}(?:\\s+${PROPER})*)`, 'u');
+const CITY = `((?:Le |La |Les )?${PROPER})`;
+/** Commune dite par le titre : « à Toulouse », « près de Bordeaux », « un lycée de Rouen », « du Blanc-Mesnil », « Strasbourg. … ». */
+const CITY_RES = [
+  new RegExp(`(?:^|[\\s,:«"(])(?:à|À|A)\\s+${CITY}`, 'u'),
+  new RegExp(`\\bprès (?:de |d['’])${CITY}`, 'u'),
+  new RegExp(`\\b(?:lycées?|collèges?|cité scolaire)(?:\\s+${PROPER})*\\s+(?:de |du |d['’])${CITY}`, 'u'),
+  new RegExp(`^(?:Métropole de )?${CITY}\\s?[.:]\\s`, 'u'),
+];
+/** Ce qui n'est pas une commune : départements, régions, et les mots de rubrique qui ouvrent un titre (« Éducation. », « Blocus : »). */
+const NOT_A_CITY = new Set([...Object.values(DEPT_NAMES).map(plain), 'alsace', 'picardie', 'bretagne', 'normandie', 'occitanie', 'corse', 'provence', 'lorraine', 'bourgogne', 'auvergne', 'france',
+  'education', 'societe', 'reportage', 'video', 'direct', 'info', 'debat', 'decryptage', 'blocus', 'blocages', 'blocage', 'mobilisation', 'greve', 'violences', 'tirs', 'colere', 'crise',
+  'manifestations', 'manifestation', 'lycees', 'lycee', 'universites', 'justice', 'securite', 'politique', 'social', 'faits divers', 'temoignage', 'enquete', 'incidents', 'incendie', 'insolite', 'sante', 'transports', 'economie']);
+
+/**
+ * Lieu nommé par un titre de presse : l'établissement scolaire (« lycée Déodat-de-Séverac ») et la commune (« Toulouse »). Lecture par
+ * gabarit, sans IA ni géocodage : ce que le titre ne dit pas reste null (un nom de département ou de région n'est pas une commune).
+ * @param {unknown} title
+ * @returns {{ name: string|null, commune: string|null }}
+ */
+export function pressPlace(title) {
+  const t = String(title ?? '').replace(/\s+/g, ' ');
+  const school = SCHOOL_NAME_RE.exec(t);
+  let commune = null;
+  for (const re of CITY_RES) {
+    const m = re.exec(t);
+    if (!m || NOT_A_CITY.has(plain(m[1])) || m[1] === m[1].toUpperCase()) continue;
+    // Le nom de l'établissement n'est pas la commune (« lycée Toulouse-Lautrec », « lycée Jean Monnet »).
+    const at = m.index + m[0].lastIndexOf(m[1]);
+    if (school && at >= school.index && at < school.index + school[0].length) continue;
+    // « un lycée du Blanc-Mesnil », « du Havre » : l'article fait partie du nom de la commune.
+    commune = /\bdu $/.test(t.slice(0, at)) ? `Le ${m[1]}` : m[1];
+    break;
+  }
+  return { name: school ? `${school[1].toLowerCase()} ${school[2]}` : null, commune };
+}
