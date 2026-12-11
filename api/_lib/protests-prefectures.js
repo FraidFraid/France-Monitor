@@ -77,6 +77,8 @@ export async function prefectureItems(releve, now, index) {
   return { items: [...items.values()], acts, unplaced };
 }
 
+const STALE_AFTER_MS = 3 * 3_600_000;
+
 /** Arrêtés du relevé : `{ items, acts, unplaced, readAt }` ; lève si aucun relevé n'est lisible (minuteur jamais passé). */
 export async function loadPrefectures(now) {
   const releve = await readFirst(ARRETES_FILES);
@@ -86,5 +88,12 @@ export async function loadPrefectures(now) {
     if (!cache.has(dept)) cache.set(dept, deptCommunes(dept).then(indexCommunes));
     return cache.get(dept);
   };
-  return { ...(await prefectureItems(releve, now, index)), readAt: releve.generatedAt ?? null };
+  // État du relevé, publié avec le flux : sans lui, un relevé vide (site refondu, minuteur arrêté) ne se distinguait pas d'une
+  // semaine sans arrêté (constat du 11/12/2026).
+  const sites = (Array.isArray(releve.prefectures) ? releve.prefectures : []).map((p) => ({
+    label: String(p?.label ?? p?.dept ?? 'n.d.'), readAt: p?.readAt ?? null, scanned: Number(p?.scanned) || 0, error: typeof p?.error === 'string' ? p.error : null,
+  }));
+  // Relevé horaire : au-delà de trois heures sans passage, il est dit ancien (minuteur fm-arretes arrêté).
+  const stale = !(now - Date.parse(releve.generatedAt ?? '') <= STALE_AFTER_MS);
+  return { ...(await prefectureItems(releve, now, index)), readAt: releve.generatedAt ?? null, recueils: (releve.recueils ?? []).length, sites, stale };
 }

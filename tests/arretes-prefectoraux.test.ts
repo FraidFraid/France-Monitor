@@ -98,3 +98,40 @@ describe('rendez-vous de la couche Manifestations', () => {
     expect(r.items[0]).toMatchObject({ city: null, lat: null, precision: null, dept: '45' });
   });
 });
+
+// Sites des préfectures refondus (constat du 11/12/2026) : le relevé ne trouvait plus aucun recueil et le disait sans erreur.
+// Extraits des pages réelles du Loiret et de la Gironde, raccourcis.
+describe('arrêtés : sites refondus', () => {
+  const LOIRET = 'https://www.loiret.gouv.fr';
+  const GIRONDE = 'https://www.gironde.gouv.fr';
+  const NOW = Date.parse('2026-12-11T08:00:00Z');
+  it('recueils rangés sous /sites/default/files et /system/files, les autres PDF du site écartés', () => {
+    const loiret = `<a href="/sites/default/files/2026-12/recueil-45-2026-435-recueil-des-actes-administratifs-special%20du%208%20d%C3%A9cembre%202026%20-%20Pr%C3%A9fecture%20DS%20BSP.pdf" class="fr-link fr-link--download" download>Télécharger le document RAA spécial n°45-2026-435 du 8 décembre 2026</a>
+      <a href="/sites/default/files/2026-12/plaquette-accueil.pdf" download>Télécharger la plaquette</a>
+      <a href="/contenu/telechargement/12345/9876/file/ancien.pdf">Ancien site</a>`;
+    expect(recueilLinks(loiret, LOIRET).map((l) => l.href)).toEqual([
+      `${LOIRET}/sites/default/files/2026-12/recueil-45-2026-435-recueil-des-actes-administratifs-special%20du%208%20d%C3%A9cembre%202026%20-%20Pr%C3%A9fecture%20DS%20BSP.pdf`,
+      `${LOIRET}/contenu/telechargement/12345/9876/file/ancien.pdf`,
+    ]);
+    const gironde = '<a href="/system/files/2026-12/RAA%2033%20SPECIAL%20N%C2%B0%202026-452.pdf" class="fr-link fr-link--download" download>    Télécharger le document RAA 33 SPECIAL N° 2026-452 </a>';
+    expect(recueilLinks(gironde, GIRONDE)).toHaveLength(1);
+  });
+  it('lien de l’année réduit à « 2026 », puis mois', () => {
+    const root = '<a href="/publications/recueil-des-actes-administratifs/recueil-des-actes-administratifs-departementaux/2026" class="fr-sidemenu__link">2026</a><a href="/x/2025" class="fr-sidemenu__link">2025</a>';
+    expect(nextPages(root, LOIRET, NOW)).toEqual([`${LOIRET}/publications/recueil-des-actes-administratifs/recueil-des-actes-administratifs-departementaux/2026`]);
+    const year = '<a href="/r/2026/decembre-2026">Décembre 2026</a><a href="/r/2026/novembre-2026">Novembre 2026</a><a href="/r/2026/octobre-2026">Octobre 2026</a>';
+    expect(nextPages(year, LOIRET, NOW)).toEqual([`${LOIRET}/r/2026/decembre-2026`, `${LOIRET}/r/2026/novembre-2026`]);
+  });
+  it('arrêté dont le corps est une image : titre entier et commune lus dans le pied de page', () => {
+    const pages = [
+      'GIRONDE\nRECUEIL DES ACTES\nADMINISTRATIFS SPÉCIAL\nN°33-2026-452\nPUBLIÉ LE 9 DÉCEMBRE 2026',
+      `PREFECTURE DE LA GIRONDE\n33-2026-12-09-00006\nArrêté portant interdiction de rassemblements à\ncaractère revendicatif dans un périmètre délimité à\nBordeaux le 10 décembre 2026\nPREFECTURE DE LA GIRONDE - 33-2026-12-09-00006 - Arrêté portant interdiction de rassemblements à caractère revendicatif dans un\npérimètre délimité à Bordeaux le 10 décembre 2026 31`,
+      'PREFECTURE DE LA GIRONDE - 33-2026-12-09-00006 - Arrêté portant interdiction de rassemblements à caractère revendicatif dans un\npérimètre délimité à Bordeaux le 10 décembre 2026 32',
+    ];
+    const [a] = analyseRecueil(pages, publishedDay(pages[0] ?? ''));
+    expect(a).toMatchObject({
+      act: '33-2026-12-09-00006', kind: 'interdiction', days: ['2026-12-10'], communes: ['Bordeaux'], page: 2,
+      title: 'Arrêté portant interdiction de rassemblements à caractère revendicatif dans un périmètre délimité à Bordeaux le 10 décembre 2026',
+    });
+  });
+});

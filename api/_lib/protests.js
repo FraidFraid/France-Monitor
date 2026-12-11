@@ -19,6 +19,7 @@ export function emptyProtests(errors = []) {
     demosphere: { readAt: null, editions: 0, failedEditions: [], scanned: 0 },
     gdelt: { readAt: null, files: 0, missingFiles: 0 },
     presse: { readAt: null, scanned: 0, matched: 0, unplaced: 0 },
+    prefectures: { readAt: null, stale: true, recueils: 0, acts: 0, unplaced: 0, sites: [] },
     errors,
   };
 }
@@ -59,7 +60,11 @@ export async function loadProtests(now) {
   if (announced.status === 'fulfilled') body.items.push(...announced.value.items);
   else body.errors.push(sourceError('Presse française (annonces)', announced.reason));
   // Arrêtés préfectoraux (drones, interdictions, encadrement) : la préfecture attend du monde ; relevé horaire par minuteur.
-  if (prefectures.status === 'fulfilled') body.items.push(...prefectures.value.items);
+  if (prefectures.status === 'fulfilled') {
+    const v = prefectures.value;
+    body.items.push(...v.items);
+    body.prefectures = { readAt: v.readAt, stale: v.stale, recueils: v.recueils, acts: v.acts, unplaced: v.unplaced, sites: v.sites };
+  }
   else body.errors.push(sourceError('Arrêtés préfectoraux', prefectures.reason));
   // Carte participative des gilets jaunes (17octobregiletjaune.net) : actions annoncées, lieu exact.
   if (giletsJaunes.status === 'fulfilled') body.items.push(...giletsJaunes.value.items);

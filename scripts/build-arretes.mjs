@@ -15,6 +15,7 @@ const UA = 'FranceMonitor/1.0 (veille des arretes prefectoraux ; https://www.fra
 const MAX_NEW_PER_SITE = 12;
 const MAX_PDF_BYTES = 25 * 1024 * 1024;
 const KEEP_DAYS = 21;
+const PAUSE_MS = Number(process.env.ARRETES_PAUSE_MS ?? 2500);
 
 const args = process.argv.slice(2);
 const outArg = args.indexOf('--out');
@@ -23,6 +24,9 @@ const OUT = outArg >= 0 ? args[outArg + 1] : fileURLToPath(new URL('../public/da
 /** Lecture avec une nouvelle tentative (coupure passagère du site), jamais plus. */
 async function fetchOk(url, as, tries = 2) {
   for (let i = 0; ; i += 1) {
+    // Une lecture à la fois, espacée : les sites des préfectures partagent une même plateforme, qui coupe les connexions d'une adresse
+    // trop pressée (constat du 11/12/2026 : une soixantaine de lectures en trois minutes, toutes les préfectures refusées ensuite).
+    await new Promise((r) => setTimeout(r, PAUSE_MS));
     try {
       const res = await fetch(url, { headers: { 'user-agent': UA }, signal: AbortSignal.timeout(60_000), redirect: 'follow' });
       if (!res.ok) throw new Error(`HTTP ${res.status} ${url}`);
@@ -69,6 +73,9 @@ async function main() {
     const state = { dept: p.dept, label: p.label, readAt: null, scanned: 0, error: null };
     try {
       const links = await recueilsOf(p, now);
+      // Site lu mais aucun recueil trouvé : la structure du site a changé (refonte des sites des préfectures, constat du 11/12/2026,
+      // le relevé rendait « 0 recueil » sans erreur). C'est une erreur : elle se voit, et les recueils déjà lus restent servis.
+      if (links.length === 0) throw new Error('aucun recueil trouvé sur le site (structure de la page changée ?)');
       let fresh = 0;
       for (const l of links) {
         const old = known.get(l.href);
@@ -105,6 +112,8 @@ async function main() {
   const acts = kept.reduce((n, r) => n + r.acts.length, 0);
   console.log(`[arretes] ${kept.length} recueils, ${acts} arrêtés utiles → ${OUT}`);
   for (const s of prefectures) console.log(`  ${s.label} : ${s.error ? `erreur ${s.error}` : `${s.scanned} recueil(s) neuf(s)`}`);
+  // Toutes les préfectures en erreur : le minuteur échoue, l'échec se voit dans systemd (le fichier, lui, est déjà écrit).
+  if (prefectures.length > 0 && prefectures.every((s) => s.error)) process.exitCode = 1;
 }
 
 main().catch((err) => { console.error(err); process.exit(1); });

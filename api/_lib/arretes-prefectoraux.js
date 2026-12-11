@@ -7,7 +7,8 @@
 /** Préfectures suivies : site et page d'entrée des recueils. */
 export const PREFECTURES = Object.freeze([
   { dept: '45', label: 'Loiret', site: 'https://www.loiret.gouv.fr', root: '/Publications/Recueil-des-actes-administratifs/Recueil-des-actes-administratifs-departementaux' },
-  { dept: '33', label: 'Gironde', site: 'https://www.gironde.gouv.fr', root: '/Publications/Recueil-des-Actes-Administratifs' },
+  // Gironde : depuis la refonte du site (constat du 11/12/2026), les recueils sont listés sur une page à part, les plus récents d'abord.
+  { dept: '33', label: 'Gironde', site: 'https://www.gironde.gouv.fr', root: '/raa-recueils-des-actes-administratifs' },
 ]);
 
 const MONTHS = ['janvier', 'fevrier', 'mars', 'avril', 'mai', 'juin', 'juillet', 'aout', 'septembre', 'octobre', 'novembre', 'decembre'];
@@ -33,11 +34,23 @@ export function pageLinks(html, site) {
   return out;
 }
 
+/**
+ * PDF d'un recueil. Ancien site des préfectures : `/contenu/telechargement/…pdf`. Site refondu (Drupal, constaté le 11/12/2026, le
+ * relevé ne trouvait plus aucun recueil) : `/sites/default/files/AAAA-MM/…pdf` ou `/system/files/AAAA-MM/…pdf`, où tout document du
+ * site est rangé : seul un PDF que son nom ou son libellé dit « recueil » ou « RAA » est gardé.
+ */
+function isRecueilPdf(/** @type {{ href: string, text: string }} */ l) {
+  let path;
+  try { path = decodeURIComponent(new URL(l.href).pathname); } catch { return false; }
+  if (!/\.pdf$/i.test(path)) return false;
+  if (path.includes('/contenu/telechargement/')) return true;
+  return /\/(?:sites\/default|system)\/files\//.test(path) && /recueil|\braa\b/.test(fold(`${path.split('/').pop()} ${l.text}`).replace(/[_-]+/g, ' '));
+}
+
 /** Liens de téléchargement de recueils (PDF du site), dans l'ordre de la page (le plus récent d'abord sur ces sites). */
 export function recueilLinks(html, site) {
   const seen = new Set();
-  return pageLinks(html, site).filter((l) => /\/contenu\/telechargement\//.test(l.href) && /\.pdf(?:$|\?)/i.test(l.href)
-    && !seen.has(l.href) && seen.add(l.href));
+  return pageLinks(html, site).filter((l) => isRecueilPdf(l) && !seen.has(l.href) && seen.add(l.href));
 }
 
 /**
@@ -57,7 +70,8 @@ export function nextPages(html, site, now = Date.now()) {
   }));
   if (byMonth.length > 0) return [...new Set(byMonth.map((l) => l.href))];
   const year = months[0].year;
-  const byYear = links.filter((l) => { const t = fold(l.text); return t.includes(year) && /recueil|actes|raa/.test(t); });
+  // Lien de l'année : « Recueil des actes administratifs de l'année 2026 », ou « 2026 » tout court sur le site refondu.
+  const byYear = links.filter((l) => { const t = fold(l.text).trim(); return t === year || (t.includes(year) && /recueil|actes|raa/.test(t)); });
   if (byYear.length > 0) return [byYear[0].href];
   const dept = links.filter((l) => /recueil.*departementaux|actes administratifs departementaux/.test(fold(l.text)));
   return dept.length > 0 ? [dept[0].href] : [];
@@ -156,7 +170,8 @@ export function actCommunes(text) {
   for (const m of t.matchAll(new RegExp(`\\bcommunes? (?:de |d['’]|du )((?:${NAME})(?:\\s*(?:,|et)\\s*(?:${NAME}))*)`, 'g'))) {
     for (const n of m[1].split(/\s*(?:,|\bet\b)\s*/)) if (n.trim().length >= 2) out.add(n.trim());
   }
-  for (const m of t.matchAll(new RegExp(`\\b(?:autoris[ée]e?s? |interdite?s? |lieu )?à (${NAME}) (?:le|les|du|au|entre|de)\\b`, 'g'))) out.add(m[1]);
+  // (?<!…) et non \b : « à » n'est pas un caractère de mot pour \b, la forme nue « délimité à Bordeaux le » n'était jamais lue.
+  for (const m of t.matchAll(new RegExp(`(?<![\\wÀ-ÿ])à (${NAME}) (?:le|les|du|au|entre|de)\\b`, 'g'))) out.add(m[1]);
   return [...out];
 }
 
@@ -189,9 +204,12 @@ export function publishedDay(firstPage) {
   return `${m[3]}-${String(MONTHS.indexOf(m[2]) + 1).padStart(2, '0')}-${String(m[1] === '1er' ? 1 : Number(m[1])).padStart(2, '0')}`;
 }
 
-/** Titre d'un arrêté : première ligne « Arrêté … » après l'en-tête, 200 caractères au plus. */
-function actTitle(text) {
-  const m = /(arr[êe]t[ée][^\n]{10,240})/i.exec(String(text));
+/** Titre d'un arrêté : celui du pied de page du recueil, à défaut la première ligne « Arrêté … » après l'en-tête ; 200 caractères au plus. */
+function actTitle(text, id) {
+  // Pied de page des recueils (« PREFECTURE DE LA GIRONDE - 33-2026-12-09-00006 - Arrêté portant interdiction … à Bordeaux le 10
+  // décembre 2026 31 ») : le titre entier, même quand l'en-tête le coupe en lignes ou que le corps de l'arrêté est une image.
+  const foot = id ? new RegExp(`- ${id} - (arr[êe]t[ée][\\s\\S]{10,300}?)\\s+\\d{1,4}\\s*(?:\\n|$)`, 'i').exec(String(text)) : null;
+  const m = foot ?? /(arr[êe]t[ée][^\n]{10,240})/i.exec(String(text));
   const s = (m ? m[1] : '').replace(/\s+/g, ' ').trim();
   return s.length > 200 ? `${s.slice(0, 199).trimEnd()}…` : s || 'Arrêté préfectoral';
 }
@@ -211,7 +229,7 @@ export function analyseRecueil(pages, publishedOn) {
     const days = actDays(body, year).filter((d) => !publishedOn || d >= publishedOn);
     if (days.length === 0) continue;
     const excerpt = actExcerpt(text);
-    out.push({ act: id, kind, title: actTitle(text), days, hours: actHours(body), communes: actCommunes(text), excerpt, place: actPlace(excerpt), page });
+    out.push({ act: id, kind, title: actTitle(text, id), days, hours: actHours(body), communes: actCommunes(text), excerpt, place: actPlace(excerpt), page });
   }
   return out;
 }
