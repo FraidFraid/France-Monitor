@@ -15,6 +15,12 @@ export function plain(/** @type {unknown} */ text) {
 const ALERTE_RE = /\b(alertes? a la bombe|fausses? alertes?|menaces? d'attentat|colis suspects?)\b/;
 const SCHOOL_RE = /\b(lycees?|lyceens?|lyceennes?|colleges?|collegiens?|cite scolaire|etablissements? scolaires?)\b/;
 const INCIDENT_RE = /\b(mortiers?|blocages?|blocus|bloque[es]*|casseurs?|incendie[es]*|confine[es]*|confinement|evacue[es]*|evacuation|feux? de poubelles?|degradations?|affrontements?|heurts|interpelle[es]*|interpellations?)\b/;
+/**
+ * Suite d'un incident scolaire, pas un incident nouveau : suites judiciaires (déféré, jugé, interpellé à son domicile), réouverture,
+ * retour sur les faits (« que s'est-il passé lundi »), titre en forme de question. Constat du 11/12/2026 : ces titres refondaient chaque
+ * matin une hypothèse « lycées » (38 émises en décembre, 4 arrivées). Lu seulement dans un titre qui parle d'un établissement scolaire.
+ */
+const SCHOOL_AFTERMATH_RE = /\b(deferee?s?|juge[es]*|audience|tribunal|comparution|rouvr\w*|reouverture|que s'est-il passe|interpelle[es]* (chez (lui|elle|eux)|a (son|leur) domicile)|apres (son|leur) exclusion|(jours?|semaines?|mois) apres)\b|\?\s*$/;
 /** Inondation avec dégâts : l'eau ET une conséquence (une vigilance annoncée seule n'est pas un dégât). */
 const FLOOD_RE = /\b(inondations?|inonde[es]*|crues?|deborde[es]*|submersion|submerge[es]*|coulees? de boue|montee des eaux)\b/;
 const FLOOD_DAMAGE_RE = /\b(routes? (coupees?|fermees?|barrees?|inondees?)|evacue[es]*|evacuations?|sinistre[es]*|degats|habitations?|maisons?|caves?|sous les eaux|les pieds dans l'eau|interventions?|pompiers|coupe[es]* du monde|coupures?|releve[es]* sur le toit|helitreuill\w*|disparue?s?|morts?|victimes?)\b/;
@@ -68,7 +74,7 @@ export function pressTags(title, dept) {
   else if (SNOW_RE.test(t) && SNOW_BLOCK_RE.test(t)) topic = 'neige';
   /** @type {PressNature} */
   let nature = 'fait';
-  if (HARD_SUITE_RE.test(t)) nature = 'suite';
+  if (HARD_SUITE_RE.test(t) || (topic === 'lycee' && SCHOOL_AFTERMATH_RE.test(t))) nature = 'suite';
   else if (!topic && SOFT_SUITE_RE.test(t)) nature = 'suite';
   else if (!topic && FAIT_DIVERS_RE.test(t) && !ATTACK_RE.test(t)) nature = 'fait_divers';
   if (nature === 'suite') topic = null;

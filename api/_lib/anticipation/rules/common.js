@@ -20,6 +20,59 @@ export function span(/** @type {Signal} */ s) {
 export const firstDept = (/** @type {Signal} */ s) => (Array.isArray(s.dept) && typeof s.dept[0] === 'string' ? s.dept[0] : null);
 export const inDept = (/** @type {Signal} */ s, /** @type {string} */ dept) => Array.isArray(s.dept) && s.dept.includes(dept);
 
+/** Libellé (liste `unknown` de toSignals) de la presse absente ou périmée. */
+export const PRESS_UNKNOWN = 'Presse non lue';
+const DAY_MS = 86_400_000;
+/** Date de publication d'un signal (à défaut, d'observation), en ms. */
+export const publishedMs = (/** @type {Signal} */ s) => Date.parse(s.publishedAt ?? s.observedAt ?? '');
+const chainIds = (/** @type {{ chain?: Array<{ signalIds?: string[] }> }} */ scenario) =>
+  new Set((Array.isArray(scenario?.chain) ? scenario.chain : []).flatMap((c) => (Array.isArray(c?.signalIds) ? c.signalIds : [])));
+
+/**
+ * Faits de presse des dernières 24 h qui peuvent fonder un scénario de la règle : ceux qu'un scénario antérieur de la même règle (fenêtre
+ * commencée avant `windowFrom`) a déjà cités sont écartés. Un fait ne fonde donc qu'un scénario, comme il ne compte qu'une fois à
+ * l'arrivée (newFactVerdict). Sans cela le même article rouvrait la même hypothèse le lendemain : il a encore moins de 24 h quand la
+ * fenêtre passe au jour suivant, et un événement de presse consolidé reste « récent » tant que des reprises paraissent (11/12/2026).
+ * @param {Signal[]} signals Signaux déjà passés par cleanSignals.
+ * @param {{ now: number, citedBefore?: (ruleId: string, windowFrom: number) => Set<string> }} ctx
+ * @param {string} ruleId
+ * @param {number} windowFrom Début (ms) de la fenêtre du scénario candidat.
+ * @param {(s: Signal) => boolean} isFact
+ * @returns {Signal[]}
+ */
+export function freshFacts(signals, ctx, ruleId, windowFrom, isFact) {
+  const used = typeof ctx.citedBefore === 'function' ? ctx.citedBefore(ruleId, windowFrom) : new Set();
+  return signals.filter((s) => isFact(s) && !used.has(s.id) && ctx.now - publishedMs(s) <= DAY_MS && publishedMs(s) - ctx.now <= 5 * 60_000);
+}
+
+/**
+ * Verdict d'une règle dont l'arrivée est un fait de presse NOUVEAU : publié après l'ouverture, pendant la fenêtre, et non cité par le
+ * scénario. Après la fenêtre sans fait : pas arrivé si la presse a été lue, indécidable sinon.
+ * @param {{ window?: { from?: string, to?: string }, openedAt?: string, chain?: Array<{ signalIds?: string[] }> }} scenario
+ * @param {unknown} signals
+ * @param {{ now?: number, unknown?: string[] }} ctx
+ * @param {(s: Signal, seen: { all: Signal[], cited: Set<string> }) => boolean} accept Le fait attendu par la règle.
+ * @returns {'arrive'|'pas_arrive'|'indecidable'|null}
+ */
+export function newFactVerdict(scenario, signals, ctx, accept) {
+  const now = ctx.now ?? Date.now();
+  const from = Date.parse(scenario?.window?.from ?? ''), to = Date.parse(scenario?.window?.to ?? '');
+  const opened = Date.parse(scenario?.openedAt ?? '');
+  if (!Number.isFinite(from) || !Number.isFinite(to)) return null;
+  const all = cleanSignals(signals);
+  const cited = chainIds(scenario);
+  const since = Number.isFinite(opened) ? Math.max(opened, from) : from;
+  const hit = all.some((s) => {
+    if (cited.has(s.id) || !accept(s, { all, cited })) return false;
+    const t = publishedMs(s);
+    return Number.isFinite(t) && t > since && t <= to;
+  });
+  if (hit) return 'arrive';
+  if (now <= to) return null;
+  const pressRead = Array.isArray(ctx.unknown) ? !ctx.unknown.includes(PRESS_UNKNOWN) : all.some((s) => s.kind === 'presse');
+  return pressRead ? 'pas_arrive' : 'indecidable';
+}
+
 /** Adresse d'un document officiel affichable : https sur un site en .gouv.fr seulement, sinon null. */
 export function officialDocUrl(/** @type {unknown} */ ref) {
   if (typeof ref !== 'string' || !ref) return null;

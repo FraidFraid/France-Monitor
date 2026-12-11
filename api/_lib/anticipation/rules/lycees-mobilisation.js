@@ -1,17 +1,16 @@
-// api/_lib/anticipation/rules/lycees-mobilisation.js : règle 7 (v1, 13/11/2026), incidents dans des lycées × mobilisation.
+// api/_lib/anticipation/rules/lycees-mobilisation.js : règle 7 (v2, 11/12/2026), incidents dans des lycées × mobilisation.
+// v2 : un incident ne fonde qu'un scénario (freshFacts) ; en v1 le même article rouvrait la même hypothèse le lendemain.
 // Tirée des crises manquées de novembre 2026 : neuf incidents dans ou devant des lycées (tirs de mortier, casseurs, confinements)
 // autour des mobilisations des 5 et 7 novembre, sans aucun scénario ouvert. Texte fixé par gabarit, aucun mot ni chiffre produit par une IA.
 import { DEPT_NAMES } from '../../../_shared/departments.js';
-import { arreteBascule, cleanSignals, evidenceOf, firstDept, inDept, inPlace, span } from './common.js';
+import { arreteBascule, cleanSignals, evidenceOf, firstDept, freshFacts, inDept, inPlace, newFactVerdict, PRESS_UNKNOWN, publishedMs as published, span } from './common.js';
 import { parisDayBounds, parisDayLabel } from './paris-time.js';
 
 /** @typedef {import('../probability.js').Signal} Signal */
 
 export const RULE_ID = 'lycees-mobilisation';
 const RALLY = new Set(['rassemblement_annonce', 'rassemblement_signale']);
-const PRESS_UNKNOWN = 'Presse non lue';
 const H = 3_600_000;
-const DAY_MS = 24 * H;
 /** Départements touchés en 24 h à partir desquels le mouvement est dit national. */
 export const WAVE_MIN_DEPTS = 3;
 /** Départements touchés à partir desquels l'extension est dite probable. */
@@ -19,7 +18,6 @@ const NATIONAL_PROBABLE_DEPTS = 5;
 /** Heures de cours retenues (heure de Paris) : la fenêtre du scénario. */
 const SCHOOL_FROM_H = 6, SCHOOL_TO_H = 18;
 
-const published = (/** @type {Signal} */ s) => Date.parse(s.publishedAt ?? s.observedAt ?? '');
 /** Incident dans un établissement scolaire, lu dans la presse, au lieu certain. */
 const isIncident = (/** @type {Signal} */ s) => s.kind === 'presse' && s.meta?.topic === 'lycee' && s.meta?.placeDoubt !== true;
 const weekday = new Intl.DateTimeFormat('en-US', { timeZone: 'Europe/Paris', weekday: 'short' });
@@ -45,18 +43,21 @@ const meets = (/** @type {{from: number, to: number}|null} */ w, /** @type {numb
   w !== null && w.from < to && Math.max(w.to, w.from + 1) > from;
 const plural = (/** @type {number} */ n, /** @type {string} */ one, /** @type {string} */ many) => `${n} ${n > 1 ? many : one}`;
 
+const VERSION = 2;
+
 /** @type {import('./index.js').CrossRule} */
 const rule = {
   id: RULE_ID,
-  version: 1,
+  version: VERSION,
   title: 'Violences aux abords des lycées',
   domains: ['social', 'security'],
   arrivalTest: "Un nouvel incident dans ou devant un établissement scolaire (tirs de mortier, blocage, dégradations, évacuation) est relevé par la presse dans le département pendant la journée de cours annoncée ; pour le scénario national, dans un département sans incident à l'ouverture.",
   evaluate(signals, ctx) {
     const all = cleanSignals(signals);
-    const incidents = all.filter((s) => isIncident(s) && ctx.now - published(s) <= DAY_MS && published(s) - ctx.now <= 5 * 60_000);
-    if (!incidents.length) return [];
     const win = nextSchoolWindow(ctx.now);
+    // Incidents nouveaux seulement : celui qui a déjà fondé le scénario d'une journée précédente ne fonde pas celui de la suivante.
+    const incidents = freshFacts(all, ctx, RULE_ID, win.from, isIncident);
+    if (!incidents.length) return [];
     const rallies = all.filter((s) => RALLY.has(s.kind) && meets(span(s), win.from, win.to));
     const arretes = all.filter((s) => s.kind === 'arrete_prefectoral');
     const hitDepts = [...new Set(incidents.map(firstDept).filter((d) => typeof d === 'string'))].sort();
@@ -79,7 +80,7 @@ const rule = {
       ];
       out.push({
         ruleId: RULE_ID,
-        ruleVersion: 1,
+        ruleVersion: VERSION,
         zone: { dept: [dept], communes: [...new Set(local.flatMap((s) => (Array.isArray(s.communes) ? s.communes : [])))] },
         window: { from: new Date(win.from).toISOString(), to: new Date(win.to).toISOString() },
         title: rule.title,
@@ -102,7 +103,7 @@ const rule = {
       const ids = incidents.map((s) => s.id);
       out.push({
         ruleId: RULE_ID,
-        ruleVersion: 1,
+        ruleVersion: VERSION,
         zone: { dept: [], communes: [] },
         window: { from: new Date(win.from).toISOString(), to: new Date(win.to).toISOString() },
         title: 'Extension des incidents dans les lycées à d’autres départements',
@@ -123,26 +124,17 @@ const rule = {
     return out;
   },
   arrived(scenario, signals, ctx = {}) {
-    const now = ctx.now ?? Date.now();
-    const from = Date.parse(scenario?.window?.from ?? ''), to = Date.parse(scenario?.window?.to ?? '');
-    const opened = Date.parse(scenario?.openedAt ?? '');
     const dept = scenario?.zone?.dept?.[0];
-    if (!Number.isFinite(from) || !Number.isFinite(to)) return null;
-    // Un incident déjà cité à l'ouverture ne compte pas : il faut un fait nouveau, publié après l'ouverture.
-    const cited = new Set((scenario.chain ?? []).flatMap((c) => (Array.isArray(c.signalIds) ? c.signalIds : [])));
-    const since = Number.isFinite(opened) ? Math.max(opened, from) : from;
-    // Scénario national : le fait attendu est un incident dans un département sans incident cité à l'ouverture.
-    const citedDepts = new Set(cleanSignals(signals).filter((s) => cited.has(s.id)).map(firstDept));
-    const hit = cleanSignals(signals).some((s) => {
-      if (!isIncident(s) || cited.has(s.id)) return false;
-      if (dept ? !inDept(s, dept) : citedDepts.has(firstDept(s))) return false;
-      const t = published(s);
-      return Number.isFinite(t) && t > since && t <= to;
+    // Un incident déjà cité à l'ouverture ne compte pas : il faut un fait nouveau, publié après l'ouverture. Scénario national : le fait
+    // attendu est un incident dans un département sans incident cité à l'ouverture.
+    /** @type {Set<string|null>|null} */
+    let citedDepts = null;
+    return newFactVerdict(scenario, signals, ctx, (s, { all, cited }) => {
+      if (!isIncident(s)) return false;
+      if (dept) return inDept(s, dept);
+      citedDepts ??= new Set(all.filter((x) => cited.has(x.id)).map(firstDept));
+      return !citedDepts.has(firstDept(s));
     });
-    if (hit) return 'arrive';
-    if (now <= to) return null;
-    const pressRead = Array.isArray(ctx.unknown) ? !ctx.unknown.includes(PRESS_UNKNOWN) : cleanSignals(signals).some((s) => s.kind === 'presse');
-    return pressRead ? 'pas_arrive' : 'indecidable';
   },
 };
 

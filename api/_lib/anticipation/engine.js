@@ -24,6 +24,22 @@ function precedentIn(/** @type {Map<string, Scenario>} */ state, /** @type {stri
   return best === null ? null : parisDay(best);
 }
 
+/**
+ * Signaux déjà cités par les scénarios antérieurs d'une règle (fenêtre commencée avant `windowFrom`, ouverts ou clos). Sert aux règles
+ * fondées sur un fait de presse (freshFacts) : un fait ne fonde qu'un scénario, il ne rouvre pas la même hypothèse le lendemain.
+ */
+function citedBefore(/** @type {Map<string, Scenario>} */ state, /** @type {string} */ ruleId, /** @type {number} */ windowFrom) {
+  /** @type {Set<string>} */
+  const out = new Set();
+  for (const s of state.values()) {
+    if (s.ruleId !== ruleId) continue;
+    const from = Date.parse(s.window?.from ?? '');
+    if (!Number.isFinite(from) || from >= windowFrom) continue;
+    for (const step of Array.isArray(s.chain) ? s.chain : []) for (const id of Array.isArray(step?.signalIds) ? step.signalIds : []) out.add(id);
+  }
+  return out;
+}
+
 const deptKey = (/** @type {{ zone: { dept: string[] } }} */ s) => s.zone?.dept?.[0] ?? 'national';
 /** Recoupement strict : deux demi-journées voisines (fin de l'une = début de l'autre) ne se chevauchent pas. */
 const overlap = (/** @type {{from: string, to: string}} */ a, /** @type {{from: string, to: string}} */ b) => {
@@ -83,7 +99,8 @@ export function evaluate(signals, registry, now, rules = RULES, unknown = []) {
   const list = Array.isArray(signals) ? signals : [];
   const state = registry.state();
   const nowIso = new Date(now).toISOString();
-  const ctx = { now, unknown: Array.isArray(unknown) ? unknown : [], precedent: (/** @type {string} */ ruleId, /** @type {string} */ dept) => precedentIn(state, ruleId, dept) };
+  const ctx = { now, unknown: Array.isArray(unknown) ? unknown : [], precedent: (/** @type {string} */ ruleId, /** @type {string} */ dept) => precedentIn(state, ruleId, dept),
+    citedBefore: (/** @type {string} */ ruleId, /** @type {number} */ windowFrom) => citedBefore(state, ruleId, windowFrom) };
   /** @type {string[]} */
   const errors = [];
   /** @type {Map<string, Scenario>} */
