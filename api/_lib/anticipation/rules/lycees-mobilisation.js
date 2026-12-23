@@ -1,9 +1,12 @@
-// api/_lib/anticipation/rules/lycees-mobilisation.js : règle 7 (v2, 11/12/2026), incidents dans des lycées × mobilisation.
+// api/_lib/anticipation/rules/lycees-mobilisation.js : règle 7 (v3, 24/12/2026), incidents dans des lycées × mobilisation.
+// v3 : le calendrier scolaire est lu, aucune hypothèse un jour sans classe.
 // v2 : un incident ne fonde qu'un scénario (freshFacts) ; en v1 le même article rouvrait la même hypothèse le lendemain.
 // Tirée des crises manquées de novembre 2026 : neuf incidents dans ou devant des lycées (tirs de mortier, casseurs, confinements)
 // autour des mobilisations des 5 et 7 novembre, sans aucun scénario ouvert. Texte fixé par gabarit, aucun mot ni chiffre produit par une IA.
 import { DEPT_NAMES } from '../../../_shared/departments.js';
 import { arreteBascule, cleanSignals, evidenceOf, firstDept, freshFacts, inDept, inPlace, newFactVerdict, placeSuffix, pressPlaces, PRESS_UNKNOWN, rallyPlace, publishedMs as published, span } from './common.js';
+import { hasClass } from '../school-calendar.js';
+import { parisDay } from '../../../../src/services/paris-day.js';
 import { parisDayBounds, parisDayLabel } from './paris-time.js';
 
 /** @typedef {import('../probability.js').Signal} Signal */
@@ -25,7 +28,7 @@ const isSchoolDay = (/** @type {number} */ ms) => !['Sat', 'Sun'].includes(weekd
 
 /**
  * Prochaine journée de cours : aujourd'hui si c'est un jour de semaine et qu'il reste des heures de cours, sinon le prochain jour de
- * semaine. Les vacances et jours fériés ne sont pas lus (dit dans les inconnues du scénario).
+ * semaine. Vacances et jours fériés sont écartés ensuite, zone par zone (school-calendar.js).
  * @param {number} now
  * @returns {{ from: number, to: number }}
  */
@@ -43,7 +46,8 @@ const meets = (/** @type {{from: number, to: number}|null} */ w, /** @type {numb
   w !== null && w.from < to && Math.max(w.to, w.from + 1) > from;
 const plural = (/** @type {number} */ n, /** @type {string} */ one, /** @type {string} */ many) => `${n} ${n > 1 ? many : one}`;
 
-const VERSION = 2;
+const NO_CALENDAR = 'Calendrier scolaire non lu : vacances ou jour sans cours possibles';
+const VERSION = 3;
 
 /** @type {import('./index.js').CrossRule} */
 const rule = {
@@ -55,6 +59,8 @@ const rule = {
   evaluate(signals, ctx) {
     const all = cleanSignals(signals);
     const win = nextSchoolWindow(ctx.now);
+    const schoolDay = parisDay(win.from);
+    if (hasClass(null, schoolDay) === false) return []; // vacances partout ou jour férié
     // Incidents nouveaux seulement : celui qui a déjà fondé le scénario d'une journée précédente ne fonde pas celui de la suivante.
     const incidents = freshFacts(all, ctx, RULE_ID, win.from, isIncident);
     if (!incidents.length) return [];
@@ -68,6 +74,8 @@ const rule = {
     /** @type {import('./index.js').Candidate[]} */
     const out = [];
     for (const dept of hitDepts) {
+      const open = hasClass(dept, schoolDay);
+      if (open === false) continue; // vacances dans cette zone
       const local = incidents.filter((s) => inDept(s, dept));
       const rs = rallies.filter((s) => inDept(s, dept));
       const cited = [...local, ...rs];
@@ -87,7 +95,7 @@ const rule = {
         chain,
         word: local.length >= 2 || (local.length >= 1 && rs.length >= 1) ? 'probable' : 'possibilite_reelle',
         why: '',
-        unknowns: ['Établissements visés : aucun appel public recensé', 'Calendrier scolaire non lu : vacances ou jour sans cours possibles', ...unknown.filter((u) => u === PRESS_UNKNOWN || u === 'Manifestations non lues')],
+        unknowns: ['Établissements visés : aucun appel public recensé', ...(open === null ? [NO_CALENDAR] : []), ...unknown.filter((u) => u === PRESS_UNKNOWN || u === 'Manifestations non lues')],
         bascules: [
           arreteBascule(arrete),
           { id: 'mouvement_national', label: `Incidents dans au moins ${WAVE_MIN_DEPTS} départements en 24 h`, state: wave ? 'atteint' : 'surveille', at: wave ? new Date(Math.max(...incidents.map(published))).toISOString() : null },
@@ -114,7 +122,7 @@ const rule = {
         ],
         word: hitDepts.length >= NATIONAL_PROBABLE_DEPTS ? 'probable' : 'possibilite_reelle',
         why: '',
-        unknowns: ['Départements touchés ensuite : aucun appel public recensé', 'Calendrier scolaire non lu : vacances ou jour sans cours possibles', ...unknown.filter((u) => u === PRESS_UNKNOWN || u === 'Manifestations non lues')],
+        unknowns: ['Départements touchés ensuite : aucun appel public recensé', ...(hasClass(null, schoolDay) === null ? [NO_CALENDAR] : []), ...unknown.filter((u) => u === PRESS_UNKNOWN || u === 'Manifestations non lues')],
         bascules: [{ id: 'nouveau_departement', label: 'Incident dans un département encore épargné', state: 'surveille', at: null }],
         disconfirmers: ['Appel au blocage levé', 'Vacances scolaires ou jour sans cours'],
         verify: ["Remontées des rectorats auprès du ministère de l'Éducation nationale", "Dispositif auprès du ministère de l'Intérieur"],

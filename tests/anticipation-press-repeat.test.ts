@@ -61,6 +61,14 @@ describe('règle lycées : un incident ne fonde qu’un scénario', () => {
     expect(r.tick('2026-12-09T16:30:00Z', [press('a', '67', TITLE, '2026-12-09T16:00:00.000Z')], [lycees])).toEqual([]);
   });
 
+  it('pendant les vacances, rien ne s’ouvre ; la zone encore en classe reste suivie', () => {
+    const at = (day: string) => press('a', '75', 'Paris. Tir de mortier au lycée Voltaire : un élève blessé', `${day}T15:00:00.000Z`);
+    expect(room().tick('2026-12-21T15:30:00Z', [at('2026-12-21')], [lycees])).toEqual([]);
+    expect(room().tick('2027-02-08T15:30:00Z', [at('2027-02-08')], [lycees])).toEqual([]);
+    const lyon = press('b', '69', 'Lyon. Tir de mortier au lycée Ampère : un élève blessé', '2027-02-08T15:00:00.000Z');
+    expect(room().tick('2027-02-08T15:30:00Z', [at('2027-02-08'), lyon], [lycees])).toEqual(['lycees-mobilisation:69:2027-02-09T05:00:00.000Z']);
+  });
+
   it('un incident nouveau ouvre bien le scénario du jour suivant, et ne cite que lui', () => {
     const r = room();
     const a = press('a', '67', TITLE, '2026-12-07T16:00:00.000Z');

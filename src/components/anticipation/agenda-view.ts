@@ -185,7 +185,7 @@ const listHtml = (list: readonly AnticipationScenario[], data: AnticipationNowRe
 /** Aide repliée : les mots de la page en quatre lignes. */
 export const HELP_HTML = '<details class="anr-help" data-k="aide"><summary>Comment lire cette page</summary><ul>'
   + '<li><b>Une hypothèse</b> : plusieurs signaux relevés au même endroit et au même moment font penser qu\u2019un problème peut suivre. Ce n\u2019est pas une prévision.</li>'
-  + '<li><b>Le niveau</b> (de très peu probable à très probable) dépend surtout du nombre de sources indépendantes. Avec une seule source, il est au plus « peu probable ». Il est abaissé si les hypothèses du même type arrivent moins souvent que prévu.</li>'
+  + '<li><b>Le niveau</b> (de très peu probable à très probable) dépend surtout du nombre de sources indépendantes. Avec une seule source, il est au plus « peu probable ». Il est ensuite corrigé d\u2019après ce qui est arrivé aux hypothèses comparables.</li>'
   + '<li><b>Un signe constaté</b> : un fait surveillé qui renforce l\u2019hypothèse vient de se produire (arrêté publié, seuil dépassé).</li>'
   + '<li><b>La fiche</b>, à droite, dit pourquoi on le pense, ce qu\u2019on ignore et quoi vérifier avant d\u2019agir.</li>'
   + '</ul></details>';

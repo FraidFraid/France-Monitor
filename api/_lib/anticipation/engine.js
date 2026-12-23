@@ -144,8 +144,10 @@ export function evaluate(signals, registry, now, rules = RULES, unknown = []) {
         if (closed.some((s) => s.id === id)) continue;
         const existing = before.find((s) => s.ruleId === c.ruleId && deptKey(s) === key && overlap(s.window, c.window));
         // Mot recalé sur ce qui était jugé à l'ouverture de l'hypothèse : une clôture ailleurs ne la révise pas.
-        const { officialLevel, basculeHit } = c.evidence;
-        const tuned = calibrate(ruleWord, c.ruleId, state.values(), existing ? Date.parse(existing.openedAt) : now, officialLevel === 'orange' || officialLevel === 'rouge' || basculeHit);
+        const { officialLevel } = c.evidence;
+        const profile = { ruleId: c.ruleId, national: key === 'national', official: officialLevel === 'orange' || officialLevel === 'rouge',
+          sign: [...c.bascules, ...(existing?.bascules ?? [])].some((b) => b.state === 'atteint') };
+        const tuned = calibrate(ruleWord, profile, state.values(), existing ? Date.parse(existing.openedAt) : now);
         const word = tuned.word;
         const why = [wordWhy(c.evidence), ...(tuned.why ? [tuned.why] : [])].join(', ');
         if (existing) {
