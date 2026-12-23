@@ -3,6 +3,7 @@
 // ce que la presse a rapporté. La règle n'existait pas pendant l'épisode : la page le dit en tête. Données dans
 // src/config/anticipation-rejeu-corse.ts (générées, réelles), aucun texte produit par une IA.
 import './styles/anticipation-pages.css';
+import { siteFoot, siteHead } from './components/site-chrome.ts';
 import { REJEU_EPISODES, REJEU_PRESS, REJEU_SNAPSHOTS, type RejeuEpisode, type RejeuPressItem } from './config/anticipation-rejeu-corse.ts';
 import { WORD_LABEL } from './services/anticipation-words.ts';
 import { escapeHtml } from './components/france-intel-events.ts';
@@ -65,8 +66,8 @@ export function rejeuHtml(episodes: readonly RejeuEpisode[] = REJEU_EPISODES, pr
   const rows = [...groupEpisodes(episodes).map(episodeRow), ...press.map(pressRow)].sort((a, b) => a.at.localeCompare(b.at));
   const lead = leadHours(episodes, press);
   const timeline = rows.map((r) => `<tr class="anj-${r.kind}"><td class="anj-at">${escapeHtml(when(r.at))}</td><td class="anj-who">${r.kind === 'outil' ? 'France Monitor' : 'Presse'}</td><td>${r.html}</td></tr>`).join('');
-  return `<h2>Rejeu · épisode méditerranéen du 4 au 6 novembre 2026</h2>
-    <p class="anb-hint"><b>Ce que cette page montre.</b> La règle « crue et inondation » a été écrite le 13 novembre 2026, après l’épisode. Nous l’avons fait tourner sur les relevés que le site avait archivés à l’époque (${REJEU_SNAPSHOTS} relevés, du 4 au 7 novembre) pour voir ce qu’elle aurait affiché, et à quelle heure. Ce n’est pas une prévision réussie : c’est un essai a posteriori, publié avec ses limites.</p>
+  return `<h1>Rejeu · épisode méditerranéen du 4 au 6 novembre 2026</h1>
+    <p class="anb-lead">La règle « crue et inondation » a été écrite le 13 novembre 2026, après l’épisode. Nous l’avons fait tourner sur les relevés que le site avait archivés à l’époque (${REJEU_SNAPSHOTS} relevés, du 4 au 7 novembre) pour voir ce qu’elle aurait affiché, et à quelle heure. Ce n’est pas une prévision réussie : c’est un essai a posteriori, publié avec ses limites.</p>
     <div class="anb-kpis">
       <div class="anb-kpi"><div class="anb-v">${episodes.length}</div><div class="anb-c">départements ouverts par la règle</div></div>
       <div class="anb-kpi"><div class="anb-v">${lead === null ? 'n.d.' : `${lead}${NB}h`}</div><div class="anb-c">entre la première hypothèse et le premier dégât rapporté</div></div>
@@ -95,8 +96,8 @@ export function renderAnticipationRejeuPage(container: HTMLElement): void {
   container.innerHTML = '';
   const page = document.createElement('div');
   page.className = 'anb-page';
-  page.innerHTML = `<header class="anb-top"><a href="/?view=app#live">France Monitor</a><span class="anb-beta">BÊTA · hypothèses à vérifier, pas des prévisions</span></header>
-    <main class="anb-wrap"><nav class="anb-nav"><a href="/anticipation/note">Note du jour</a><a href="/anticipation/bilan">Bilan public</a><a href="/methodology.html#anticipation">Méthode</a></nav>
-    <div class="anb-main">${rejeuHtml()}</div></main>`;
+  page.innerHTML = `${siteHead('/anticipation/rejeu')}
+    <main class="anb-wrap"><nav class="anb-nav"><a href="/anticipation/note">Note du jour</a><a href="/anticipation/bilan">Bilan public</a><a href="/methodology#anticipation">Comment c’est calculé</a><span class="anb-beta">BÊTA · hypothèses à vérifier, pas des prévisions</span></nav>
+    <div class="anb-main">${rejeuHtml()}</div></main>${siteFoot('/anticipation/rejeu')}`;
   container.appendChild(page);
 }

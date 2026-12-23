@@ -2,6 +2,7 @@
 // Feuille claire A4 : en une phrase, scénarios du jour, sept jours, depuis hier. Les relevés absents au moment de la note sont
 // listés discrètement en bas. `?day=AAAA-MM-JJ` choisit une autre note. Tout texte venu du serveur est échappé.
 import './styles/anticipation-pages.css';
+import { siteFoot, siteHead } from './components/site-chrome.ts';
 import type { AnticipationNote, AnticipationScenario, AnticipationStatus } from './types/index.ts';
 import { fetchAnticipationNote } from './services/anticipation.ts';
 import { WORD_LABEL } from './services/anticipation-words.ts';
@@ -99,7 +100,7 @@ export function noteHtml(note: AnticipationNote): string {
 }
 
 const bar = (): string => `<nav class="anp-bar" aria-label="Note d’anticipation">
-    <a href="/?view=app#live">Retour à la carte</a><a href="/anticipation/bilan">Bilan public</a><a href="/methodology.html#anticipation">Méthode</a><a href="${NOTE_MAIL_FORM_URL}" target="_blank" rel="noopener noreferrer">Recevoir par mail</a>
+    <a href="/anticipation/bilan">Bilan public</a><a href="/methodology#anticipation">Comment c’est calculé</a><a href="${NOTE_MAIL_FORM_URL}" target="_blank" rel="noopener noreferrer">Recevoir par mail</a>
     <button type="button" data-anp-print>Imprimer ou enregistrer en PDF</button></nav>`;
 
 /** Monte la page ; la note se charge après un premier rendu « chargement ». */
@@ -111,7 +112,7 @@ export function renderAnticipationNotePage(container: HTMLElement): void {
   container.innerHTML = '';
   const page = document.createElement('div');
   page.className = 'anp-page';
-  page.innerHTML = `${bar()}<div class="anp-body"><p class="anp-none" role="status">Chargement de la note…</p></div>`;
+  page.innerHTML = `${siteHead('/anticipation/note')}${bar()}<div class="anp-body"><p class="anp-none" role="status">Chargement de la note…</p></div>${siteFoot('/anticipation/note')}`;
   container.appendChild(page);
   page.querySelector('[data-anp-print]')?.addEventListener('click', () => window.print());
   const body = page.querySelector('.anp-body') as HTMLElement;

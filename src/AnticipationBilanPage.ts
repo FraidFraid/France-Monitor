@@ -3,6 +3,7 @@
 // 30 scénarios clos pour un mot), règles de croisement avec leur test d'arrivée public et le drapeau « en revue ». « Mon département »
 // montre les scénarios ouverts du département choisi et le lien du flux Atom des alertes : ni courriel ni compte.
 import './styles/anticipation-pages.css';
+import { siteFoot, siteHead } from './components/site-chrome.ts';
 import type { AnticipationBilan, AnticipationScenario, AnticipationWord } from './types/index.ts';
 import { fetchAnticipationBilan, fetchAnticipationNow } from './services/anticipation.ts';
 import { V1_WORDS, WORD_COLOR_VAR, WORD_LABEL } from './services/anticipation-words.ts';
@@ -53,7 +54,8 @@ export function bilanHtml(b: AnticipationBilan): string {
   const words = b.byWord.length === 0 ? '<p class="anb-hint">Aucun scénario clos ce mois-ci.</p>' : `<div class="anb-bars">${b.byWord.map(wordRow).join('')}</div>`;
   const rules = b.byRule.length === 0 ? '<p class="anb-hint">Aucune règle active.</p>'
     : `<table class="anb-tbl anb-rules"><thead><tr><th>Règle</th><th>Émis</th><th>Arrivés</th><th>Utile*</th></tr></thead><tbody>${b.byRule.map(ruleRow).join('')}</tbody></table>`;
-  return `<h2>Bilan des scénarios · ${escapeHtml(monthLabel(b.month))}</h2>
+  return `<h1>Bilan des scénarios · ${escapeHtml(monthLabel(b.month))}</h1>
+    <p class="anb-lead">Chaque hypothèse affichée est jugée après coup, y compris quand elle était fausse. Voici le compte du mois.</p>
     <div class="anb-kpis">${kpi(b.emitted, 'scénarios émis')}${kpi(b.arrived, 'arrivés', 'anb-ok')}${kpi(b.notArrived, 'pas arrivés')}${kpi(b.missed, 'crises manquées (aucun scénario)', b.missed > 0 ? 'anb-ko' : '')}</div>
     ${(b.missedExcluded ?? 0) > 0 ? `<p class="anb-hint">Crises manquées : faits nouveaux seulement, au lieu certain. ${b.missedExcluded} signal${(b.missedExcluded ?? 0) > 1 ? 'aux' : ''} d’abord compté${(b.missedExcluded ?? 0) > 1 ? 's' : ''} puis écarté${(b.missedExcluded ?? 0) > 1 ? 's' : ''} le 13/11/2026 (suite d’un fait passé, fait divers ou lieu contredit par le titre).</p>` : ''}
     ${b.undecided > 0 ? `<p class="anb-hint">${b.undecided} scénario${b.undecided > 1 ? 's' : ''} sans issue décidable (données manquantes), non compté${b.undecided > 1 ? 's' : ''} ci-dessus.</p>` : ''}
@@ -96,9 +98,9 @@ export function renderAnticipationBilanPage(container: HTMLElement): void {
   container.innerHTML = '';
   const page = document.createElement('div');
   page.className = 'anb-page';
-  page.innerHTML = `<header class="anb-top"><a href="/?view=app#live">France Monitor</a><span class="anb-beta">BÊTA · hypothèses à vérifier, pas des prévisions</span></header>
-    <main class="anb-wrap"><nav class="anb-nav"><a href="/anticipation/note">Note du jour</a><a href="/anticipation/rejeu">Rejeu du 4 au 6 novembre</a><a href="/sources-quality">Sources &amp; qualité</a><a href="/methodology.html#anticipation">Méthode</a></nav>
-    <div class="anb-main"><p class="anb-hint" role="status">Chargement du bilan…</p></div></main>`;
+  page.innerHTML = `${siteHead('/anticipation/bilan')}
+    <main class="anb-wrap"><nav class="anb-nav"><a href="/anticipation/note">Note du jour</a><a href="/anticipation/rejeu">Rejeu du 4 au 6 novembre</a><a href="/methodology#anticipation">Comment c’est calculé</a><span class="anb-beta">BÊTA · hypothèses à vérifier, pas des prévisions</span></nav>
+    <div class="anb-main"><p class="anb-hint" role="status">Chargement du bilan…</p></div></main>${siteFoot('/anticipation/bilan')}`;
   container.appendChild(page);
   const main = page.querySelector('.anb-main') as HTMLElement;
   void fetchAnticipationBilan(month).then((b) => {

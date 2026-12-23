@@ -1,0 +1,77 @@
+/* public/pages.css : habillage commun des pages fixes (À propos, Méthode, Documentation, Mentions légales, Contact), 23/12/2026.
+   Mêmes couleurs, même en-tête et même pied que la page d'accueil. Servi tel quel, sans passer par Vite. */
+:root {
+  color-scheme: dark;
+  --bg: #0a0a0f; --surface: #12131b; --line: rgba(255, 255, 255, 0.1); --text: #f2f3f5; --muted: #b3b6c0; --accent: #4bfc94;
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; scroll-padding-top: 88px; overflow-y: scroll; }
+body {
+  margin: 0; background: var(--bg); color: var(--text);
+  font: 16px/1.65 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+}
+::selection { background: rgba(75, 252, 148, 0.28); }
+a { color: var(--accent); text-underline-offset: 3px; text-decoration-thickness: 1px; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 4px; }
+
+.site-head {
+  position: sticky; top: 0; z-index: 10; display: flex; align-items: center; gap: 28px;
+  padding: 14px max(24px, calc((100% - 1112px) / 2)); background: #0a0a0f; border-bottom: 1px solid var(--line);
+}
+.brand { display: inline-flex; align-items: center; gap: 10px; color: var(--text); font-weight: 700; text-decoration: none; white-space: nowrap; }
+.brand img { width: 26px; height: 26px; display: block; }
+.brand b { color: var(--accent); }
+.site-nav { display: flex; gap: 22px; }
+.site-nav a { color: var(--muted); font-size: 14px; text-decoration: none; padding: 8px 0; white-space: nowrap; }
+.site-nav a:hover, .site-nav a[aria-current] { color: var(--text); }
+.site-nav a[aria-current] { box-shadow: inset 0 -2px 0 var(--accent); }
+.open-map {
+  margin-left: auto; padding: 9px 18px; border-radius: 999px; background: var(--accent); color: #06140c;
+  font-size: 14px; font-weight: 700; text-decoration: none; white-space: nowrap;
+}
+.open-map:hover { background: #7dfdb2; }
+
+main { max-width: 1160px; margin: 0 auto; padding: 56px 24px 88px; }
+.intro { max-width: 720px; margin-bottom: 48px; }
+h1, h2, h3 { line-height: 1.2; text-wrap: balance; }
+h1 { margin: 0 0 16px; font-size: clamp(2rem, 4.4vw, 2.9rem); letter-spacing: -0.025em; }
+.intro p { margin: 0; color: var(--muted); font-size: 1.12rem; }
+.with-toc { display: grid; grid-template-columns: 220px minmax(0, 720px); gap: 64px; align-items: start; }
+.toc { position: sticky; top: 92px; max-height: calc(100vh - 116px); overflow-y: auto; font-size: 14px; line-height: 1.4; }
+.toc a { display: block; padding: 6px 0; color: var(--muted); text-decoration: none; }
+.toc a:hover { color: var(--text); }
+.toc .sub { padding-left: 14px; }
+.toc summary { display: none; }
+.text { max-width: 720px; }
+.text h2 { margin: 56px 0 14px; font-size: 1.5rem; letter-spacing: -0.015em; }
+.text h2:first-child { margin-top: 0; }
+.text h3 { margin: 32px 0 8px; font-size: 1.06rem; }
+.text p, .text li, .text td, .text dd { color: var(--muted); }
+.text p { margin: 0 0 14px; }
+.text strong, .text th { color: var(--text); }
+.text ul { margin: 0 0 16px; padding-left: 20px; }
+.text li + li { margin-top: 8px; }
+.text li::marker { color: #6d717e; }
+.text dl { margin: 0; border-top: 1px solid var(--line); }
+.text dl > div { display: grid; grid-template-columns: 180px minmax(0, 1fr); gap: 20px; padding: 14px 0; border-bottom: 1px solid var(--line); }
+.text dt { font-weight: 600; }
+.text dd { margin: 0; }
+.levels dt::before { content: ""; display: inline-block; width: 11px; height: 11px; margin-right: 10px; border-radius: 50%; background: var(--c); }
+
+.site-foot { border-top: 1px solid var(--line); }
+.site-foot nav { display: flex; flex-wrap: wrap; gap: 6px 24px; max-width: 1160px; margin: 0 auto; padding: 24px; font-size: 14px; }
+.site-foot a { color: var(--muted); text-decoration: none; padding: 6px 0; }
+.site-foot a:hover { color: var(--text); }
+
+@media (max-width: 900px) {
+  .site-nav { display: none; }
+  main { padding-top: 36px; }
+  .intro { margin-bottom: 32px; }
+  .with-toc { grid-template-columns: minmax(0, 1fr); gap: 32px; }
+  .toc { position: static; max-height: none; padding: 4px 16px; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; }
+  .toc summary { display: block; padding: 10px 0; font-weight: 600; cursor: pointer; }
+  .toc a { padding: 9px 0; }
+  .text dl > div { grid-template-columns: 1fr; gap: 2px; }
+}
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+@media print { .site-head, .site-foot, .toc { display: none; } body { background: #fff; color: #000; } .with-toc { display: block; } .text * , .intro p { color: #000 !important; } }

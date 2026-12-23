@@ -3,488 +3,111 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#0a0a0f" />
     <title>Documentation - France Monitor</title>
-    <meta
-      name="description"
-      content="Documentation publique de France Monitor : positionnement, fonctionnalités, architecture, sources, stack et limites."
-    />
-    <link rel="canonical" href="https://www.francemonitor.com/docs.html" />
-    <style>
-      :root {
-        color-scheme: dark;
-        --bg: #0a0a0f;
-        --panel: #11131b;
-        --border: rgba(255, 255, 255, 0.1);
-        --text: #ffffff;
-        --muted: rgba(255, 255, 255, 0.6);
-        --accent: #4bfc94;
-      }
-      * { box-sizing: border-box; }
-      html { scroll-behavior: smooth; overflow-y: scroll; }
-      body {
-        margin: 0;
-        background: var(--bg);
-        color: var(--text);
-        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-        font-size: 16px;
-        line-height: 1.65;
-      }
-      main {
-        max-width: 1120px;
-        margin: 0 auto;
-        padding: 40px 24px 80px;
-      }
-      .page-shell {
-        max-width: 1120px;
-        margin: 0 auto;
-      }
-      .topbar {
-        display: flex;
-        flex-wrap: wrap;
-        gap: 10px 18px;
-        margin: 0 0 22px;
-      }
-      .brandbar {
-        margin-bottom: 18px;
-      }
-      .header-title {
-        display: inline-flex;
-        align-items: center;
-        gap: 8px;
-        font-size: 18px;
-        font-weight: 700;
-        letter-spacing: 0.5px;
-        white-space: nowrap;
-      }
-      .header-about-trigger {
-        padding: 0;
-        border: none;
-        background: transparent;
-        color: inherit;
-        cursor: pointer;
-        text-decoration: none;
-        transition: opacity 0.15s ease, transform 0.15s ease;
-      }
-      .header-about-trigger:hover {
-        opacity: 0.92;
-      }
-      .header-logo {
-        width: 28px;
-        height: 28px;
-        display: block;
-        flex-shrink: 0;
-      }
-      .header-title-text {
-        display: inline-flex;
-        align-items: baseline;
-        gap: 0;
-      }
-      .header-title-word--france {
-        color: #ffffff;
-      }
-      .header-title-word--monitor {
-        color: #4bfc94;
-      }
-      .topbar a, .toc a, .hero-links a, .grid a {
-        color: var(--accent);
-        text-decoration: none;
-        font-weight: 500;
-      }
-      .topbar a.is-active {
-        color: var(--text);
-      }
-      .hero {
-        padding: 30px 32px;
-        background: var(--panel);
-        border: 1px solid var(--border);
-        border-radius: 24px;
-        box-shadow: inset 0 0 0 1px rgba(255,255,255,0.02);
-        margin-bottom: 24px;
-      }
-      .hero-kicker {
-        color: var(--accent);
-        text-transform: uppercase;
-        letter-spacing: 0.12em;
-        font-size: 0.72rem;
-        margin-bottom: 10px;
-      }
-      h1, h2, h3 {
-        line-height: 1.15;
-        margin: 0;
-      }
-      h1 {
-        font-size: clamp(2rem, 5vw, 3.4rem);
-        max-width: 900px;
-        margin-bottom: 14px;
-      }
-      h2 {
-        font-size: 1.45rem;
-        margin-bottom: 14px;
-      }
-      h3 {
-        font-size: 1rem;
-        margin-bottom: 10px;
-      }
-      p {
-        margin: 0 0 14px;
-        color: var(--muted);
-      }
-      .hero-links {
-        display: flex;
-        flex-wrap: wrap;
-        gap: 10px;
-        margin-top: 18px;
-      }
-      .chip {
-        display: inline-flex;
-        align-items: center;
-        min-height: 36px;
-        padding: 0 14px;
-        border-radius: 8px;
-        border: 1px solid rgba(90, 200, 250, 0.22);
-        background: rgba(90, 200, 250, 0.08);
-      }
-      .layout {
-        display: grid;
-        grid-template-columns: 260px minmax(0, 1fr);
-        gap: 24px;
-        align-items: start;
-      }
-      .toc,
-      .section,
-      .mini-card {
-        background: var(--panel);
-        border: 1px solid var(--border);
-        border-radius: 24px;
-        box-shadow: inset 0 0 0 1px rgba(255,255,255,0.02);
-      }
-      .toc {
-        position: sticky;
-        top: 18px;
-        padding: 18px;
-      }
-      .toc h2 {
-        font-size: 0.95rem;
-        margin-bottom: 12px;
-      }
-      .toc a {
-        display: block;
-        padding: 6px 0;
-        color: var(--muted);
-      }
-      .toc a:hover,
-      .topbar a:hover,
-      .hero-links a:hover,
-      .grid a:hover {
-        color: var(--accent);
-      }
-      .content {
-        display: grid;
-        gap: 18px;
-      }
-      .section {
-        padding: 22px;
-      }
-      .grid {
-        display: grid;
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-        gap: 14px;
-      }
-      .mini-card {
-        padding: 16px;
-      }
-      .mini-card p:last-child,
-      .section p:last-child {
-        margin-bottom: 0;
-      }
-      ul {
-        margin: 0;
-        padding-left: 18px;
-        color: var(--muted);
-      }
-      li + li {
-        margin-top: 8px;
-      }
-      table {
-        width: 100%;
-        border-collapse: collapse;
-        margin-top: 10px;
-      }
-      th, td {
-        text-align: left;
-        padding: 10px 12px;
-        border-top: 1px solid var(--border);
-        vertical-align: top;
-        color: var(--muted);
-      }
-      th {
-        color: var(--text);
-        font-weight: 600;
-      }
-      code {
-        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-        font-size: 0.92em;
-        color: var(--accent);
-      }
-      @media (max-width: 900px) {
-        .layout,
-        .grid {
-          grid-template-columns: 1fr;
-        }
-        .toc {
-          position: static;
-        }
-      }
-    </style>
+    <meta name="description" content="Mode d’emploi de France Monitor : lire la carte, suivre ses sites et ses trajets, recevoir les alertes, connaître les limites." />
+    <link rel="canonical" href="https://www.francemonitor.com/docs" />
+    <link rel="icon" href="/icon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="/pages.css" />
   </head>
   <body>
+    <header class="site-head">
+      <a class="brand" href="/" aria-label="Accueil France Monitor"><img src="/icon.svg" alt="" width="26" height="26" /><span>France<b>Monitor</b></span></a>
+      <nav class="site-nav" aria-label="Pages du site">
+        <a href="/about">À propos</a>
+        <a href="/methodology">Méthode</a>
+        <a href="/sources-quality">Sources et qualité</a>
+        <a href="/docs" aria-current="page">Documentation</a>
+      </nav>
+      <a class="open-map" href="/?view=app">Ouvrir la carte</a>
+    </header>
     <main>
-      <div class="page-shell">
-      <div class="brandbar">
-        <a class="header-title header-about-trigger" href="/" aria-label="Accueil France Monitor">
-          <img class="header-logo" src="/icon.svg" alt="Logo France Monitor" />
-          <span class="header-title-text">
-            <span class="header-title-word header-title-word--france">France</span><span class="header-title-word header-title-word--monitor">Monitor</span>
-          </span>
-        </a>
+      <header class="intro">
+        <h1>Mode d’emploi</h1>
+        <p>Lire la carte, suivre vos lieux, recevoir les alertes et savoir jusqu’où s’y fier.</p>
+      </header>
+      <div class="with-toc">
+        <nav class="toc" aria-label="Sommaire">
+          <details open>
+            <summary>Sommaire</summary>
+            <a href="#commencer">Commencer</a>
+            <a href="#les-couleurs">Les couleurs</a>
+            <a href="#les-onglets">Les onglets</a>
+            <a href="#suivre-vos-sites-et-vos-trajets">Suivre vos sites et vos trajets</a>
+            <a href="#lire-le-calendrier-des-7-jours">Lire le calendrier des 7 jours</a>
+            <a href="#recevoir-les-alertes-et-la-note">Recevoir les alertes et la note</a>
+            <a href="#les-limites-a-connaitre">Les limites à connaître</a>
+            <a href="#pour-les-developpeurs">Pour les développeurs</a>
+          </details>
+        </nav>
+        <article class="text">
+        <h2 id="commencer">Commencer</h2>
+        <p>Ouvrez la <a href="/?view=app">carte</a>. À gauche, la liste de ce qui demande attention. Au centre, la carte. À droite, la synthèse de l’onglet choisi. Sur téléphone, ces trois parties sont accessibles en bas de l’écran.</p>
+        <p>Aucun compte n’est nécessaire.</p>
+        <h2 id="les-couleurs">Les couleurs</h2>
+        <dl class="levels">
+          <div><dt style="--c:#34c759">Vert</dt><dd>rien de particulier dans ce que publient les sources</dd></div>
+          <div><dt style="--c:#ffcc00">Jaune</dt><dd>à suivre</dd></div>
+          <div><dt style="--c:#ff9500">Orange</dt><dd>situation dégradée</dd></div>
+          <div><dt style="--c:#ff3b30">Rouge</dt><dd>situation grave</dd></div>
+        </dl>
+        <p style="margin-top:16px">Le gris veut dire « pas de donnée ». Il ne signifie jamais que tout va bien.</p>
+        <h2 id="les-onglets">Les onglets</h2>
+        <dl>
+          <div><dt>Vue générale</dt><dd>le niveau du pays, ce qui l’explique et l’actualité placée sur la carte</dd></div>
+          <div><dt>Énergie</dt><dd>électricité, réacteurs, gaz, carburants, éolien</dd></div>
+          <div><dt>Sécurité et défense</dt><dd>alertes cyber, manifestations, sites et activité militaires visibles en source ouverte</dd></div>
+          <div><dt>Pannes</dt><dd>électricité, internet, téléphone mobile, hébergement</dd></div>
+          <div><dt>Santé</dt><dd>épidémies, urgences, hôpitaux, eau du robinet, rappels de produits</dd></div>
+          <div><dt>Environnement</dt><dd>vigilance météo, crues, sécheresse, feux, qualité de l’air, séismes</dd></div>
+          <div><dt>Transports</dt><dd>routes, trains, avions, navires</dd></div>
+          <div><dt>Anticipation</dt><dd>ce qui est annoncé pour les 7 prochains jours, et vos lieux</dd></div>
+        </dl>
+        <h2 id="suivre-vos-sites-et-vos-trajets">Suivre vos sites et vos trajets</h2>
+        <ul>
+          <li>Dans l’onglet Anticipation, donnez un nom et une adresse, puis « Ajouter le site ».</li>
+          <li>Avec deux sites, vous pouvez suivre le trajet qui les relie.</li>
+          <li>Pour chaque lieu, le site affiche ce qui est annoncé, le jour, la distance et un premier geste utile.</li>
+          <li>Vos lieux restent dans votre navigateur : ils ne vous suivent pas sur un autre appareil et disparaissent si vous effacez ses données.</li>
+        </ul>
+        <h2 id="lire-le-calendrier-des-7-jours">Lire le calendrier des 7 jours</h2>
+        <ul>
+          <li><strong>J, O, R</strong> : un niveau jaune, orange ou rouge publié par l’organisme compétent.</li>
+          <li><strong>Un nombre</strong> : le nombre d’annonces ce jour-là, par exemple des travaux ou des rassemblements.</li>
+          <li><strong>Un pourcentage</strong> : combien de fois, sur 100 prévisions semblables du passé, une vigilance a suivi.</li>
+          <li><strong>Des hachures</strong> : la source ne va pas jusqu’à ce jour, ou n’a pas pu être lue.</li>
+        </ul>
+        <h2 id="recevoir-les-alertes-et-la-note">Recevoir les alertes et la note</h2>
+        <ul>
+          <li>Un <a href="/api/alerts/atom">flux Atom</a>, à ajouter dans un lecteur de flux.</li>
+          <li>Les alertes au format <a href="/api/alerts/cap">CAP 1.2</a>, pour les logiciels de gestion de crise.</li>
+          <li>La <a href="/anticipation/note">note de 7&nbsp;h</a>, à lire, à imprimer ou à recevoir par mail.</li>
+        </ul>
+        <h2 id="les-limites-a-connaitre">Les limites à connaître</h2>
+        <ul>
+          <li>Chaque donnée dépend de son producteur : elle peut arriver en retard ou manquer.</li>
+          <li>Le lieu d’un article est déduit de son texte et peut être faux. « À confirmer » signale une source unique.</li>
+          <li>Le classement des articles et la note de synthèse sont en partie faits par un modèle de langue, qui peut se tromper. Il ne fixe aucune probabilité.</li>
+        </ul>
+        <p>L’état et les limites de chaque source sont sur la page <a href="/sources-quality">Sources et qualité</a>, le calcul des niveaux sur la page <a href="/methodology">Méthode</a>.</p>
+        <h2 id="pour-les-developpeurs">Pour les développeurs</h2>
+        <p>L’interface est écrite en TypeScript, avec MapLibre et Deck.gl pour la carte (une version plus légère sur mobile). Un serveur Node répond aux routes <code>/api</code>, des tâches programmées collectent les données, et PostgreSQL conserve les articles pendant 90&nbsp;jours. Le code et les instructions d’installation sont sur <a href="https://github.com/FraidFraid/France-Monitor" rel="noopener noreferrer" target="_blank">GitHub</a>.</p>
+        </article>
       </div>
-      <nav class="topbar" aria-label="Navigation secondaire">
+    </main>
+    <footer class="site-foot">
+      <nav aria-label="Pied de page">
         <a href="/">Accueil</a>
         <a href="/about">À propos</a>
-        <a href="/methodology">Méthodologie</a>
-        <a class="is-active" href="/docs">Documentation</a>
+        <a href="/methodology">Méthode</a>
+        <a href="/sources-quality">Sources et qualité</a>
+        <a href="/docs">Documentation</a>
+        <a href="/anticipation/note">Note du jour</a>
+        <a href="/anticipation/bilan">Bilan public</a>
         <a href="/legal">Mentions légales</a>
         <a href="/contact">Contact</a>
       </nav>
-
-      <section class="hero">
-        <div class="hero-kicker">Documentation</div>
-        <h1>France Monitor est une plateforme indépendante de veille OSINT et de lecture situationnelle pour la France.</h1>
-        <p>
-          Cette documentation publique décrit ce que fait l'outil, ce qu'il ne fait pas, les grandes familles de données utilisées,
-          la logique de traitement, l'architecture technique et les limites d'interprétation.
-        </p>
-        <p>
-          France Monitor n'est pas un média ni un organe de presse. Le site agrège et corrèle des signaux publics afin de faciliter
-          la veille, la cartographie et le recoupement.
-        </p>
-        <div class="hero-links">
-          <a class="chip" href="https://www.francemonitor.com">Live App</a>
-          <a class="chip" href="https://github.com/FraidFraid/France-Monitor" rel="noopener noreferrer" target="_blank">GitHub</a>
-          <a class="chip" href="/methodology">Méthodologie</a>
-          <a class="chip" href="/legal">Cadre public</a>
-        </div>
-      </section>
-
-      <div class="layout">
-        <nav class="toc" aria-label="Sommaire">
-          <h2>Sommaire</h2>
-          <a href="#what-it-does">Ce que fait l'outil</a>
-          <a href="#what-it-is-not">Ce que ce n'est pas</a>
-          <a href="#coverage">Couverture</a>
-          <a href="#features">Fonctionnalités</a>
-          <a href="#sources">Sources</a>
-          <a href="#processing">Traitement</a>
-          <a href="#architecture">Architecture</a>
-          <a href="#stack">Stack</a>
-          <a href="#limitations">Limites</a>
-          <a href="#deployment">Déploiement</a>
-        </nav>
-
-        <div class="content">
-          <section class="section" id="what-it-does">
-            <h2>Ce que fait l'outil</h2>
-            <ul>
-              <li>Agrège des signaux publics liés à la France dans une interface unique de monitoring.</li>
-              <li>Cartographie des événements, infrastructures, alertes et indicateurs multi-domaines.</li>
-              <li>Recoupe des flux hétérogènes pour faire émerger du contexte, des anomalies et des signaux faibles.</li>
-              <li>Expose un environnement lisible pour la veille technique, territoriale et OSINT.</li>
-            </ul>
-          </section>
-
-          <section class="section" id="what-it-is-not">
-            <h2>Ce que ce n'est pas</h2>
-            <ul>
-              <li>Ce n'est pas une rédaction journalistique et ce n'est pas un titre de presse.</li>
-              <li>Ce n'est pas une source primaire officielle ni un service public d'alerte.</li>
-              <li>Ce n'est pas un outil de décision autonome : les signaux affichés demandent souvent validation et recoupement.</li>
-            </ul>
-          </section>
-
-          <section class="section" id="coverage">
-            <h2>Couverture</h2>
-            <div class="grid">
-              <div class="mini-card">
-                <h3>Territoire</h3>
-                <p>France métropolitaine en priorité, avec couches et signaux nationaux, départementaux, régionaux et ponctuellement transfrontaliers.</p>
-              </div>
-              <div class="mini-card">
-                <h3>Domaines</h3>
-                <p>Énergie, météo, crues, transports, aviation, maritime, santé, incidents réseau, marchés, incendies, actualités et signaux de souveraineté.</p>
-              </div>
-              <div class="mini-card">
-                <h3>Cadence</h3>
-                <p>Les rafraîchissements varient selon la source et le coût d'accès : temps quasi-réel pour certaines couches, polling périodique pour d'autres.</p>
-              </div>
-              <div class="mini-card">
-                <h3>Usage visé</h3>
-                <p>Veille, exploration, recoupement, démonstration technique, pédagogie et lecture transversale de signaux publics.</p>
-              </div>
-            </div>
-          </section>
-
-          <section class="section" id="features">
-            <h2>Fonctionnalités</h2>
-            <table>
-              <thead>
-                <tr>
-                  <th>Bloc</th>
-                  <th>Capacités</th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr>
-                  <td>Carte</td>
-                  <td>Carte WebGL avec <code>MapLibre + Deck.gl</code> sur desktop, fallback <code>D3/SVG</code> sur mobile.</td>
-                </tr>
-                <tr>
-                  <td>News intelligence</td>
-                  <td>Flux RSS, classification instantanée par mots-clés, enrichissement IA asynchrone, géocodage et déduplication.</td>
-                </tr>
-                <tr>
-                  <td>Infrastructure</td>
-                  <td>Suivi énergie, nucléaire, gaz, hydraulique, ruptures réseau, incidents transport et état de certains systèmes critiques, avec bloc carburants enrichi par prix officiels et tensions départementales.</td>
-                </tr>
-                <tr>
-                  <td>Risque territorial</td>
-                  <td>Vigilance météo, segments Vigicrues, incendies, signaux sanitaires et synthèse territoriale.</td>
-                </tr>
-                <tr>
-                  <td>Veille souveraineté</td>
-                  <td>Vols militaires, maritime, câbles sous-marins, incidents cyber et autres indicateurs orientés OSINT.</td>
-                </tr>
-                <tr>
-                  <td>IA locale</td>
-                  <td>Chaîne de fallback <code>Ollama → Groq → Transformers.js</code> selon disponibilité et contexte.</td>
-                </tr>
-              </tbody>
-            </table>
-          </section>
-
-          <section class="section" id="sources">
-            <h2>Familles de sources</h2>
-            <table>
-              <thead>
-                <tr>
-                  <th>Famille</th>
-                  <th>Exemples</th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr>
-                  <td>Open data et API publiques</td>
-                  <td>RTE, Météo-France, Hub'Eau, Vigicrues, SNCF, santé publique, data.economie.gouv.fr pour les carburants, données territoriales.</td>
-                </tr>
-                <tr>
-                  <td>Flux médias</td>
-                  <td>RSS nationaux et PQR pour le repérage d'événements, incidents et signaux locaux.</td>
-                </tr>
-                <tr>
-                  <td>Flux techniques</td>
-                  <td>Trafic aérien, maritime, marchés, indicateurs réseau, incendies et autres sources complémentaires.</td>
-                </tr>
-                <tr>
-                  <td>Données internes</td>
-                  <td>Référentiels statiques, enrichissements, listes de callsigns, géométries et tables de correspondance.</td>
-                </tr>
-              </tbody>
-            </table>
-          </section>
-
-          <section class="section" id="processing">
-            <h2>Logique de traitement</h2>
-            <ul>
-              <li>Collecte via fonctions serverless et proxys de développement quand nécessaire.</li>
-              <li>Pour certains flux ouverts, comme les carburants, récupération directe possible côté navigateur avec repli automatique vers le proxy applicatif.</li>
-              <li>Normalisation, cache, déduplication et contrôle de fraîcheur par source.</li>
-              <li>Classification et enrichissement de certains contenus textuels via pipeline hybride mots-clés + IA.</li>
-              <li>Géocodage, corrélation spatiale, affichage cartographique et restitution dans des panneaux spécialisés.</li>
-            </ul>
-          </section>
-
-          <section class="section" id="architecture">
-            <h2>Architecture</h2>
-            <p>
-              Le frontend repose sur un orchestrateur central en Vanilla TypeScript. Les composants UI manipulent directement le DOM,
-              tandis que les services métier gèrent l'accès aux données, le cache, les enrichissements et la logique de restitution.
-            </p>
-            <p>
-              Les routes <code>/api/*</code> sont servies en production par un serveur Node unique, sur une machine virtuelle placée derrière Cloudflare.
-              Les collectes périodiques (presse, carburants, note de situation, archives) sont lancées par des minuteurs du système. En local, le serveur de développement Vite exécute les mêmes gestionnaires de routes.
-            </p>
-            <p>
-              La carte utilise deux moteurs selon le contexte : <code>Deck.gl + MapLibre</code> sur desktop, <code>D3/SVG</code> sur mobile ou machines plus limitées.
-            </p>
-          </section>
-
-          <section class="section" id="stack">
-            <h2>Stack technique</h2>
-            <table>
-              <thead>
-                <tr>
-                  <th>Couche</th>
-                  <th>Technologies</th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr>
-                  <td>Frontend</td>
-                  <td>Vanilla TypeScript, Vite, CSS unique, localStorage, IndexedDB.</td>
-                </tr>
-                <tr>
-                  <td>Cartographie</td>
-                  <td>MapLibre GL JS, Deck.gl, D3, Supercluster, Turf.</td>
-                </tr>
-                <tr>
-                  <td>Backend léger</td>
-                  <td>Serveur Node (routeur unique des routes <code>/api/*</code>), Caddy, minuteurs systemd, Postgres (Neon), cache Upstash Redis.</td>
-                </tr>
-                <tr>
-                  <td>IA</td>
-                  <td>Ollama local, Groq en fallback, Transformers.js / ONNX Runtime côté navigateur.</td>
-                </tr>
-                <tr>
-                  <td>PWA</td>
-                  <td>vite-plugin-pwa, Workbox, précompression Brotli.</td>
-                </tr>
-              </tbody>
-            </table>
-          </section>
-
-          <section class="section" id="limitations">
-            <h2>Limites et biais</h2>
-            <ul>
-              <li>La qualité dépend de la disponibilité et de la stabilité des sources tierces.</li>
-              <li>Certains signaux sont des indicateurs de veille, pas des confirmations factuelles indépendantes.</li>
-              <li>Les classifications automatiques et enrichissements IA peuvent produire des erreurs ou simplifications.</li>
-              <li>Une visualisation cartographique claire n'implique pas qu'un événement soit confirmé ou exhaustivement documenté.</li>
-            </ul>
-          </section>
-
-          <section class="section" id="deployment">
-            <h2>Déploiement et accès</h2>
-            <p>
-              France Monitor est accessible en ligne sur <a href="https://www.francemonitor.com">francemonitor.com</a> et le code source
-              est publié sur <a href="https://github.com/FraidFraid/France-Monitor" rel="noopener noreferrer" target="_blank">GitHub</a>.
-            </p>
-            <p>
-              La documentation publique complète ce que montrent déjà l'application, le README et les pages <a href="/about">À propos</a>,
-              <a href="/methodology">Méthodologie</a> et <a href="/legal">Mentions légales</a>.
-            </p>
-          </section>
-        </div>
-      </div>
-      </div>
-    </main>
+    </footer>
+    <script>if (matchMedia('(max-width: 900px)').matches) document.querySelector('.toc details').open = false;</script>
   </body>
 </html>
