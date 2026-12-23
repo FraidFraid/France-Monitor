@@ -3,7 +3,7 @@
 // 12 novembre 2026, onze vigilances orange ont été publiées sans qu'aucune règle n'ouvre de scénario. Les enjeux exposés (urgences,
 // EHPAD, sites Seveso du département) sont joints à la fiche par exposure.js. Texte fixé par gabarit, aucun mot produit par une IA.
 import { DEPT_NAMES } from '../../../_shared/departments.js';
-import { cleanSignals, evidenceOf, firstDept, inDept, inPlace, span } from './common.js';
+import { cleanSignals, evidenceOf, firstDept, inDept, inPlace, knownBefore, span } from './common.js';
 
 /** @typedef {import('../probability.js').Signal} Signal */
 
@@ -90,17 +90,19 @@ const rule = {
     if (!Number.isFinite(from) || !Number.isFinite(to) || !dept) return null;
     // Dégâts ou panne déjà cités à l'ouverture : ils ont nourri l'hypothèse, ils ne la confirment pas.
     const cited = new Set((scenario.chain ?? []).flatMap((c) => (Array.isArray(c.signalIds) ? c.signalIds : [])));
-    const since = Number.isFinite(opened) ? Math.min(opened, from) : from;
-    const hit = cleanSignals(signals).some((s) => {
+    const since = Number.isFinite(opened) ? opened : from; // faits publiés depuis l'annonce, même un peu avant la fenêtre
+    const all = cleanSignals(signals);
+    const known = knownBefore(all, since - 1);
+    const hit = all.some((s) => {
       if (!inDept(s, dept) || cited.has(s.id)) return false;
-      if (isFloodPress(s)) { const t = at(s); return Number.isFinite(t) && t >= since && t <= to; }
+      if (isFloodPress(s) && !known.has(s.id)) { const t = at(s); return Number.isFinite(t) && t >= since && t <= to; }
       if (isElectric(s) && (s.level === 'orange' || s.level === 'rouge')) { const w = span(s); return w !== null && w.from <= to && w.to >= from; }
       return false;
     });
     if (hit) return 'arrive';
     if (now <= to) return null;
     const unknown = Array.isArray(ctx.unknown) ? ctx.unknown : [];
-    return unknown.includes(PRESS_UNKNOWN) && unknown.includes(OUTAGES_UNKNOWN) ? 'indecidable' : 'pas_arrive';
+    return unknown.includes(PRESS_UNKNOWN) || unknown.includes(OUTAGES_UNKNOWN) ? 'indecidable' : 'pas_arrive';
   },
 };
 

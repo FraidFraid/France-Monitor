@@ -89,7 +89,7 @@ export function noteHtml(note: AnticipationNote): string {
   return `<article class="anp-paper">
     <div class="anp-hd"><span>FRANCE MONITOR · NOTE D’ANTICIPATION · BÊTA</span><span>${escapeHtml(longDate(note.day, hhmm))}</span></div>
     <h1>Note d’anticipation du ${escapeHtml(dayMonthName(note.day))}</h1>
-    <div class="anp-bluf"><b>En une phrase :</b> ${escapeHtml(note.bluf)}</div>
+    <div class="anp-bluf${note.blind ? ' anp-bluf-blind' : ''}"><b>En une phrase :</b> ${escapeHtml(note.bluf)}</div>
     <h2>Scénarios du jour</h2>${todayTable(note.today)}
     <h2>Les 7 prochains jours</h2>${weekTable(note)}
     <h2>Depuis hier</h2>${sinceYesterday(note)}

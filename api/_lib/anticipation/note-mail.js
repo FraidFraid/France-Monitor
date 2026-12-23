@@ -79,7 +79,7 @@ export function noteForRegions(note, regions) {
     regions: wanted,
     note: {
       ...note, today, week,
-      bluf: parts.length ? parts.join(' ') : 'Aucun croisement détecté aujourd\'hui dans votre périmètre.',
+      bluf: [...(typeof note.blind === 'string' ? [note.blind] : []), ...parts].join(' ') || 'Aucun croisement détecté aujourd\'hui dans votre périmètre.',
       sinceYesterday: {
         opened: (Array.isArray(note?.sinceYesterday?.opened) ? note.sinceYesterday.opened : []).filter(keep),
         closed: (Array.isArray(note?.sinceYesterday?.closed) ? note.sinceYesterday.closed : []).filter(keep),

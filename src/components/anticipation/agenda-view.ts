@@ -199,7 +199,7 @@ export function summaryHtml(data: AnticipationNowResponse): string {
   if (groups.length === 0) {
     const next = data.agenda.slice(1).find((d) => of(d).length > 0);
     const n = next ? of(next).length : 0;
-    body = '<p>Rien à signaler aujourd\u2019hui.'
+    body = `<p>${data.blind ? escapeHtml(data.blind) : 'Rien à signaler aujourd\u2019hui.'}`
       + (next ? ` Prochain jour concerné : ${escapeHtml(dayLabel(next.day, today?.day ?? '').toLowerCase())} (${n}\u00a0hypothèse${n > 1 ? 's' : ''}).` : '')
       + '</p>';
   } else {
@@ -212,7 +212,8 @@ export function summaryHtml(data: AnticipationNowResponse): string {
       return `<li><span><b>${escapeHtml(first.title)}</b> · ${escapeHtml(where)}</span>${wordChip(topWord(g))}</li>`;
     }).join('')}</ul>${rest > 0 ? `<p>et ${rest} autre${rest > 1 ? 's' : ''}, plus bas.</p>` : ''}`;
   }
-  return `<section class="anr-sum" aria-label="À retenir aujourd'hui"><h3>À retenir aujourd\u2019hui</h3>${body}</section>`;
+  if (data.blind && groups.length > 0) body = `<p>${escapeHtml(data.blind)}</p>${body}`;
+  return `<section class="anr-sum${data.blind ? ' anr-sum-blind' : ''}" aria-label="À retenir aujourd'hui"><h3>À retenir aujourd\u2019hui</h3>${body}</section>`;
 }
 
 /** Échéances publiées des jours donnés, une par ligne (titre, puis source et date) ; vide sans échéance. */
@@ -222,12 +223,14 @@ function deadlinesHtml(days: readonly AnticipationAgendaDay[]): string {
   return all.length === 0 ? '' : `<p class="anr-dl-h">Échéances connues</p><ul class="anr-dl">${all.join('')}</ul>`;
 }
 
-const CALM = '<p class="anr-hint">Rien à signaler.</p>';
+/** Jour ou demi-journée sans hypothèse : « Rien à signaler », ou « Non évalué » quand une source clé n'est pas lue. */
+const calmText = (data: AnticipationNowResponse): string => (data.blind ? 'Non évalué : source non lue.' : 'Rien à signaler.');
 
 /** Agenda complet (titre, aide, jours). */
 export function agendaHtml(data: AnticipationNowResponse | null, opts: AgendaOptions): string {
   const title = '<h2>Ce qui pourrait arriver · 7 jours</h2>';
   if (!data) return `${title}<p class="anr-hint">Chargement des hypothèses…</p>`;
+  const calm = `<p class="anr-hint">${calmText(data)}</p>`;
   const head = title + summaryHtml(data) + HELP_HTML;
   const byId = new Map(data.scenarios.map((s) => [s.id, s]));
   const pick = (ids: readonly string[]): AnticipationScenario[] =>
@@ -241,7 +244,7 @@ export function agendaHtml(data: AnticipationNowResponse | null, opts: AgendaOpt
     const last = empties[empties.length - 1];
     const label = first === last ? dayLabel(first.day, today) : `${dayLabel(first.day, today)} → ${weekdayOf(last.day, 'short')} ${shortDate(last.day)}`;
     parts.push(`<section class="anr-day" data-agenda-empty="${escapeHtml(first.day)}"><h3>${escapeHtml(label)}</h3>`
-      + `${CALM}${deadlinesHtml(empties)}</section>`);
+      + `${calm}${deadlinesHtml(empties)}</section>`);
     empties = [];
   };
   for (const day of data.agenda) {
@@ -259,11 +262,11 @@ export function agendaHtml(data: AnticipationNowResponse | null, opts: AgendaOpt
       body = day.halves.filter((h) => Object.hasOwn(HALF_LABEL, h.half)).map((h) => {
         const list = pick(h.scenarioIds);
         return `<div class="anr-half" data-half="${escapeHtml(h.half)}"><h4>${escapeHtml(HALF_LABEL[h.half])}</h4>`
-          + (list.length === 0 ? '<p class="anr-empty">Rien à signaler.</p>' : listHtml(list, data, opts))
+          + (list.length === 0 ? `<p class="anr-empty">${calmText(data)}</p>` : listHtml(list, data, opts))
           + '</div>';
       }).join('');
     } else if (scenarios.length === 0) {
-      body = CALM + deadlinesHtml([day]);
+      body = calm + deadlinesHtml([day]);
     } else {
       body = listHtml(scenarios, data, opts);
     }

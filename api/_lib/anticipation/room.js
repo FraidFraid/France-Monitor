@@ -23,6 +23,7 @@ import { openRegistry, previousMonth } from './registry.js';
 import { closeDue, missedCrises } from './closing.js';
 import { buildAgenda } from './agenda.js';
 import { buildNote, latestNote, noteExists, parisHour, readNote, writeNote } from './note.js';
+import { blindReason } from './blind.js';
 import { buildBilan, rulesInReview } from './bilan.js';
 import { withExposure } from './exposure.js';
 import { RULES } from './rules/index.js';
@@ -199,7 +200,7 @@ async function run(/** @type {number} */ now, /** @type {any} */ readers) {
   for (const c of await closeDue(open, signals, rules, now, { registry, unknown })) await registry.record({ at: nowIso, type: 'cloture', scenario: keepVotes(c.scenario) });
   const stillOpen = [...registry.state().values()].filter((/** @type {any} */ s) => s.status === 'ouvert');
   for (const m of missedCrises(signals, stillOpen, [...registry.state().values()], now)) await registry.record({ at: nowIso, type: 'manque', scenario: m });
-  await registry.archiveSignals(signals, now);
+  await registry.archiveSignals(signals, now, unknown);
   let compactDay = state?.compactDay ?? '';
   if (compactDay !== parisDay(now)) {
     compactDay = parisDay(now);
@@ -208,7 +209,7 @@ async function run(/** @type {number} */ now, /** @type {any} */ readers) {
   }
 
   // Règle d'arrêt (spec § 11) : les scénarios d'une règle en revue ne sont plus servis.
-  const served = capOpen([...registry.state().values()].filter((/** @type {any} */ s) => s.status === 'ouvert'), now, rulesInReview([...registry.state().values()], rules));
+  const served = capOpen([...registry.state().values()].filter((/** @type {any} */ s) => s.status === 'ouvert'), now, rulesInReview([...registry.state().values()], rules)).map(({ basis: _basis, ...s }) => s); // `basis` ne sert qu'au verdict
   const upcoming = upcomingFromSources({
     ecowatt: inputs.ecowatt ? { official: inputs.ecowatt } : null, vigilance: inputs.vigilance,
     protests: Array.isArray(inputs.protests?.items) ? inputs.protests.items : null, floods: null, now,
@@ -268,6 +269,8 @@ export async function anticipationSnapshot(now = Date.now(), readers = DEFAULT_R
   return {
     generatedAt: new Date(state?.tickAt || now).toISOString(), beta: true, scenarios, agenda: state?.agenda ?? [], signals,
     unknown: state?.unknown ?? [],
+    // Source clé non lue : phrase à afficher à la place de « rien à signaler ».
+    blind: blindReason(state?.unknown),
     // Libellés publics seulement (aucun chemin du serveur) ; l'échec du dernier tick est nommé tant qu'il n'est pas réessayé avec succès.
     errors: publicErrors([...(state?.errors ?? []), ...(failedAt !== null ? [TICK_FAILED_LABEL] : [])]),
   };

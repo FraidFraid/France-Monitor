@@ -3812,6 +3812,8 @@ export interface AnticipationNowResponse {
   /** Seuls les signaux cités par les scénarios servis, par identifiant. */
   signals: Record<string, AnticipationSignal>;
   unknown: string[];
+  /** Source clé non lue : phrase affichée à la place de « rien à signaler ». */
+  blind?: string | null;
   errors: string[];
 }
 
@@ -3819,6 +3821,8 @@ export interface AnticipationNote {
   day: string;
   generatedAt: string;
   bluf: string;
+  /** Source clé non lue à 7 h ; absent des notes d'avant le 23/12/2026. */
+  blind?: string | null;
   /** Relevés absents, périmés ou en erreur au tick qui a figé la note. */
   degraded: string[];
   today: AnticipationScenario[];

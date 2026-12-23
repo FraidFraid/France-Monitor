@@ -23,6 +23,7 @@ import { parisDay } from '../../../src/services/paris-day.js';
  * @property {string} word
  * @property {string} [peakWord] Mot le plus haut atteint (posé à l'ouverture, relevé par une révision, jamais abaissé) ; absent des anciens scénarios : `word`.
  * @property {string} why
+ * @property {{ window: { from: string, to: string }, chain: Array<{ text: string, signalIds: string[], levels?: Record<string, string|null> }> }} [basis] Fenêtre et preuves figées à l'ouverture, seules lues par le verdict (absent avant le 23/12/2026).
  * @property {string[]} unknowns
  * @property {Array<{ id: string, label: string, state: 'surveille'|'atteint', at: string|null }>} bascules
  * @property {string[]} disconfirmers
@@ -166,6 +167,8 @@ export async function openRegistry({ dir, now, archiveMaxBytes = ARCHIVE_DAY_MAX
   let lastWritten = new Map();
   let lastFullAt = -Infinity;
   let lastWrittenDay = '';
+  /** Relevés non lus écrits à la dernière ligne d'archive. */
+  let lastUnknown = '[]';
 
   const registry = {
     writable: true,
@@ -178,6 +181,7 @@ export async function openRegistry({ dir, now, archiveMaxBytes = ARCHIVE_DAY_MAX
     prune,
     archiveSignals,
     signalsBetween,
+    blindBetween,
     compact,
   };
 
@@ -311,15 +315,16 @@ export async function openRegistry({ dir, now, archiveMaxBytes = ARCHIVE_DAY_MAX
   /**
    * @param {Signal[]} signals
    * @param {number} at
+   * @param {string[]} [unknown] Relevés non lus à cet instant, gardés avec les signaux (verdicts).
    */
-  function archiveSignals(signals, at) {
-    return enqueue(() => archiveNow(signals, at));
+  function archiveSignals(signals, at, unknown = []) {
+    return enqueue(() => archiveNow(signals, at, [...new Set(unknown)].sort()));
   }
 
   // Jours dont le fichier a atteint le plafond : plus aucun ajout ce jour-là.
   const cappedDays = new Set();
 
-  async function archiveNow(/** @type {Signal[]} */ signals, /** @type {number} */ at) {
+  async function archiveNow(/** @type {Signal[]} */ signals, /** @type {number} */ at, /** @type {string[]} */ unknown) {
     const kept = archivedCopy(signals);
     /** @type {Map<string, Record<string, unknown>>} */
     const byId = new Map();
@@ -333,7 +338,7 @@ export async function openRegistry({ dir, now, archiveMaxBytes = ARCHIVE_DAY_MAX
     if (!full) {
       for (const [id, s] of byId) if (lastWritten.get(id) !== changeKey(s)) add.push(s);
       for (const id of lastWritten.keys()) if (!byId.has(id)) drop.push(id);
-      if (!add.length && !drop.length) return;
+      if (!add.length && !drop.length && JSON.stringify(unknown) === lastUnknown) return;
     }
     if (cappedDays.has(day)) return;
     const file = path.join(signalsDir, `${day}.jsonl`);
@@ -348,10 +353,11 @@ export async function openRegistry({ dir, now, archiveMaxBytes = ARCHIVE_DAY_MAX
     }
     const iso = new Date(at).toISOString();
     const line = full
-      ? JSON.stringify({ at: iso, signals: [...byId.values()] })
-      : JSON.stringify({ at: iso, add, ...(drop.length ? { drop } : {}) });
+      ? JSON.stringify({ at: iso, unknown, signals: [...byId.values()] })
+      : JSON.stringify({ at: iso, unknown, add, ...(drop.length ? { drop } : {}) });
     lastWritten = new Map([...byId].map(([id, s]) => [id, changeKey(s)]));
     lastWrittenDay = day;
+    lastUnknown = JSON.stringify(unknown);
     if (full) lastFullAt = at;
     await append(file, `${line}\n`);
   }
@@ -418,6 +424,58 @@ export async function openRegistry({ dir, now, archiveMaxBytes = ARCHIVE_DAY_MAX
       }
     }
     return out;
+  }
+
+  /**
+   * Relevés muets pendant [from, to] : pour chacun, la part de la fenêtre où il n'était pas lu. `covered` : part de la fenêtre couverte
+   * par l'archive (0 : on ne sait rien). Une ligne vaut jusqu'à la suivante, 3 h 15 au plus. Les lignes d'avant le 23/12/2026 ne nomment
+   * pas les relevés : la presse y est dite non lue quand l'état ne contient aucun article.
+   * @param {string} from
+   * @param {string} to
+   * @returns {Promise<{ covered: number, share: Record<string, number> }>}
+   */
+  async function blindBetween(from, to) {
+    const a = Date.parse(from), b = Date.parse(to);
+    /** @type {Record<string, number>} */
+    const share = {};
+    if (!(b > a)) return { covered: 0, share };
+    await queue;
+    let covered = 0;
+    let at = NaN;
+    /** @type {string[]} */
+    let unknown = [];
+    const until = (/** @type {number} */ t) => {
+      if (!Number.isFinite(at)) return;
+      const ms = Math.min(t, b, at + ARCHIVE_STALE_MS) - Math.max(at, a);
+      if (ms <= 0) return;
+      covered += ms / (b - a);
+      for (const k of unknown) share[k] = (share[k] ?? 0) + ms / (b - a);
+    };
+    const days = new Set([parisDay(a - ARCHIVE_STALE_MS)]);
+    for (let t = a; t <= b; t += 6 * 3_600_000) days.add(parisDay(t));
+    days.add(parisDay(b));
+    for (const day of [...days].sort()) {
+      /** @type {Set<string>} */
+      const press = new Set();
+      try {
+        await forEachLine(path.join(signalsDir, `${day}.jsonl`), (line) => {
+          const t = Date.parse(/^\{"at":"([^"]+)"/.exec(line)?.[1] ?? '');
+          if (!Number.isFinite(t) || t > b) return;
+          let row;
+          try { row = JSON.parse(line); } catch { return; }
+          if (Array.isArray(row.signals)) press.clear();
+          for (const id of Array.isArray(row.drop) ? row.drop : []) press.delete(id);
+          for (const s of row.signals ?? row.add ?? []) if (s?.kind === 'presse') press.add(s.id);
+          until(t);
+          at = t;
+          unknown = Array.isArray(row.unknown) ? row.unknown : press.size ? [] : ['Presse non lue'];
+        });
+      } catch {
+        continue; // jour absent ou compacté
+      }
+    }
+    until(b);
+    return { covered, share };
   }
 
   /** @param {number} at */

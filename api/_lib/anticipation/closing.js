@@ -53,6 +53,38 @@ export async function collectWindowSignals(registry, scenario, current) {
   return mergeSignals(archived, cleanSignals(current));
 }
 
+/**
+ * Scénario tel qu'il a été annoncé : fenêtre et preuves de l'ouverture (`basis`). Une révision ajoute à la chaîne les faits survenus
+ * pendant la fenêtre : jugés sur la chaîne courante, ils étaient écartés comme « déjà cités » alors qu'ils confirmaient l'hypothèse
+ * (constat du 23/12/2026). Sans `basis` (scénario antérieur) : le scénario tel quel.
+ * @param {Scenario} s
+ * @returns {Scenario}
+ */
+export function asAnnounced(s) {
+  return s.basis ? { ...s, window: s.basis.window, chain: s.basis.chain } : s;
+}
+
+/** Part de la fenêtre sans relevé à partir de laquelle « pas arrivé » ne peut plus être dit. */
+export const BLIND_SHARE = 0.25;
+
+/**
+ * Relevés non lus à retenir pour le verdict : ceux muets pendant au moins un quart de la fenêtre, d'après l'archive ; sans archive de la
+ * fenêtre, ceux non lus à l'instant de la clôture.
+ * @param {{ blindBetween?: (from: string, to: string) => Promise<{ covered: number, share: Record<string, number> }> }|null|undefined} registry
+ * @param {Scenario} scenario
+ * @param {string[]} current
+ * @returns {Promise<string[]>}
+ */
+export async function unreadDuring(registry, scenario, current) {
+  if (!registry?.blindBetween) return current;
+  try {
+    const { covered, share } = await registry.blindBetween(scenario.window.from, scenario.window.to);
+    return covered > 0 ? Object.keys(share).filter((k) => share[k] >= BLIND_SHARE) : current;
+  } catch {
+    return current; // archive illisible
+  }
+}
+
 const NOTES = Object.freeze({
   arrive: "Arrivé : un fait du test d'arrivée de la règle a été relevé pendant la fenêtre.",
   pas_arrive: "Pas arrivé : les relevés ont été lus pendant la fenêtre et n'ont pas montré le fait attendu.",
@@ -68,7 +100,7 @@ const NOTES = Object.freeze({
  * @param {Signal[]} signals Signaux courants.
  * @param {import('./rules/index.js').CrossRule[]} rules
  * @param {number} now
- * @param {{ registry?: { signalsBetween?: (from: string, to: string) => Promise<Signal[]> }, unknown?: string[] }} [opts]
+ * @param {{ registry?: { signalsBetween?: (from: string, to: string) => Promise<Signal[]>, blindBetween?: (from: string, to: string) => Promise<{ covered: number, share: Record<string, number> }> }, unknown?: string[] }} [opts]
  * @returns {Promise<Array<{ scenario: Scenario, status: 'arrive'|'pas_arrive'|'indecidable'|'expire', note: string }>>}
  */
 export async function closeDue(open, signals, rules, now, opts = {}) {
@@ -77,7 +109,8 @@ export async function closeDue(open, signals, rules, now, opts = {}) {
   const out = [];
   for (const s of Array.isArray(open) ? open : []) {
     if (!s || s.status !== 'ouvert') continue;
-    const to = Date.parse(s.window?.to ?? '');
+    const judged = asAnnounced(s);
+    const to = Date.parse(judged.window?.to ?? '');
     if (!Number.isFinite(to) || !(to + CLOSE_AFTER_MS < now)) continue;
     const rule = (rules ?? []).find((r) => r.id === s.ruleId);
     /** @type {'arrive'|'pas_arrive'|'indecidable'|null} */
@@ -85,7 +118,7 @@ export async function closeDue(open, signals, rules, now, opts = {}) {
     let failure = '';
     if (rule) {
       try {
-        verdict = rule.arrived(s, await collectWindowSignals(opts.registry, s, signals), { now, unknown });
+        verdict = rule.arrived(judged, await collectWindowSignals(opts.registry, judged, signals), { now, unknown: await unreadDuring(opts.registry, judged, unknown) });
       } catch (e) {
         failure = ` (règle en erreur : ${errMsg(e)})`;
       }
@@ -93,7 +126,7 @@ export async function closeDue(open, signals, rules, now, opts = {}) {
     /** @type {'arrive'|'pas_arrive'|'indecidable'|'expire'} */
     const status = verdict ?? (to + EXPIRE_AFTER_MS < now ? 'expire' : 'indecidable');
     const note = `${NOTES[status]}${failure}`;
-    out.push({ scenario: { ...s, status, closedAt: new Date(now).toISOString(), outcomeNote: note }, status, note });
+    out.push({ scenario: { ...s, window: judged.window, status, closedAt: new Date(now).toISOString(), outcomeNote: note }, status, note });
   }
   return out;
 }

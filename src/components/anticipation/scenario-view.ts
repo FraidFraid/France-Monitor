@@ -17,6 +17,8 @@ export interface ScenarioViewOptions {
   /** Jour de Paris d'aujourd'hui (AAAA-MM-JJ). */
   today: string;
   feedback: FeedbackState;
+  /** Source clé non lue : phrase affichée quand le jour n'a aucune hypothèse. */
+  blind?: string | null;
 }
 
 /** Noms lisibles des sources des relevés (identifiants de api/_lib/anticipation/signals.js) ; inconnue : l'identifiant tel quel. */
@@ -203,7 +205,7 @@ export function arretesLinkHtml(depts: readonly string[]): string {
 export function scenarioHtml(s: AnticipationScenario | null, signals: Readonly<Record<string, AnticipationSignal>>, opts: ScenarioViewOptions): string {
   if (!s) {
     return '<div class="anr-card"><h3>Aucune hypothèse pour ce jour</h3>'
-      + '<p class="anr-hint">Aucun rapprochement de signaux n\'est relevé pour ce jour. Les échéances publiées restent dans la liste.</p>'
+      + `<p class="anr-hint">${opts.blind ? escapeHtml(opts.blind) : 'Aucun rapprochement de signaux n\'est relevé pour ce jour.'} Les échéances publiées restent dans la liste.</p>`
       + `${WARN}</div>`;
   }
   const opened = clock(s.openedAt) ?? 'n.d.';

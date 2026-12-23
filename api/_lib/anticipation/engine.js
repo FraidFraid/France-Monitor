@@ -87,6 +87,9 @@ export function normalizeChain(chain) {
 }
 const WATCHED = /** @type {const} */ (['word', 'why', 'title', 'chain', 'bascules', 'window', 'unknowns', 'verify', 'disconfirmers']);
 
+/** Durée non jugée à partir de laquelle une échéance prolongée ouvre une suite ; en dessous, simple glissement d'horaire. */
+const FOLLOW_MIN_MS = 12 * 3_600_000;
+
 /**
  * @param {Signal[]|null} signals
  * @param {{ state(): Map<string, Scenario> }} registry
@@ -131,9 +134,14 @@ export function evaluate(signals, registry, now, rules = RULES, unknown = []) {
         const word = applyFloor(/** @type {import('./probability.js').Word} */ (c.word), c.evidence);
         const why = wordWhy(c.evidence);
         const key = deptKey(c);
+        // Partie déjà jugée (même règle, même département, scénario clos dont la fenêtre recoupe celle-ci) : jamais rouverte ni écrasée.
+        // Une vigilance prolongée au-delà ouvre un nouveau scénario, pour la suite seulement (23/12/2026).
+        const judgedTo = Math.max(-Infinity, ...closed.filter((s) => s.ruleId === c.ruleId && deptKey(s) === key && overlap(s.window, c.window)).map((s) => Date.parse(s.window.to)));
+        if (judgedTo >= Date.parse(c.window.to)) continue;
+        if (judgedTo > Date.parse(c.window.from) && Date.parse(c.window.to) - judgedTo < FOLLOW_MIN_MS) continue;
+        if (judgedTo > Date.parse(c.window.from)) c.window = { from: new Date(judgedTo).toISOString(), to: c.window.to };
         const id = `${c.ruleId}:${key}:${c.window.from}`;
-        // Scénario déjà clos (même id, ou même règle, même département et fenêtre qui se chevauche) : jamais rouvert ni écrasé.
-        if (closed.some((s) => s.id === id || (s.ruleId === c.ruleId && deptKey(s) === key && overlap(s.window, c.window)))) continue;
+        if (closed.some((s) => s.id === id)) continue;
         const existing = before.find((s) => s.ruleId === c.ruleId && deptKey(s) === key && overlap(s.window, c.window));
         if (existing) {
           // Une bascule déjà atteinte le reste, même si le signal qui l'a levée a disparu entre-temps.
@@ -144,7 +152,9 @@ export function evaluate(signals, registry, now, rules = RULES, unknown = []) {
           });
           const { evidence: _evidence, ...fields } = c;
           void _evidence;
-          const next = { ...existing, ...fields, chain: normalizeChain(keepLowestLevels(existing.chain, normalizeChain(fields.chain))), bascules, word, peakWord: peakWordOf({ word, peakWord: peakWordOf(existing) }), why, id: existing.id, openedAt: existing.openedAt, status: existing.status, closedAt: existing.closedAt,
+          // La fenêtre affichée suit l'échéance officielle mais garde son début ; le verdict, lui, porte sur `basis` (fenêtre annoncée).
+          const window = { from: existing.window.from, to: c.window.to };
+          const next = { ...existing, ...fields, window, chain: normalizeChain(keepLowestLevels(existing.chain, normalizeChain(fields.chain))), bascules, word, peakWord: peakWordOf({ word, peakWord: peakWordOf(existing) }), why, id: existing.id, openedAt: existing.openedAt, status: existing.status, closedAt: existing.closedAt,
             outcomeNote: existing.outcomeNote, feedback: existing.feedback, revisedAt: nowIso };
           // Comparaison à la chaîne enregistrée normalisée : un scénario écrit avant la normalisation ne révise pas pour l'ordre seul.
           const was = { ...existing, chain: normalizeChain(existing.chain) };
@@ -157,7 +167,10 @@ export function evaluate(signals, registry, now, rules = RULES, unknown = []) {
           const { evidence: _evidence, ...fields } = c;
           void _evidence;
           if (pool.has(id)) continue; // même candidat deux fois dans le tick
-          pool.set(id, { ...fields, chain: normalizeChain(fields.chain), id, word, peakWord: word, why, openedAt: nowIso, revisedAt: nowIso, status: 'ouvert', closedAt: null, outcomeNote: null, feedback: { utile: 0, deja_su: 0, faux: 0 } });
+          const chain = normalizeChain(fields.chain);
+          // Ce qui a été annoncé, figé : le verdict ne lit que lui (closing.js), pas les preuves ni les échéances ajoutées ensuite.
+          const basis = { window: { ...c.window }, chain: chain.map((l) => ({ ...l, text: '' })) };
+          pool.set(id, { ...fields, chain, basis, id, word, peakWord: word, why, openedAt: nowIso, revisedAt: nowIso, status: 'ouvert', closedAt: null, outcomeNote: null, feedback: { utile: 0, deja_su: 0, faux: 0 } });
           openedIds.add(id);
         }
       } catch (e) {

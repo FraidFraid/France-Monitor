@@ -28,6 +28,7 @@ export type AnticipationReveal = 'card' | 'map';
 /** Signature de ce qui s'affiche : une relève sans changement ne redessine rien (le focus clavier reste en place). */
 function dataSignature(d: AnticipationNowResponse): string {
   return JSON.stringify({
+    b: d.blind ?? null,
     s: d.scenarios.map((s) => [s.id, s.revisedAt, s.word, s.status]),
     a: d.agenda.map((a) => [a.day, a.scenarioIds, a.halves ?? null, a.deadlines]),
   });
@@ -233,7 +234,7 @@ export class AnticipationRoom {
     const d = this.data;
     const s = this.current();
     const id = s?.id ?? null;
-    AnticipationRoom.swap(this.card, d ? scenarioHtml(s, d.signals, { today: d.agenda[0]?.day ?? '', feedback: s ? this.feedbackOf(s.id) : 'idle' }) : '', id === this.cardFor);
+    AnticipationRoom.swap(this.card, d ? scenarioHtml(s, d.signals, { today: d.agenda[0]?.day ?? '', feedback: s ? this.feedbackOf(s.id) : 'idle', blind: d.blind ?? null }) : '', id === this.cardFor);
     this.cardFor = id;
   }
 
@@ -247,7 +248,7 @@ export class AnticipationRoom {
     const n = this.dayIds().length;
     const hits = (d?.scenarios ?? []).filter((x) => this.dayIds().includes(x.id) && x.bascules.some((b) => b.state === 'atteint')).length;
     this.title.innerHTML = !d || this.day === null ? 'Anticipation'
-      : `<b>${escapeHtml(dayLabel(this.day, ''))}</b> · ${n === 0 ? 'rien à signaler' : `${n} hypothèse${n > 1 ? 's' : ''}`}`
+      : `<b>${escapeHtml(dayLabel(this.day, ''))}</b> · ${n === 0 ? (d.blind ? 'non évalué' : 'rien à signaler') : `${n} hypothèse${n > 1 ? 's' : ''}`}`
         + (hits > 0 ? ` · ${hits} avec un signe constaté` : '');
     this.slider.innerHTML = (d?.agenda ?? []).map((a) => {
       const label = a.day === today ? 'Auj.' : weekdayOf(a.day, 'short').replace(/^./, (c) => c.toUpperCase());

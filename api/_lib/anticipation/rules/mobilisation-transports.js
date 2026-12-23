@@ -1,7 +1,7 @@
 // api/_lib/anticipation/rules/mobilisation-transports.js : règle 1 (v1), rassemblements × transports, même département et même demi-journée.
 // Texte fixé par gabarit, aucun mot ni chiffre produit par une IA. Les seuils sont ceux écrits dans la méthode.
 import { DEPT_NAMES } from '../../../_shared/departments.js';
-import { arreteBascule, cleanSignals, evidenceOf, firstDept, inDept, inPlace, ofPlace, placeSuffix, rallyPlace, span } from './common.js';
+import { arreteBascule, cleanSignals, evidenceOf, firstDept, inDept, inPlace, newFactVerdict, ofPlace, placeSuffix, rallyPlace, span } from './common.js';
 import { halfDaysOverlapping, parisDayBounds, parisDayLabel } from './paris-time.js';
 
 /** @typedef {import('../probability.js').Signal} Signal */
@@ -46,7 +46,7 @@ const rule = {
   version: 1,
   title: 'Foule bloquée ou débordements en fin de cortège',
   domains: ['social', 'transport'],
-  arrivalTest: "Un événement de presse de sécurité ou social avec violences, ou une perturbation de transport, est relevé dans le département pendant la demi-journée annoncée.",
+  arrivalTest: "Un nouvel événement de presse de sécurité ou social avec violences, ou une nouvelle perturbation de transport, non cité à l'ouverture, est relevé dans le département pendant la demi-journée annoncée.",
   evaluate(signals, ctx) {
     const all = cleanSignals(signals);
     const rallies = all.filter((s) => RALLY.has(s.kind) && span(s));
@@ -104,26 +104,17 @@ const rule = {
     }
     return out;
   },
+  // Depuis le 23/12/2026 le fait doit être nouveau (non cité, publié après l'annonce) : la grève qui fondait l'hypothèse la confirmait.
+  // La version ne change pas : l'émission est la même, et les verdicts rejugés doivent compter dans la mise en revue.
   arrived(scenario, signals, ctx = {}) {
-    const now = ctx.now ?? Date.now();
-    const w = scenario?.window;
-    const from = Date.parse(w?.from ?? ''), to = Date.parse(w?.to ?? '');
-    const dept = scenario?.zone?.dept?.[0];
-    if (!Number.isFinite(from) || !Number.isFinite(to) || !dept) return null;
-    const press = cleanSignals(signals).filter((s) => s.kind === 'presse' || (s.origin?.startsWith('presse:') && TRANSPORT.has(s.kind)));
-    const hit = press.some((s) => {
+    if (!scenario?.zone?.dept?.[0]) return null;
+    const dept = scenario.zone.dept[0];
+    return newFactVerdict(scenario, signals, ctx, (s) => {
       if (!inDept(s, dept)) return false;
-      const t = Date.parse(s.publishedAt ?? s.observedAt ?? '');
-      if (!Number.isFinite(t) || t < from || t > to) return false;
-      if (TRANSPORT.has(s.kind)) return true;
+      if (TRANSPORT.has(s.kind)) return String(s.origin).startsWith('presse:');
       const sev = s.meta?.severity;
-      return (s.meta?.category === 'security' || s.meta?.category === 'social') && (sev === 'high' || sev === 'critical');
+      return s.kind === 'presse' && (s.meta?.category === 'security' || s.meta?.category === 'social') && (sev === 'high' || sev === 'critical');
     });
-    if (hit) return 'arrive';
-    if (now < to) return null;
-    // Presse non lue (nom présent dans `unknown`) : on ne peut pas conclure. Sans liste `unknown`, repli : aucun signal de presse du tout.
-    const pressRead = Array.isArray(ctx.unknown) ? !ctx.unknown.includes(PRESS_UNKNOWN) : cleanSignals(signals).some((s) => s.kind === 'presse');
-    return pressRead ? 'pas_arrive' : 'indecidable';
   },
 };
 
