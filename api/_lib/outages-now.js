@@ -10,6 +10,11 @@ export const ARCEP_MAX_AGE_MS = 30 * HOUR_MS;
 export const LIVE_MAX_AGE_MS = HOUR_MS;
 /** Page d'état cloud prise en compte si elle a moins de 2 h (même règle que cloudLive, src/services/outages-levels.ts). */
 export const CLOUD_MAX_AGE_MS = 2 * HOUR_MS;
+/**
+ * Un incident mineur laissé ouvert plus de 30 jours par son fournisseur est une note, pas une panne en cours (23/12/2026 : OVHcloud
+ * paraissait en panne depuis le 30/03 pour une note de compatibilité PostgreSQL). Même règle que cloudLive (src/services/outages-levels.ts).
+ */
+export const CLOUD_NOTE_AGE_MS = 30 * 24 * HOUR_MS;
 /** Seuils départementaux de la pastille Télécoms (src/services/outages-levels.ts, TELECOM_DISRUPTION_THRESHOLDS). */
 const DEPT = { jaune: 20, orange: 50, rouge: 100 };
 const NATIONAL_ORANGE = 300;
@@ -160,6 +165,7 @@ export function outagesNow({ telecom, internet, power, cloud, now, press, social
     const freshProviders = new Set((cloud.providers ?? []).filter((p) => fresh(p.readAt, now, CLOUD_MAX_AGE_MS)).map((p) => p.provider));
     for (const i of cloud.incidents ?? []) {
       if (i.state !== 'en-cours' || !freshProviders.has(i.provider)) continue;
+      if ((i.impact === 'minor' || i.impact === 'none') && now - Date.parse(i.start) > CLOUD_NOTE_AGE_MS) continue;
       const name = CLOUD_LABEL[i.provider] ?? i.provider;
       add('cloud', `op:${name}`, operatorBase(name), { source: 'statut', level: CLOUD_LEVEL[i.impact] ?? 'jaune', since: i.start, link: i.url, text: i.title });
     }

@@ -11,7 +11,7 @@ import { escapeHtml } from '../france-intel-events.ts';
 import { weekdayOf } from '../layer-panel/format.ts';
 import { agendaHtml, dayLabel, visitMarks } from './agenda-view.ts';
 import { MyPlacesPanel } from './my-places-panel.ts';
-import { outlookHtml, readOutlookDept, rememberOutlookDept } from './outlook-view.ts';
+import { announcedToday, outlookHtml, readOutlookDept, rememberOutlookDept } from './outlook-view.ts';
 import { BETA_TEXT, scenarioHtml, type FeedbackState } from './scenario-view.ts';
 
 const VOTES: readonly AnticipationVote[] = ['utile', 'deja_su', 'faux'];
@@ -186,7 +186,7 @@ export class AnticipationRoom {
     this.outlook = o;
     this.outlookState = o === null ? 'failed' : 'ok';
     this.mine.update(o);
-    this.renderOutlook();
+    this.render();
   }
 
   private renderOutlook(): void {
@@ -275,13 +275,13 @@ export class AnticipationRoom {
     const d = this.data;
     const today = d?.agenda[0]?.day ?? '';
     const s = this.current();
-    AnticipationRoom.swap(this.agenda, agendaHtml(d, { selectedId: s?.id ?? null, marks: visitMarks(d?.scenarios ?? [], this.visit) }));
+    AnticipationRoom.swap(this.agenda, agendaHtml(d, { selectedId: s?.id ?? null, marks: visitMarks(d?.scenarios ?? [], this.visit), announced: announcedToday(this.outlook) }));
     this.renderCard();
     this.renderOutlook();
     const n = this.dayIds().length;
     const hits = (d?.scenarios ?? []).filter((x) => this.dayIds().includes(x.id) && x.bascules.some((b) => b.state === 'atteint')).length;
     this.title.innerHTML = !d || this.day === null ? 'Anticipation'
-      : `<b>${escapeHtml(dayLabel(this.day, ''))}</b> · ${n === 0 ? (d.blind ? 'non évalué' : 'rien à signaler') : `${n} hypothèse${n > 1 ? 's' : ''}`}`
+      : `<b>${escapeHtml(dayLabel(this.day, ''))}</b> · ${n === 0 ? (d.blind ? 'non évalué' : 'aucune hypothèse') : `${n} hypothèse${n > 1 ? 's' : ''}`}`
         + (hits > 0 ? ` · ${hits} avec un signe constaté` : '');
     this.slider.innerHTML = (d?.agenda ?? []).map((a) => {
       const label = a.day === today ? 'Auj.' : weekdayOf(a.day, 'short').replace(/^./, (c) => c.toUpperCase());

@@ -886,7 +886,7 @@ var NON_PHYSICAL_MARKERS = [
 var WINDOW_BEFORE = 2;
 var WINDOW_AFTER = 3;
 function neutralizeMetaphors(normalizedText) {
-  const words = normalizedText.split(" ").filter((w) => w.length > 0);
+  const words = normalizedText.replace(/\bprise?s? d assaut\b/g, "_").split(" ").filter((w) => w.length > 0);
   for (const term of FIGURATIVE_TERMS) {
     const termWords = term.split(" ");
     for (let i = 0; i + termWords.length <= words.length; i++) {
@@ -1425,6 +1425,15 @@ function isDomesticAccident(text) {
   const normalized = normalizeForMatch(text);
   return DOMESTIC_ACCIDENT_KEYWORDS.some((kw) => normalized.includes(normalizeForMatch(kw)));
 }
+var TRANSPORT_CONTEXT = new RegExp("\\b(routes?|routiere?s?|autoroutes?|[adn]\\d{1,4}|rn|rd|rocade|peripherique|voitures?|vehicules?|automobilistes?|conduct(eur|rice)s?|camions?|poids lourds?|bus|autocars?|motos?|motards?|scooters?|cyclistes?|velos?|trottinettes?|pietons?|(?<!en )trains?|tgv|ter|rer|metro|tram(way)?s?|gares?|sncf|ratp|rail|ferroviaires?|passage a niveau|voies?|circulation|trafic|avions?|aeroports?|aeriens?|helicopteres?|ulm|planeurs?|navires?|bateaux?|ferry|ponts?|tunnels?|carrefours?|rond point)\\b");
+var ENERGY_CONTEXT = /\b(electricite|electriques?|courant|energies?|energetiques?|carburants?|essence|gazole|diesel|gaz|petrole|petrolieres?|fioul|kerosene|stations? services?|raffineries?|edf|rte|enedis)\b/;
+var HEALTH_CONTEXT = /\b(medicaments?|vaccins?|sang|medecins?|soignants?|infirmiere?s?|hopita(l|ux)|pharmacies?|antibiotiques?|paracetamol)\b/;
+var TRANSPORT_AMBIGUOUS = /* @__PURE__ */ new Set(["travaux", "retard", "accident", "accrochage", "accident grave", "accident mortel"]);
+function categoryInContext(category, keyword, text) {
+  if (category === "transport" && TRANSPORT_AMBIGUOUS.has(keyword)) return TRANSPORT_CONTEXT.test(text) ? "transport" : "general";
+  if (category === "energy" && keyword === "p\xE9nurie") return ENERGY_CONTEXT.test(text) ? "energy" : HEALTH_CONTEXT.test(text) ? "health" : "general";
+  return category;
+}
 function classifyNormalized(text) {
   let bestCategory = "general";
   let bestLevel = "info";
@@ -1451,8 +1460,8 @@ function classifyNormalized(text) {
     }
   }
   if (text.includes("accident mortel")) {
-    const isInfra = text.includes("centrale") || text.includes("nucl\xE9aire") || text.includes("usine");
-    const isMajorTransport = text.includes("autoroute") || text.includes("tgv") || text.includes("train");
+    const isInfra = /\b(centrale|nucleaire|usine)\b/.test(text);
+    const isMajorTransport = /\b(autoroute|tgv|(?<!en )trains?)\b/.test(text);
     if (isInfra || isMajorTransport) {
       return {
         level: "critical",
@@ -1463,8 +1472,8 @@ function classifyNormalized(text) {
     }
   }
   if (text.includes("accident") && !text.includes("accident mortel")) {
-    const isInfra = text.includes("centrale") || text.includes("nucl\xE9aire") || text.includes("usine");
-    const isMajorTransport = text.includes("autoroute") || text.includes("tgv") || text.includes("train");
+    const isInfra = /\b(centrale|nucleaire|usine)\b/.test(text);
+    const isMajorTransport = /\b(autoroute|tgv|(?<!en )trains?)\b/.test(text);
     if (isInfra || isMajorTransport) {
       return {
         level: "high",
@@ -1482,10 +1491,12 @@ function classifyNormalized(text) {
       const regex = new RegExp(`\\b${normalizeForMatch(kw)}\\b`, "i");
       if (regex.test(text)) {
         matchCount++;
-        const conf = 0.8;
-        if (conf > bestConfidence || conf === bestConfidence && levelRank("high") > levelRank(bestLevel)) {
-          bestCategory = category;
-          bestLevel = "high";
+        const real = categoryInContext(category, kw, text);
+        const shortage = category === "energy" && real !== "energy";
+        const conf = shortage ? 0.5 : 0.8;
+        if (conf > bestConfidence || conf === bestConfidence && !shortage && levelRank("high") > levelRank(bestLevel)) {
+          bestCategory = real;
+          bestLevel = shortage ? real === "health" ? "medium" : "low" : "high";
           bestConfidence = conf;
         }
       }
@@ -1508,7 +1519,7 @@ function classifyNormalized(text) {
         matchCount++;
         const conf = 0.5;
         if (conf > bestConfidence) {
-          bestCategory = category;
+          bestCategory = categoryInContext(category, kw, text);
           bestLevel = "low";
           bestConfidence = conf;
         }

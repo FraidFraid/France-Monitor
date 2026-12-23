@@ -195,6 +195,11 @@ export const CLOUD_IMPACT_LEVEL: Readonly<Record<CloudIncident['impact'], Vigila
 /** Niveau d'une zone selon son statut ; opérationnel, maintenance et inconnu n'ont pas de niveau d'alerte. */
 export const CLOUD_ZONE_LEVEL: Partial<Readonly<Record<CloudStatus, VigilanceLevel>>> = { degraded: 'jaune', partial: 'orange', major: 'rouge' };
 
+/** Incident mineur ouvert depuis plus de 30 jours : une note du fournisseur, pas une panne (même règle qu'api/_lib/outages-now.js). */
+const CLOUD_NOTE_AGE_MS = 30 * 86_400_000;
+const isCloudNote = (i: CloudIncident, now: number): boolean =>
+  (i.impact === 'minor' || i.impact === 'none') && now - Date.parse(i.start) > CLOUD_NOTE_AGE_MS;
+
 /** Ce que le panneau Cloud peut dire du moment : incidents en cours et zones des seuls fournisseurs à jour. */
 export interface CloudLive {
   /** Fournisseurs dont la dernière lecture réussie date de moins de 2 h (spec § 1) ; les autres sont « en retard » et sans couleur. */
@@ -214,7 +219,7 @@ export function cloudLive(r: CloudOutagesResponse, now: number): CloudLive {
   const freshProviders = fresh.map((p) => p.provider);
   return {
     freshProviders,
-    incidents: r.incidents.filter((i) => i.state === 'en-cours' && freshProviders.includes(i.provider)),
+    incidents: r.incidents.filter((i) => i.state === 'en-cours' && freshProviders.includes(i.provider) && !isCloudNote(i, now)),
     zones: fresh.flatMap((p) => p.zones),
   };
 }

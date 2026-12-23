@@ -12,10 +12,9 @@ import type { StabilityPillarValues } from '../../utils/stability-history.ts';
 import type { BriefSourceSituation } from '../../services/situation-brief.ts';
 import { LEVEL_RANK, briefConfidenceLabel, confidenceLabel, eventLevel, levelLabel, scoreLevel, situationLevel, type VigilanceLevel } from '../../services/vigilance.ts';
 import { dataDateLabel, freshnessOf } from '../../services/freshness.ts';
-import { drivenByText, type ThemeId } from '../../services/themes.ts';
 import type { WorkQueue } from '../../services/work-queue.ts';
 import { escapeHtml, formatAge, resolveEvidenceRef } from '../france-intel-events.ts';
-import { PILLAR_UI, dominantFactorText, formatDelta, pillarLevel, renderSparkline } from '../france-intel-score.ts';
+import { PILLAR_UI, dominantFactorText, formatDelta, pillarLevel, renderSparkline, scoreDriverPlain } from '../france-intel-score.ts';
 import type { InfraInput } from '../../services/infra-continuity.ts';
 import { domainsSection, energySection, fuelSection, infraSection, timelineSection, type IndicatorSection } from './france-indicators.ts';
 import { renderVigilancePill } from '../shared/vigilancePill.ts';
@@ -53,7 +52,6 @@ export interface FranceFicheInput {
   snapshot: FranceFicheSnapshot;
   queue: WorkQueue;
   /** Thèmes qui tirent le niveau (drivingThemes). */
-  drivers: readonly ThemeId[];
   brief: { brief: StructuredBrief; freshness: 'fresh' | 'cached' } | null;
   /** Situations numérotées S1…S5 au moment du brief (briefSituationIds), jamais l'instantané courant. */
   briefSituationIds: readonly string[];
@@ -431,7 +429,7 @@ export function buildFranceFiche(input: FranceFicheInput): FicheModel {
     kind: t(lang, 'État de la France', 'State of France'),
     name: 'France',
     level: scoreLevel(snapshot.score),
-    driver: drivenByText(input.drivers, lang),
+    driver: scoreDriverPlain(snapshot.scoreBreakdown, lang),
     freshness: [count, `MAJ ${formatClock(input.now, lang)}`, coverageText(input.coverage, input.ready, lang), input.freshness].filter(Boolean).join(' · '),
     sections,
     score: !input.ready ? 'pending' : levelAssessable(input.coverage, snapshot.score) ? franceScore(input) : 'partial',

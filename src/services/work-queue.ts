@@ -29,7 +29,7 @@ import {
   unconfirmedPeakLevel,
   type VigilanceLevel,
 } from './vigilance.ts';
-import { SPECIFIC_THEMES, THEMES, categoryTheme, inTheme, situationTheme, type SpecificThemeId, type ThemeId } from './themes.ts';
+import { THEMES, categoryTheme, inTheme, situationTheme, type SpecificThemeId, type ThemeId } from './themes.ts';
 import type { VisitBaseline } from './intel-last-visit.ts';
 import { splitZoneScore } from './situation-text.ts';
 import type { DepartementIndex } from './departement-lookup.ts';
@@ -532,18 +532,6 @@ export function viewWorkQueue(queue: WorkQueue, theme: ThemeId, showAll: boolean
       .filter((i) => (i.level === 'rouge' || i.level === 'orange') && !inTheme(i.theme, theme))
       .slice(0, ELSEWHERE_CAP),
   };
-}
-
-/**
- * Thèmes qui tirent le niveau national (spec §5.2) : ceux qui sont au niveau national, deux au
- * plus ; s'il n'y en a aucun, le thème au niveau le plus élevé ; aucun si tous sont verts.
- */
-export function drivingThemes(themeLevels: Record<SpecificThemeId, VigilanceLevel>, national: VigilanceLevel): SpecificThemeId[] {
-  const top = maxLevel(SPECIFIC_THEMES.map((th) => themeLevels[th]));
-  if (top === 'vert') return [];
-  const equal: SpecificThemeId[] = national === 'vert' ? [] : SPECIFIC_THEMES.filter((th) => themeLevels[th] === national);
-  if (equal.length > 0) return equal.slice(0, 2);
-  return SPECIFIC_THEMES.filter((th) => themeLevels[th] === top).slice(0, 1);
 }
 
 /** Changements depuis la visite, toute la liste (bandeau d'état). */

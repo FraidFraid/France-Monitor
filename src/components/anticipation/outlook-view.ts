@@ -14,6 +14,23 @@ const DOMAIN_LABEL: Readonly<Record<OutlookDomain, string>> = {
 const RANK: Readonly<Record<OutlookLevel, number>> = { jaune: 1, orange: 2, rouge: 3 };
 const LETTER: Readonly<Record<OutlookLevel, string>> = { jaune: 'J', orange: 'O', rouge: 'R' };
 
+/** « Météo : niveau jaune, 12 départements » : niveaux publiés pour le premier jour, le plus grave de chaque domaine, au plus quatre lignes. */
+export function announcedToday(o: OutlookResponse | null): string[] {
+  const day = o?.days[0];
+  if (!o || day === undefined) return [];
+  const rows: Array<{ level: OutlookLevel; text: string }> = [];
+  for (const { domain } of o.coverage) {
+    const mine = o.factors.filter((f) => f.domain === domain && f.days.includes(day) && f.level !== null);
+    const level = mine.map((f) => f.level).filter((l): l is OutlookLevel => l !== null).sort((x, y) => RANK[y] - RANK[x])[0];
+    if (level === undefined) continue;
+    const top = mine.filter((f) => f.level === level);
+    const depts = new Set(top.flatMap((f) => f.dept)).size;
+    const where = depts === 0 || top.some((f) => f.dept.length === 0) ? 'France entière' : `${depts}\u00a0département${depts > 1 ? 's' : ''}`;
+    rows.push({ level, text: `${DOMAIN_LABEL[domain]}\u00a0: niveau ${level}, ${where}` });
+  }
+  return rows.sort((x, y) => RANK[y.level] - RANK[x.level]).slice(0, 4).map((r) => r.text);
+}
+
 /** Département gardé par ce navigateur ; chaîne vide : France entière. */
 export function readOutlookDept(): string {
   try {

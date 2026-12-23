@@ -54,7 +54,8 @@ const WINDOW_AFTER = 3;
  * marqueur non physique. Entrée et sortie normalisées (normalizeForMatch).
  */
 export function neutralizeMetaphors(normalizedText: string): string {
-    const words = normalizedText.split(' ').filter((w) => w.length > 0);
+    // « Pris d'assaut » par des clients n'est pas un assaut (23/12/2026).
+    const words = normalizedText.replace(/\bprise?s? d assaut\b/g, '_').split(' ').filter((w) => w.length > 0);
     for (const term of FIGURATIVE_TERMS) {
         const termWords = term.split(' ');
         for (let i = 0; i + termWords.length <= words.length; i++) {

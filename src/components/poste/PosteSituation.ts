@@ -22,10 +22,9 @@ import type { DepartementIndex } from '../../services/departement-lookup.ts';
 import type { VisitBaseline } from '../../services/intel-last-visit.ts';
 import { levelAssessable } from '../../services/situation-history.ts';
 import { scoreLevel, type VigilanceLevel } from '../../services/vigilance.ts';
-import { SPECIFIC_THEMES, drivenByText, type SpecificThemeId, type ThemeId } from '../../services/themes.ts';
+import { SPECIFIC_THEMES, type SpecificThemeId, type ThemeId } from '../../services/themes.ts';
 import {
   buildWorkQueue,
-  drivingThemes,
   levelsForBaseline,
   marketLines,
   viewWorkQueue,
@@ -34,7 +33,7 @@ import {
 } from '../../services/work-queue.ts';
 import { fetchEventDetail } from '../../services/news-events.ts';
 import { escapeHtml, unavailableEventsState, type EventDetailState } from '../france-intel-events.ts';
-import { trendText } from '../france-intel-score.ts';
+import { scoreDriverPlain, trendText } from '../france-intel-score.ts';
 import type { InfraInput } from '../../services/infra-continuity.ts';
 import type { NationalHealthSummary } from '../layer-panel/veille.ts';
 import { loadSectionState, saveSectionState, sectionsOf, sectionMemoryKey, type SectionStorage } from '../../services/fiche-sections-store.ts';
@@ -471,16 +470,15 @@ export class PosteSituation {
     const { lang, now } = data;
     const assessable = levelAssessable(data.coverage, data.snapshot.score);
     const national = data.ready && assessable ? scoreLevel(data.snapshot.score) : null;
-    const drivers = national ? drivingThemes(queue.themeLevels, national) : [];
 
     // La fiche d'abord : un élément sélectionné qui a disparu ramène à la fiche par défaut, et
     // la liste doit alors être rendue sans sélection.
     const active = document.activeElement;
     const ficheHadFocus = active instanceof HTMLElement && this.roots.fiche.contains(active);
-    let model = this.selection === null ? null : this.ficheFor(this.selection, data, queue, drivers);
+    let model = this.selection === null ? null : this.ficheFor(this.selection, data, queue);
     const vanished = this.selection !== null && model === null;
     if (vanished) this.selection = null;
-    model ??= this.defaultFiche(data, queue, drivers);
+    model ??= this.defaultFiche(data, queue);
     // La fiche France affiche son propre en-tête d'attente ; seules les fiches de thème gardent ce pilote,
     // placé devant le contexte (l'en-tête kit n'affiche plus `driver`).
     if (!data.ready && model.key.startsWith('theme:')) {
@@ -498,7 +496,7 @@ export class PosteSituation {
     this.statusBar.update({
       level: national,
       partial: data.ready && !assessable,
-      drivenBy: national ? drivenByText(drivers, lang) : '',
+      drivenBy: national ? scoreDriverPlain(data.snapshot.scoreBreakdown, lang) : '',
       trend: national ? trendText(data.score.delta24h, lang) : '',
       visit: history
         ? { firstVisit: history.anchor.kind === 'default', since: durationLabel(now - history.anchor.since, lang), ...visitCounts(queue) }
@@ -519,11 +517,10 @@ export class PosteSituation {
     return freshnessText(freshnessCounts(data.sources), data.lang);
   }
 
-  private franceFiche(data: PosteData, queue: WorkQueue, drivers: readonly ThemeId[]): FicheModel {
+  private franceFiche(data: PosteData, queue: WorkQueue): FicheModel {
     return buildFranceFiche({
       snapshot: data.snapshot,
       queue,
-      drivers,
       brief: this.brief,
       briefSituationIds: this.briefSituationIds,
       briefMeta: this.briefMeta,
@@ -545,8 +542,8 @@ export class PosteSituation {
   }
 
   /** Fiche par défaut : l'onglet État de la France, quel que soit le thème (spec 2026-09-29 § 7). */
-  private defaultFiche(data: PosteData, queue: WorkQueue, drivers: readonly ThemeId[]): FicheModel {
-    return this.franceFiche(data, queue, drivers);
+  private defaultFiche(data: PosteData, queue: WorkQueue): FicheModel {
+    return this.franceFiche(data, queue);
   }
 
   private themeFiche(theme: SpecificThemeId, data: PosteData, queue: WorkQueue): FicheModel {
@@ -565,9 +562,9 @@ export class PosteSituation {
     });
   }
 
-  private ficheFor(key: string, data: PosteData, queue: WorkQueue, drivers: readonly ThemeId[]): FicheModel | null {
+  private ficheFor(key: string, data: PosteData, queue: WorkQueue): FicheModel | null {
     const { lang, now } = data;
-    if (key === 'france') return this.franceFiche(data, queue, drivers);
+    if (key === 'france') return this.franceFiche(data, queue);
     if (key.startsWith('dept:')) {
       const code = key.slice('dept:'.length);
       const index = this.departements;

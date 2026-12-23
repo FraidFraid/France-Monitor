@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { THEMES, categoryTheme, drivenByText, inTheme, situationTheme, themeLabel } from './themes.ts';
+import { THEMES, categoryTheme, inTheme, situationTheme, themeLabel } from './themes.ts';
 import { LAYER_PRESETS } from '../config/layer-presets.ts';
 
 describe('thèmes (spec §5.3, §7.3)', () => {
@@ -32,12 +32,5 @@ describe('thèmes (spec §5.3, §7.3)', () => {
     expect(inTheme('energy', 'general')).toBe(true);
     expect(inTheme('general', 'energy')).toBe(false);
     expect(inTheme('energy', 'energy')).toBe(true);
-  });
-
-  it("« tirée par » : deux thèmes au plus, sinon « sans pression dominante »", () => {
-    expect(drivenByText(['energy'])).toBe("tirée par l’énergie");
-    expect(drivenByText(['energy', 'health'])).toBe("tirée par l’énergie et la santé");
-    expect(drivenByText([])).toBe('sans pression dominante');
-    expect(drivenByText(['security'], 'en')).toBe('driven by security and defence');
   });
 });

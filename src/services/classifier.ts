@@ -292,8 +292,24 @@ export function isDomesticAccident(text: string): boolean {
     return DOMESTIC_ACCIDENT_KEYWORDS.some((kw) => normalized.includes(normalizeForMatch(kw)));
 }
 
+// ─── Mots qui ne disent leur domaine qu'avec un contexte (23/12/2026) ───
+// « accident cardiaque » était rangé dans Transports, « pénurie de soupe » au marché de Noël dans Énergie.
+const TRANSPORT_CONTEXT = new RegExp('\\b(routes?|routiere?s?|autoroutes?|[adn]\\d{1,4}|rn|rd|rocade|peripherique|voitures?|vehicules?|automobilistes?|conduct(eur|rice)s?'
+    + '|camions?|poids lourds?|bus|autocars?|motos?|motards?|scooters?|cyclistes?|velos?|trottinettes?|pietons?|(?<!en )trains?|tgv|ter|rer|metro|tram(way)?s?|gares?|sncf|ratp'
+    + '|rail|ferroviaires?|passage a niveau|voies?|circulation|trafic|avions?|aeroports?|aeriens?|helicopteres?|ulm|planeurs?|navires?|bateaux?|ferry|ponts?|tunnels?|carrefours?|rond point)\\b');
+const ENERGY_CONTEXT = /\b(electricite|electriques?|courant|energies?|energetiques?|carburants?|essence|gazole|diesel|gaz|petrole|petrolieres?|fioul|kerosene|stations? services?|raffineries?|edf|rte|enedis)\b/;
+const HEALTH_CONTEXT = /\b(medicaments?|vaccins?|sang|medecins?|soignants?|infirmiere?s?|hopita(l|ux)|pharmacies?|antibiotiques?|paracetamol)\b/;
+const TRANSPORT_AMBIGUOUS: ReadonlySet<string> = new Set(['travaux', 'retard', 'accident', 'accrochage', 'accident grave', 'accident mortel']);
+
+/** Domaine réel d'un mot ambigu : le sien si le contexte le confirme, sinon « général » (ou santé pour une pénurie de soins). */
+function categoryInContext(category: EventCategory, keyword: string, text: string): EventCategory {
+    if (category === 'transport' && TRANSPORT_AMBIGUOUS.has(keyword)) return TRANSPORT_CONTEXT.test(text) ? 'transport' : 'general';
+    if (category === 'energy' && keyword === 'pénurie') return ENERGY_CONTEXT.test(text) ? 'energy' : HEALTH_CONTEXT.test(text) ? 'health' : 'general';
+    return category;
+}
+
 /**
- * Classement mots-clés d'un texte déjà normalisé (règles kw-1, inchangées).
+ * Classement mots-clés d'un texte déjà normalisé (règles kw-1 ; contexte des mots ambigus depuis le 23/12/2026).
  * Retourne undefined si aucun mot-clé ne correspond (= general/info).
  */
 function classifyNormalized(text: string): ThreatClassification | undefined {
@@ -329,8 +345,8 @@ function classifyNormalized(text: string): ThreatClassification | undefined {
     // ── 3. Accidents transport/infra majeurs → high (pas critical) ──
     // "accident" seul + contexte majeur = high, pas critical. Nécessite "mortel" pour critical.
     if (text.includes('accident mortel')) {
-        const isInfra = text.includes('centrale') || text.includes('nucléaire') || text.includes('usine');
-        const isMajorTransport = text.includes('autoroute') || text.includes('tgv') || text.includes('train');
+        const isInfra = /\b(centrale|nucleaire|usine)\b/.test(text);
+        const isMajorTransport = /\b(autoroute|tgv|(?<!en )trains?)\b/.test(text);
         if (isInfra || isMajorTransport) {
             return {
                 level: 'critical',
@@ -341,8 +357,8 @@ function classifyNormalized(text: string): ThreatClassification | undefined {
         }
     }
     if (text.includes('accident') && !text.includes('accident mortel')) {
-        const isInfra = text.includes('centrale') || text.includes('nucléaire') || text.includes('usine');
-        const isMajorTransport = text.includes('autoroute') || text.includes('tgv') || text.includes('train');
+        const isInfra = /\b(centrale|nucleaire|usine)\b/.test(text);
+        const isMajorTransport = /\b(autoroute|tgv|(?<!en )trains?)\b/.test(text);
         if (isInfra || isMajorTransport) {
             return {
                 level: 'high',  // Était 'critical' — downgrade car sans confirmation de gravité
@@ -363,10 +379,13 @@ function classifyNormalized(text: string): ThreatClassification | undefined {
             const regex = new RegExp(`\\b${normalizeForMatch(kw)}\\b`, 'i');
             if (regex.test(text)) {
                 matchCount++;
-                const conf = 0.8;
-                if (conf > bestConfidence || (conf === bestConfidence && levelRank('high') > levelRank(bestLevel))) {
-                    bestCategory = category;
-                    bestLevel = 'high';
+                const real = categoryInContext(category, kw, text);
+                // Une pénurie hors énergie (soupe, bénévoles) n'est pas une crise : gravité basse, moyenne pour les soins.
+                const shortage = category === 'energy' && real !== 'energy';
+                const conf = shortage ? 0.5 : 0.8;
+                if (conf > bestConfidence || (conf === bestConfidence && !shortage && levelRank('high') > levelRank(bestLevel))) {
+                    bestCategory = real;
+                    bestLevel = shortage ? (real === 'health' ? 'medium' : 'low') : 'high';
                     bestConfidence = conf;
                 }
             }
@@ -391,7 +410,7 @@ function classifyNormalized(text: string): ThreatClassification | undefined {
                 matchCount++;
                 const conf = 0.5;
                 if (conf > bestConfidence) {
-                    bestCategory = category;
+                    bestCategory = categoryInContext(category, kw, text);
                     bestLevel = 'low';
                     bestConfidence = conf;
                 }

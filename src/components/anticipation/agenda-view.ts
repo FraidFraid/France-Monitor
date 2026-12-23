@@ -41,6 +41,8 @@ export interface VisitMarks {
 }
 
 export interface AgendaOptions {
+  /** Annonces officielles du jour, une ligne par domaine (announcedToday). */
+  announced?: readonly string[];
   selectedId: string | null;
   marks: ReadonlyMap<string, VisitMarks>;
 }
@@ -189,7 +191,7 @@ export const HELP_HTML = '<details class="anr-help" data-k="aide"><summary>Comme
   + '</ul></details>';
 
 /** Résumé d'ouverture : ce qu'il faut retenir d'aujourd'hui en quelques lignes, sinon le prochain jour concerné. */
-export function summaryHtml(data: AnticipationNowResponse): string {
+export function summaryHtml(data: AnticipationNowResponse, announced: readonly string[] = []): string {
   const byId = new Map(data.scenarios.map((s) => [s.id, s]));
   const of = (day: AnticipationAgendaDay | undefined): AnticipationScenario[] =>
     (day?.scenarioIds ?? []).map((id) => byId.get(id)).filter((s): s is AnticipationScenario => s !== undefined);
@@ -199,7 +201,7 @@ export function summaryHtml(data: AnticipationNowResponse): string {
   if (groups.length === 0) {
     const next = data.agenda.slice(1).find((d) => of(d).length > 0);
     const n = next ? of(next).length : 0;
-    body = `<p>${data.blind ? escapeHtml(data.blind) : 'Rien à signaler aujourd\u2019hui.'}`
+    body = `<p>${data.blind ? escapeHtml(data.blind) : announced.length > 0 ? 'Aucune hypothèse aujourd\u2019hui.' : 'Rien à signaler aujourd\u2019hui.'}`
       + (next ? ` Prochain jour concerné : ${escapeHtml(dayLabel(next.day, today?.day ?? '').toLowerCase())} (${n}\u00a0hypothèse${n > 1 ? 's' : ''}).` : '')
       + '</p>';
   } else {
@@ -212,6 +214,8 @@ export function summaryHtml(data: AnticipationNowResponse): string {
       return `<li><span><b>${escapeHtml(first.title)}</b> · ${escapeHtml(where)}</span>${wordChip(topWord(g))}</li>`;
     }).join('')}</ul>${rest > 0 ? `<p>et ${rest} autre${rest > 1 ? 's' : ''}, plus bas.</p>` : ''}`;
   }
+  // Les annonces officielles du jour sont rappelées ici : « rien à signaler » à côté de vigilances jaunes se contredisait (23/12/2026).
+  if (announced.length > 0) body += `<p>Annoncé aujourd\u2019hui par les sources\u00a0:</p><ul>${announced.map((a) => `<li><span>${escapeHtml(a)}</span></li>`).join('')}</ul>`;
   if (data.blind && groups.length > 0) body = `<p>${escapeHtml(data.blind)}</p>${body}`;
   return `<section class="anr-sum${data.blind ? ' anr-sum-blind' : ''}" aria-label="À retenir aujourd'hui"><h3>À retenir aujourd\u2019hui</h3>${body}</section>`;
 }
@@ -224,14 +228,14 @@ function deadlinesHtml(days: readonly AnticipationAgendaDay[]): string {
 }
 
 /** Jour ou demi-journée sans hypothèse : « Rien à signaler », ou « Non évalué » quand une source clé n'est pas lue. */
-const calmText = (data: AnticipationNowResponse): string => (data.blind ? 'Non évalué : source non lue.' : 'Rien à signaler.');
+const calmText = (data: AnticipationNowResponse): string => (data.blind ? 'Non évalué : source non lue.' : 'Aucune hypothèse.');
 
 /** Agenda complet (titre, aide, jours). */
 export function agendaHtml(data: AnticipationNowResponse | null, opts: AgendaOptions): string {
   const title = '<h2>Ce qui pourrait arriver · 7 jours</h2>';
   if (!data) return `${title}<p class="anr-hint">Chargement des hypothèses…</p>`;
   const calm = `<p class="anr-hint">${calmText(data)}</p>`;
-  const head = title + summaryHtml(data) + HELP_HTML;
+  const head = title + summaryHtml(data, opts.announced) + HELP_HTML;
   const byId = new Map(data.scenarios.map((s) => [s.id, s]));
   const pick = (ids: readonly string[]): AnticipationScenario[] =>
     ids.map((id) => byId.get(id)).filter((s): s is AnticipationScenario => s !== undefined);

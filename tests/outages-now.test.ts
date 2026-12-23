@@ -177,3 +177,12 @@ describe('pannes en cours : pages d’état élargies (21/10/2026)', () => {
     expect(all[0]?.evidence[0]?.text).toBe('Gmail : coupure de service (incident mondial)');
   });
 });
+
+describe('note de fournisseur laissée ouverte (23/12/2026)', () => {
+  const at = (impact: string, start: string) => only({ cloud: { ...cloud(), incidents: [{ id: 'n', provider: 'ovhcloud', title: 'Note', zones: [], state: 'en-cours', impact, start, updatedAt: null, url: null }] } });
+  it('mineure et vieille de plus de 30 jours : pas une panne ; récente ou majeure : gardée', () => {
+    expect(at('minor', '2026-03-30T12:00:00Z')).toHaveLength(0);
+    expect(at('minor', '2026-10-20T12:00:00Z')).toHaveLength(1);
+    expect(at('major', '2026-03-30T12:00:00Z')).toHaveLength(1);
+  });
+});

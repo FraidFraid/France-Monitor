@@ -85,7 +85,7 @@ function input(over: Partial<FranceFicheInput> = {}): FranceFicheInput {
     baseline: {}, firstSeen: new Map(), lang: 'fr',
   });
   return {
-    snapshot: snap, queue, drivers: ['energy'], brief: { brief: BRIEF, freshness: 'fresh' }, briefSituationIds: ['energy-stress'],
+    snapshot: snap, queue, brief: { brief: BRIEF, freshness: 'fresh' }, briefSituationIds: ['energy-stress'],
     events, resolved: [], changeTimes: new Map(), score: { delta24h: -4, pillarDeltas: null, series: [81, 70, 43] },
     briefMeta: { at: NOW - 30 * 60_000, level: 'orange' },
     freshness: '33 sources sur 35 à jour', infra: null, sectionOpen: new Map(), ready: true, lang: 'fr', now: NOW, ...over,
@@ -303,6 +303,6 @@ describe('onglet État de la France (spec 2026-09-29 § 7)', () => {
     const model = buildFranceFiche(input({ lang: 'en' }));
     expect(model.actions.map((a) => a.id)).toEqual(['show-france', 'report']);
     expect(model.kind).toBe('State of France');
-    expect(model.driver).toBe('driven by energy');
+    expect(model.driver).toBe('driven by Carburants & pétrole');
   });
 });

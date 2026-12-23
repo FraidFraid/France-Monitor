@@ -1,7 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import {
   buildWorkQueue,
-  drivingThemes,
   levelsForBaseline,
   marketLines,
   officialAlertGroups,
@@ -11,8 +10,6 @@ import {
   type WorkQueueInput,
 } from './work-queue.ts';
 import { parisDate } from './ecowatt-official.ts';
-import type { SpecificThemeId } from './themes.ts';
-import type { VigilanceLevel } from './vigilance.ts';
 import type { DepartementIndex } from './departement-lookup.ts';
 import type {
   ChangeDigestItem,
@@ -372,25 +369,6 @@ describe('viewWorkQueue (spec §7.2, §7.3)', () => {
     expect(view.total).toBe(0);
     expect(view.greenTracked).toBe(1);
     expect(view.eventsStatus).toBe('unavailable');
-  });
-});
-
-describe('drivingThemes (spec §5.2)', () => {
-  const levels = (over: Partial<Record<SpecificThemeId, VigilanceLevel>>): Record<SpecificThemeId, VigilanceLevel> => ({
-    energy: 'vert', security: 'vert', outages: 'vert', health: 'vert', environment: 'vert', transport: 'vert', ...over,
-  });
-
-  it('les thèmes au niveau national, deux au plus', () => {
-    expect(drivingThemes(levels({ energy: 'rouge', security: 'rouge', environment: 'rouge' }), 'rouge')).toEqual(['energy', 'security']);
-  });
-
-  it('sinon le thème au niveau le plus élevé', () => {
-    expect(drivingThemes(levels({ security: 'orange', health: 'jaune' }), 'rouge')).toEqual(['security']);
-    expect(drivingThemes(levels({ health: 'jaune' }), 'vert')).toEqual(['health']);
-  });
-
-  it('aucun si tous les thèmes sont verts', () => {
-    expect(drivingThemes(levels({}), 'jaune')).toEqual([]);
   });
 });
 

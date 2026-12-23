@@ -19,7 +19,7 @@ describe('agenda des risques croisés', () => {
     const halves = [...(today?.querySelectorAll('[data-half]') ?? [])].map((h) => h.getAttribute('data-half'));
     expect(halves).toEqual(['matin', 'apres-midi', 'soir']);
     expect(today?.querySelector('[data-half="apres-midi"] [data-scenario="sc-lyon"]')).not.toBeNull();
-    expect(today?.querySelector('[data-half="matin"]')?.textContent).toContain('Rien à signaler.');
+    expect(today?.querySelector('[data-half="matin"]')?.textContent).toContain('Aucune hypothèse.');
     expect(el.querySelector('[data-scenario="sc-lyon"]')?.classList.contains('is-sel')).toBe(true);
     // Jeudi : le scénario national, sans couleur de carte mais dans l'agenda.
     const jeudi = el.querySelector('[data-agenda-day="2026-11-05"]');
@@ -27,7 +27,7 @@ describe('agenda des risques croisés', () => {
     expect(jeudi?.textContent).toContain('peu probable');
     // Vendredi à mardi : jours vides regroupés, échéances connues listées.
     const empty = el.querySelector('[data-agenda-empty="2026-11-06"]');
-    expect(empty?.textContent).toContain('Rien à signaler.');
+    expect(empty?.textContent).toContain('Aucune hypothèse.');
     expect(empty?.textContent).toContain('Écowatt vert');
     expect(empty?.textContent).toContain('RTE');
     expect([...(empty?.querySelectorAll('.anr-dl li') ?? [])].length).toBeGreaterThan(0);
@@ -52,14 +52,14 @@ describe('agenda des risques croisés', () => {
     expect(item?.querySelector('.anr-lvl')).toBeNull();
   });
 
-  it('sans réponse : chargement ; réponse vide : rien à signaler', () => {
+  it('sans réponse : chargement ; réponse vide : aucune hypothèse', () => {
     expect(render(null).textContent).toContain('Chargement');
     const empty = render({ ...FIXTURE, scenarios: [], agenda: FIXTURE.agenda.map((d) => ({ ...d, scenarioIds: [], halves: d.halves?.map((h) => ({ ...h, scenarioIds: [] })) })) });
     expect(empty.textContent).toContain('Rien à signaler aujourd\u2019hui.');
     // Aujourd'hui entièrement calme : une seule ligne, pas trois demi-journées vides.
     const today = empty.querySelector('[data-agenda-day="2026-11-04"]');
     expect(today?.querySelectorAll('[data-half]')).toHaveLength(0);
-    expect(today?.textContent).toContain('Rien à signaler.');
+    expect(today?.textContent).toContain('Aucune hypothèse.');
   });
 
   it('demi-journée inconnue : ignorée, jamais recopiée dans le HTML', () => {
@@ -144,5 +144,14 @@ describe('lecture simplifiée : regroupement et résumé', () => {
     expect(html).toContain(blind);
     expect(html).toContain('Non évalué');
     expect(html).not.toContain('Rien à signaler');
+  });
+
+  it('annonces du jour rappelées : jamais « rien à signaler » à côté de vigilances (23/12/2026)', () => {
+    const calm = { ...FIXTURE, agenda: FIXTURE.agenda.map((d) => ({ ...d, scenarioIds: [] })) };
+    const html = summaryHtml(calm, ['Météo\u00a0: niveau jaune, 12\u00a0départements']);
+    expect(html).toContain('Aucune hypothèse aujourd\u2019hui.');
+    expect(html).toContain('niveau jaune, 12\u00a0départements');
+    expect(html).not.toContain('Rien à signaler');
+    expect(summaryHtml(calm)).toContain('Rien à signaler aujourd\u2019hui.');
   });
 });

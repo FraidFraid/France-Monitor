@@ -14,20 +14,17 @@ interface ThemeDef {
   id: ThemeId;
   fr: string;
   en: string;
-  /** Complément de « tirée par … ». */
-  driverFr: string;
-  driverEn: string;
 }
 
 export const THEMES: ReadonlyArray<ThemeDef> = [
-  { id: 'general', fr: 'Vue générale', en: 'Overview', driverFr: 'l’ensemble', driverEn: 'overall' },
-  { id: 'energy', fr: 'Énergie', en: 'Energy', driverFr: 'l’énergie', driverEn: 'energy' },
-  { id: 'security', fr: 'Sécurité et défense', en: 'Security and defence', driverFr: 'la sécurité et la défense', driverEn: 'security and defence' },
-  { id: 'outages', fr: 'Pannes', en: 'Outages', driverFr: 'les pannes', driverEn: 'outages' },
-  { id: 'health', fr: 'Santé', en: 'Health', driverFr: 'la santé', driverEn: 'health' },
-  { id: 'environment', fr: 'Environnement', en: 'Environment', driverFr: 'l’environnement', driverEn: 'environment' },
-  { id: 'transport', fr: 'Transports', en: 'Transport', driverFr: 'les transports', driverEn: 'transport' },
-  { id: 'anticipation', fr: 'Anticipation', en: 'Anticipation', driverFr: 'l’anticipation', driverEn: 'anticipation' },
+  { id: 'general', fr: 'Vue générale', en: 'Overview' },
+  { id: 'energy', fr: 'Énergie', en: 'Energy' },
+  { id: 'security', fr: 'Sécurité et défense', en: 'Security and defence' },
+  { id: 'outages', fr: 'Pannes', en: 'Outages' },
+  { id: 'health', fr: 'Santé', en: 'Health' },
+  { id: 'environment', fr: 'Environnement', en: 'Environment' },
+  { id: 'transport', fr: 'Transports', en: 'Transport' },
+  { id: 'anticipation', fr: 'Anticipation', en: 'Anticipation' },
 ];
 
 /** Thèmes proprement dits : « Vue générale » les montre tous. */
@@ -40,13 +37,6 @@ function def(id: ThemeId): ThemeDef {
 export function themeLabel(id: ThemeId, lang: Lang = 'fr'): string {
   const d = def(id);
   return lang === 'fr' ? d.fr : d.en;
-}
-
-/** « tirée par l’énergie et la santé » ; « sans pression dominante » quand aucun thème ne tire. */
-export function drivenByText(themes: readonly ThemeId[], lang: Lang = 'fr'): string {
-  if (themes.length === 0) return lang === 'fr' ? 'sans pression dominante' : 'no dominant pressure';
-  const parts = themes.map((id) => (lang === 'fr' ? def(id).driverFr : def(id).driverEn));
-  return lang === 'fr' ? `tirée par ${parts.join(' et ')}` : `driven by ${parts.join(' and ')}`;
 }
 
 /** Catégorie d’article ou d’événement → thème (tableau §7.3) ; finance, general et l’inconnu → Vue générale. */

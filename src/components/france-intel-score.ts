@@ -42,16 +42,22 @@ export interface ScoreCardInput extends WhyBodyInput {
   whyOpen: boolean;
 }
 
-/** « tirée par … » : les deux premières composantes du pilier qui retire le plus de points. HTML échappé. */
-export function scoreDriverText(breakdown: FranceScoreBreakdown, lang: Lang): string {
+/**
+ * « tirée par … » en texte brut : les deux premières composantes du pilier qui retire le plus de points. Une seule cause affichée
+ * partout (23/12/2026) : le bandeau disait « tirée par l'énergie et la santé » quand la fiche donnait « facteur principal : Sécurité ».
+ */
+export function scoreDriverPlain(breakdown: FranceScoreBreakdown, lang: Lang): string {
   const dominant = [...breakdown.pillars].sort((a, b) => b.deduction - a.deduction)[0];
   if (!dominant || dominant.deduction < 1) return t(lang, 'sans pression dominante', 'no dominant pressure');
-  const parts = dominant.components.slice(0, 2).map((c) => escapeHtml(c.label));
+  const parts = dominant.components.slice(0, 2).map((c) => c.label);
   if (parts.length > 0) return `${t(lang, 'tirée par', 'driven by')} ${parts.join(', ')}`;
   const ui = PILLAR_UI.find((p) => p.key === dominant.key);
-  const name = ui ? t(lang, ui.fr, ui.en).toLowerCase() : escapeHtml(dominant.key);
+  const name = ui ? t(lang, ui.fr, ui.en).toLowerCase() : dominant.key;
   return `${t(lang, 'tirée par', 'driven by')} ${name}`;
 }
+
+/** Même texte, HTML échappé. */
+export const scoreDriverText = (breakdown: FranceScoreBreakdown, lang: Lang): string => escapeHtml(scoreDriverPlain(breakdown, lang));
 
 /**
  * « Facteur principal » (spec §14) : pilier qui retire le plus de points, avec jusqu'à trois
