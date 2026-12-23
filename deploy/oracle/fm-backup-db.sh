@@ -1,12 +1,8 @@
 #!/bin/sh
-# fm-backup-db — sauvegarde de la base Neon sur le disque de la VM (docs/deployment-oracle.md § (i)).
+# fm-backup-db — sauvegarde de la base PostgreSQL sur le disque de la VM (docs/deployment-oracle.md § (i)).
 #
-# Palier gratuit Neon : 5 Go de transfert réseau par mois ; au-delà, la base est suspendue jusqu'au
-# mois suivant (production arrêtée). Une copie complète chaque nuit (~230 Mo × 30) dépasserait ce
-# plafond. D'où deux sortes de copie :
-#   - complète (full) : le dimanche, ou dès que la dernière complète a plus de 8 jours ; 5 gardées ;
-#   - légère (light)  : les autres nuits, tout sauf le contenu de news_items (les articles) ; 8 gardées.
-# Pire cas : 7 jours d'articles perdus ; événements, journal des événements et flux sauvegardés chaque nuit.
+# Base sur la VM (décembre 2026) : copie complète chaque nuit, 7 gardées. Si DATABASE_URL désigne encore Neon (transfert plafonné à
+# 5 Go par mois), l'ancienne règle s'applique : complète le dimanche ou après 8 jours, légère (sans news_items) les autres nuits.
 #
 # Usage : fm-backup-db [auto|full|light]   (auto par défaut)
 # Lancé chaque nuit par fm-backup-db.timer (utilisateur fmbackup, secrets via l'EnvironmentFile).
@@ -14,7 +10,7 @@ set -eu
 umask 077
 
 BACKUP_DIR=${BACKUP_DIR:-/var/backups/francemonitor}
-KEEP_FULL=${KEEP_FULL:-5}
+KEEP_FULL=${KEEP_FULL:-7}
 KEEP_LIGHT=${KEEP_LIGHT:-8}
 mode=${1:-auto}
 
@@ -45,15 +41,22 @@ PGDATABASE=${hostpart#*/}
 PGHOST=${hostport%%:*}
 case $hostport in *:*) PGPORT=${hostport#*:} ;; *) PGPORT=5432 ;; esac
 case "$PGUSER$PGPASSWORD$PGDATABASE" in *%*) log "identifiants encodés (%xx) non gérés"; exit 1 ;; esac
-# Certificat du serveur vérifié contre les autorités du système (Neon : Let's Encrypt).
-PGSSLMODE=verify-full
-PGSSLROOTCERT=system
+if [ "$PGHOST" = 127.0.0.1 ]; then
+  local_db=1
+  PGSSLMODE=disable # même machine, aucun réseau traversé
+  PGSSLROOTCERT=
+else
+  # Certificat du serveur vérifié contre les autorités du système (Neon : Let's Encrypt).
+  local_db=
+  PGSSLMODE=verify-full
+  PGSSLROOTCERT=system
+fi
 export PGUSER PGPASSWORD PGDATABASE PGHOST PGPORT PGSSLMODE PGSSLROOTCERT
 case "&$query&" in *'&channel_binding=require&'*) export PGCHANNELBINDING=require ;; esac
 
 if [ "$mode" = auto ]; then
   recent_full=$(find "$BACKUP_DIR" -maxdepth 1 -name 'full-*.dump' -mtime -8 -print -quit)
-  if [ "$(date -u +%u)" = 7 ] || [ -z "$recent_full" ]; then mode=full; else mode=light; fi
+  if [ -n "$local_db" ] || [ "$(date -u +%u)" = 7 ] || [ -z "$recent_full" ]; then mode=full; else mode=light; fi
 fi
 
 stamp=$(date -u +%Y-%m-%dT%H%MZ)

@@ -19,6 +19,7 @@ function setup() {
     mapEl,
     map: { setOutagesRoom: (s) => calls.push(s), flyTo: (lon, lat, zoom) => flights.push([lon, lat, zoom]), refitFrance: () => flights.push([]) },
     read: async () => { reads += 1; return FIXTURE; },
+    readOutlook: async () => { throw new Error('hors réseau'); },
     loadDepts: async () => depts,
     colorOf,
     schedule: (_fn, ms) => { const t = { ms, live: true }; timers.push(t); return t; },
@@ -80,7 +81,7 @@ describe('pilote de l\u2019onglet Anticipation', () => {
     const mapEl = document.createElement('div');
     const make = (data: typeof FIXTURE) => new AnticipationController<number>({
       mapEl, map: { setOutagesRoom: () => undefined, flyTo: () => undefined, refitFrance: () => undefined },
-      read: async () => data, loadDepts: async () => depts, colorOf, schedule: () => 1, unschedule: () => undefined,
+      read: async () => data, readOutlook: async () => { throw new Error('x'); }, loadDepts: async () => depts, colorOf, schedule: () => 1, unschedule: () => undefined,
     });
     const now = Date.parse('2026-11-04T12:35:00Z');
     const none = make(FIXTURE);
@@ -99,7 +100,7 @@ describe('pilote de l\u2019onglet Anticipation', () => {
       const refits: number[] = [];
       const ctl = new AnticipationController<number>({
         mapEl, map: { setOutagesRoom: () => undefined, flyTo: () => undefined, refitFrance: () => refits.push(1) },
-        read: async () => FIXTURE, loadDepts: async () => depts, colorOf, schedule: () => 1, unschedule: () => undefined,
+        read: async () => FIXTURE, readOutlook: async () => { throw new Error('x'); }, loadDepts: async () => depts, colorOf, schedule: () => 1, unschedule: () => undefined,
         refitOnEnter: () => desktop, mapColoured,
       });
       return { mapEl, refits, ctl };

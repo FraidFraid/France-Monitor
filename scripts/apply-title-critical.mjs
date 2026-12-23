@@ -6,7 +6,7 @@
 //
 //   node --env-file=.env.development.local scripts/apply-title-critical.mjs           # essai à blanc
 //   node --env-file=.env.development.local scripts/apply-title-critical.mjs --apply   # écrit en base
-import { neon } from '@neondatabase/serverless';
+import { openDb } from '../api/_lib/db.js';
 import { titleQualification } from '../api/_lib/server-classifier.js';
 import { refreshEvents } from '../api/_lib/news-events-db.js';
 import { encodeReasons } from '../api/_lib/classification-columns.js';
@@ -19,7 +19,7 @@ async function main() {
   const url = process.env.DATABASE_URL;
   if (!url) throw new Error('DATABASE_URL manquant');
   const apply = process.argv.includes('--apply');
-  const sql = neon(url);
+  const sql = openDb(url);
   const now = Date.now();
   const rows = await sql`
     SELECT id, title, category, severity, event_id FROM news_items

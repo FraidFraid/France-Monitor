@@ -2,9 +2,9 @@
 // garder le chunk App sous 1 Mio. Dans l'onglet seulement : salle montée sur la carte, relève de /api/anticipation/now toutes les
 // 60 s, départements des scénarios du jour choisi colorés par mot, sur le calque des départements de la salle des pannes. Hors de
 // l'onglet : rien n'est relevé ni affiché. Les scénarios nationaux (sans département) ne colorent pas la carte.
-import type { AnticipationNowResponse, AnticipationScenario, AnticipationWord } from '../../types/index.ts';
+import type { AnticipationNowResponse, AnticipationScenario, AnticipationWord, OutlookResponse } from '../../types/index.ts';
 import { DEPARTEMENT_CENTERS } from '../../config/departement-centers.ts';
-import { fetchAnticipationNow } from '../../services/anticipation.ts';
+import { fetchAnticipationNow, fetchOutlook } from '../../services/anticipation.ts';
 import { ALL_WORDS, WORD_COLOR_VAR } from '../../services/anticipation-words.ts';
 import { loadDepartementsGeojson } from '../../services/departements-geojson.ts';
 import { parisDay } from '../../services/paris-day.js';
@@ -45,6 +45,8 @@ export interface AnticipationControllerOptions<T> {
   onReveal?: (where: AnticipationReveal) => void;
   /** Lecture de /api/anticipation/now (défaut : fetchAnticipationNow, la précédente resservie en cas d'échec). */
   read?: () => Promise<AnticipationNowResponse>;
+  /** Lecture de /api/anticipation/outlook (défaut : fetchOutlook). */
+  readOutlook?: () => Promise<OutlookResponse>;
   /** Géométrie des départements (défaut : loadDepartementsGeojson, mémorisée). */
   loadDepts?: () => Promise<GeoJSON.FeatureCollection | null>;
   /** Jeton CSS → teinte (défaut : cssColor). */
@@ -154,7 +156,15 @@ export class AnticipationController<T = unknown> {
     this.room = null;
   }
 
+  /** Perspectives : relues à chaque relève (réponse gardée 5 min par le CDN), sans jamais retarder ni bloquer les hypothèses. */
+  private async refreshOutlook(): Promise<void> {
+    let outlook: OutlookResponse | null = null;
+    try { outlook = await (this.opts.readOutlook ?? fetchOutlook)(); } catch { /* la salle le dit, nouvel essai à la relève suivante */ }
+    this.room?.setOutlook(outlook);
+  }
+
   private async refresh(): Promise<void> {
+    void this.refreshOutlook();
     try {
       this.data = await this.read();
     } catch (err) {

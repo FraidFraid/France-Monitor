@@ -17,6 +17,8 @@ export interface FreshnessCounts {
 export interface StatusBarModel {
   /** null tant que l'instantané national n'est pas calculé. */
   level: VigilanceLevel | null;
+  /** Trop de sources manquent pour annoncer un vert. */
+  partial?: boolean;
   drivenBy: string;
   trend: string;
   /** null tant que l'historique n'est pas chargé, ou s'il est indisponible. */
@@ -47,7 +49,7 @@ export function renderStatusBar(model: StatusBarModel): string {
   const fr = lang === 'fr';
   if (model.level === null) {
     // tabindex="-1" : repli de focus programmatique (jamais le body) si le bouton France disparaît.
-    return `<div class="sb-line" tabindex="-1"><span class="sb-loading">${fr ? 'Calcul du niveau national…' : 'Computing national level…'}</span></div>`;
+    return `<div class="sb-line" tabindex="-1"><span class="sb-loading">${model.partial ? (fr ? 'Niveau national non évalué : trop de sources manquent' : 'National level not assessed: too many sources missing') : (fr ? 'Calcul du niveau national…' : 'Computing national level…')}</span></div>`;
   }
   const pill = `<button type="button" class="sb-level" data-select="france" aria-label="${fr ? 'Ouvrir la fiche France' : 'Open the France sheet'}">`
     + `${renderVigilancePill(model.level, lang)}</button>`;
