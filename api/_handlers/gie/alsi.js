@@ -11,6 +11,8 @@
 //             referenceSendOutGWhDay }], errors: [{ eic, error }] }
 // Cache   : 1h (données publiées quotidiennement par GIE), 10 min si un terminal manque.
 
+import { fetchGie, GieRefusedError, GIE_STALE_MAX_MS } from '../../_lib/gie.js';
+
 const ALSI_API = 'https://alsi.gie.eu/api';
 
 /** Terminaux méthaniers français en service (EIC installation + EIC opérateur). */
@@ -20,6 +22,14 @@ const ALSI_FACILITIES = [
   { eic: '63W631527814486R', company: '21X0000000010679' }, // Montoir-de-Bretagne (Elengy)
   { eic: '21W0000000000451', company: '21X000000001331I' }, // Dunkerque LNG
 ];
+
+/** Dernier relevé réussi de chaque terminal, servi si GIE ne répond pas. @type {Map<string, { at: number, value: Awaited<ReturnType<typeof fetchFacility>> }>} */
+const lastGood = new Map();
+
+/** Pour les tests. */
+export function resetAlsiCache() {
+  lastGood.clear();
+}
 
 /** @param {unknown} value */
 function toNumber(value) {
@@ -40,14 +50,7 @@ function gwh(value) {
  */
 async function fetchFacility(facility, apiKey) {
   const url = `${ALSI_API}?country=FR&company=${facility.company}&facility=${facility.eic}&size=3`;
-  const resp = await fetch(url, {
-    headers: { 'x-key': apiKey },
-    signal: AbortSignal.timeout(10_000),
-  });
-  if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
-  const json = await resp.json();
-  // GIE répond 200 avec { error, message } quand la clé est refusée.
-  if (json?.error) throw new Error(String(json.message || json.error));
+  const { json } = await fetchGie(url, apiKey);
   /** @type {Array<Record<string, unknown>>} */
   const rows = Array.isArray(json?.data) ? json.data : [];
   let latest = null;
@@ -86,10 +89,15 @@ export default async function handler(req, res) {
   const terminals = [];
   const errors = [];
   results.forEach((result, i) => {
-    if (result.status === 'fulfilled') terminals.push(result.value);
-    else {
+    const { eic } = ALSI_FACILITIES[i];
+    if (result.status === 'fulfilled') {
+      lastGood.set(eic, { at: Date.now(), value: result.value });
+      terminals.push(result.value);
+    } else {
       const reason = result.reason;
-      errors.push({ eic: ALSI_FACILITIES[i].eic, error: reason instanceof Error ? reason.message : String(reason) });
+      const kept = lastGood.get(eic);
+      if (!(reason instanceof GieRefusedError) && kept && Date.now() - kept.at < GIE_STALE_MAX_MS) terminals.push(kept.value);
+      errors.push({ eic, error: reason instanceof Error ? reason.message : String(reason) });
     }
   });
 

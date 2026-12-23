@@ -5,7 +5,7 @@
 // jamais listé (c'est l'essentiel des faits divers PQR). Il reste en base et peut réapparaître
 // dès qu'une deuxième source indépendante le reprend ou que sa gravité monte.
 
-import { neon } from '@neondatabase/serverless';
+import { openDb } from './db.js';
 import { decodeHtmlEntities } from './parse-rss.js';
 import { decodeReasons } from './classification-columns.js';
 
@@ -192,7 +192,7 @@ export async function serveEventsQuery(req, res, label, run) {
   if (!databaseUrl) return res.status(503).json({ error: 'events database not configured' });
   const params = new URL(req.url ?? '/', 'http://localhost').searchParams;
   try {
-    const { status, body } = await run(neon(databaseUrl), params);
+    const { status, body } = await run(openDb(databaseUrl), params);
     if (status === 200) res.setHeader('Cache-Control', 'public, s-maxage=60, stale-while-revalidate=300');
     return res.status(status).json(body);
   } catch (error) {

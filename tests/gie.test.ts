@@ -1,8 +1,8 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
 // @ts-expect-error — module JS sans déclaration de types
-import agsiHandler from '../api/_handlers/gie/agsi.js';
+import agsiHandler, { resetAgsiCache } from '../api/_handlers/gie/agsi.js';
 // @ts-expect-error — module JS sans déclaration de types
-import alsiHandler from '../api/_handlers/gie/alsi.js';
+import alsiHandler, { resetAlsiCache } from '../api/_handlers/gie/alsi.js';
 
 // Route GIE (stockage gaz AGSI/ALSI) : dead en prod avant l'audit de septembre 2026 — seul un
 // plugin dev (supprimé le 28/09/2026) la servait.
@@ -26,6 +26,8 @@ function mockRes() {
 const originalKey = process.env.GIE_API_KEY;
 
 afterEach(() => {
+  resetAgsiCache();
+  resetAlsiCache();
   vi.unstubAllGlobals();
   if (originalKey === undefined) delete process.env.GIE_API_KEY;
   else process.env.GIE_API_KEY = originalKey;
@@ -100,6 +102,50 @@ describe('api/gie/agsi', () => {
     expect(res.statusCode).toBe(502);
     expect(res.headers['cache-control']).toBe('no-store');
     expect(res.body).toEqual({ error: 'GIE AGSI : Invalid or missing API key' });
+  });
+});
+
+describe('GIE lent ou en panne (502 du test de fumée, décembre 2026)', () => {
+  const timeout = () => Promise.reject(new DOMException('The operation was aborted due to timeout', 'TimeoutError'));
+  const row = { gasDayStart: '2026-12-21', sendOut: '100', inventory: { gwh: '80' }, dtmi: { gwh: '500' }, dtrs: '49' };
+  const good = () => Promise.resolve(new Response(JSON.stringify({ data: [row] }), { status: 200 }));
+
+  it.each([['agsi', agsiHandler], ['alsi', alsiHandler]])('%s : un premier essai trop long est refait', async (_name, handler) => {
+    process.env.GIE_API_KEY = 'test-key';
+    const seen = new Set<string>();
+    vi.stubGlobal('fetch', vi.fn((url: string) => {
+      if (seen.has(url)) return good();
+      seen.add(url);
+      return timeout();
+    }));
+    const res = mockRes();
+    await handler({ method: 'GET' }, res);
+    expect(res.statusCode).toBe(200);
+  });
+
+  it.each([['agsi', agsiHandler], ['alsi', alsiHandler]])('%s : dernier relevé servi en panne, plus au-delà de 48 h', async (_name, handler) => {
+    process.env.GIE_API_KEY = 'test-key';
+    vi.stubGlobal('fetch', vi.fn(good));
+    await handler({ method: 'GET' }, mockRes());
+    vi.stubGlobal('fetch', vi.fn(timeout));
+    const kept = mockRes();
+    await handler({ method: 'GET' }, kept);
+    expect(kept.statusCode).toBe(200);
+    const now = vi.spyOn(Date, 'now').mockReturnValue(Date.now() + 49 * 3_600_000);
+    const expired = mockRes();
+    await handler({ method: 'GET' }, expired);
+    now.mockRestore();
+    expect(expired.statusCode).toBe(502);
+  });
+
+  it.each([['agsi', agsiHandler], ['alsi', alsiHandler]])('%s : une clé refusée se voit même avec un relevé gardé', async (_name, handler) => {
+    process.env.GIE_API_KEY = 'test-key';
+    vi.stubGlobal('fetch', vi.fn(good));
+    await handler({ method: 'GET' }, mockRes());
+    vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ error: 'access denied' }), { status: 200 })));
+    const res = mockRes();
+    await handler({ method: 'GET' }, res);
+    expect(res.statusCode).toBe(502);
   });
 });
 

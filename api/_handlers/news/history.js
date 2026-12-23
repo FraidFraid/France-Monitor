@@ -9,7 +9,7 @@
 // All SQL is fully parameterized. Missing DATABASE_URL or DB errors → 503.
 
 import { asRateLimitRequest, checkRateLimit } from '../../_utils/rate-limit.js';
-import { neon } from '@neondatabase/serverless';
+import { openDb } from '../../_lib/db.js';
 import { parseDateParam } from '../news.js';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -57,7 +57,7 @@ export async function queryNewsHistory(searchParams) {
   const params = [bucket, from.toISOString(), to.toISOString()];
 
   try {
-    const sql = neon(databaseUrl);
+    const sql = openDb(databaseUrl);
     const rows = await sql.query(queryText, params);
 
     const buckets = rows.map((row) => ({

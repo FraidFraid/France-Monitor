@@ -28,7 +28,7 @@ const standard = (): URLSearchParams => new URLSearchParams({ since: new Date(NO
 beforeEach(() => {
   vi.useFakeTimers();
   vi.setSystemTime(NOW);
-  process.env.DATABASE_URL = 'postgres://test';
+  process.env.DATABASE_URL = 'postgres://u:p@ep-test.neon.tech/db';
   calls.length = 0;
   resetNewsSnapshot();
 });

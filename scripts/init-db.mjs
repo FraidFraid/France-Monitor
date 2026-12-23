@@ -5,7 +5,7 @@
  *   DATABASE_URL=postgres://... node scripts/init-db.mjs
  */
 
-import { neon } from '@neondatabase/serverless';
+import { openDb } from '../api/_lib/db.js';
 import { ensureEventTables } from '../api/_lib/news-events-db.js';
 
 const DATABASE_URL = process.env.DATABASE_URL;
@@ -14,7 +14,7 @@ if (!DATABASE_URL) {
   process.exit(1);
 }
 
-const sql = neon(DATABASE_URL);
+const sql = openDb(DATABASE_URL);
 
 const STATEMENTS = [
   `CREATE TABLE IF NOT EXISTS feeds (

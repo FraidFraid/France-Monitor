@@ -25,7 +25,7 @@ Voir aussi `docs/deployment.md` (topologie actuelle Vercel/Railway/Render) et
 10. Bascule des serveurs de noms chez Name.com vers Cloudflare, attendre la propagation, revérifier (§f).
 11. Mettre hors service Vercel, Railway, Render une fois la VM stable (§g).
 12. Connaître le retour arrière si besoin (§h).
-13. Sauvegarde de la base Neon : installée par `setup.sh`, restauration décrite en §i.
+13. Sauvegarde de la base PostgreSQL : installée par `setup.sh`, restauration décrite en §i.
 14. Jeton Cloudflare Radar (facultatif, gratuit) : `! pbpaste | bash deploy/oracle/set-radar-token.sh` depuis le poste (§j).
 
 ---
@@ -297,78 +297,39 @@ Si un problème survient après la bascule DNS (§f) :
 
 ---
 
-## (i) Sauvegarde de la base Neon
+## (i) Base PostgreSQL et sauvegardes
 
-Mise en place le 29/09/2026. Script `deploy/oracle/fm-backup-db.sh` (installé en
-`/usr/local/bin/fm-backup-db`), lancé chaque nuit à 03:15 UTC par
-`fm-backup-db.timer`, sous l'utilisateur dédié `fmbackup` : `fm` (l'API) ne peut ni
-lire ni effacer les copies. Copies dans `/var/backups/francemonitor/` (700),
-nommées `full-<date UTC>.dump` et `light-<date UTC>.dump` (format personnalisé
-`pg_dump`, compressé). Client : `postgresql-client-17` du dépôt PGDG (même version
-majeure que Neon). Connexion directe (`DATABASE_URL_UNPOOLED`), certificat vérifié
-(`verify-full`), mot de passe transmis par l'environnement, jamais sur la ligne de
-commande.
+**Pourquoi sur la VM.** Le palier gratuit Neon suspend la base au-delà de 5 Go de transfert par mois : production sans articles ni
+événements fin octobre, fin novembre et à partir du 20/12/2026. Sur la VM, aucun quota.
 
-**Pourquoi deux sortes de copie.** Le palier gratuit Neon plafonne le transfert
-réseau à 5 Go par mois ; au-delà, la base est suspendue jusqu'au mois suivant. Ce
-que `pg_dump` fait transiter est le volume brut des données, pas la taille du
-fichier compressé.
-
-| Copie | Quand | Contenu | Gardées | Fichier | Transfert Neon |
-|---|---|---|---|---|---|
-| complète | dimanche, ou si la dernière a plus de 8 jours | tout | 5 | 50 Mo | 135 Mo |
-| légère | les autres nuits | tout sauf le contenu de `news_items` | 8 | 1,3 Mo | 6 Mo |
-
-Mesures du 29/09/2026 (210 547 articles, 14 288 événements) : environ **0,7 Go de
-transfert par mois**, 15 % du plafond. Pire cas : 7 jours d'articles perdus ;
-événements, journal des événements, flux et compteurs sont sauvegardés chaque
-nuit. Chaque copie est relue (`pg_restore --list`) avant d'être gardée ; une
-copie sans les données attendues est écartée et le service échoue. Pas de
-relance automatique : chaque essai consomme du transfert ; une complète manquée
-le dimanche est refaite la nuit suivante.
-
-**Surveiller**
+**Bascule** (une fois, après déploiement d'une version qui contient le script) :
 
 ```bash
-systemctl list-timers fm-backup-db.timer
+sudo bash /srv/francemonitor/current/deploy/oracle/install-postgres.sh
+```
+
+Le script installe PostgreSQL 17 (écoute 127.0.0.1 seulement), restaure la dernière copie complète, vérifie les comptes, change
+`DATABASE_URL`, redémarre `fm-api` et contrôle qu'elle lit la base (sinon retour automatique). Ancienne configuration :
+`/etc/francemonitor/francemonitor.env.avant-postgres`. Pour revenir à Neon à la main : la remettre en place, puis
+`sudo systemctl restart fm-api`. `api/_lib/db.js` choisit le pilote selon l'adresse (`*.neon.tech` ou PostgreSQL ordinaire).
+
+**Sauvegardes.** `fm-backup-db.timer`, chaque nuit à 03:15 UTC, sous l'utilisateur `fmbackup` (l'API ne peut ni lire ni effacer les
+copies) : copie complète (environ 70 Mo) dans `/var/backups/francemonitor/`, relue avant d'être gardée, 7 gardées.
+
+```bash
 sudo journalctl -u fm-backup-db -n 5 -o cat     # une ligne JSON par copie : mode, taille, durée
 sudo ls -l /var/backups/francemonitor
+sudo systemctl start fm-backup-db               # copie à la main
 ```
 
-**Lancer une copie à la main** (compte dans le transfert Neon)
-
-```bash
-sudo systemctl start fm-backup-db               # auto : complète si aucune de moins de 8 jours
-sudo systemd-run --quiet --wait --pipe --collect -p User=fmbackup -p Group=fmbackup \
-  -p EnvironmentFile=/etc/francemonitor/francemonitor.env \
-  -p ReadWritePaths=/var/backups/francemonitor /usr/local/bin/fm-backup-db light   # ou full
-```
-
-**Restaurer** dans une base PostgreSQL 17 vide (nouveau projet ou branche Neon,
-ou serveur local) — `<cible>` est sa chaîne de connexion :
-
-```bash
-# 1. Dernière copie légère : schéma complet, événements, journal, flux, compteurs.
-pg_restore --no-owner --no-privileges --exit-on-error -d "<cible>" light-<la plus récente>.dump
-# 2. Articles de la dernière copie complète.
-pg_restore --no-owner --no-privileges --exit-on-error --data-only -t news_items -d "<cible>" full-<la plus récente>.dump
-```
-
-Si la copie complète est la plus récente, l'étape 1 suffit avec elle. La seule
-clé étrangère (`news_items.feed_id` → `feeds`) est satisfaite : les flux sont dans
-la copie légère. Les compteurs d'identifiants viennent de la copie légère : ils
-sont en avance sur les articles restaurés, les nouvelles écritures n'entrent pas
-en collision. Restauration testée le 29/09/2026 sur un serveur PostgreSQL 17
-temporaire de la VM, retiré ensuite : complète en 8 s, puis légère + articles,
-comptes identiques.
+**Restaurer** dans une base vide (`<cible>` : sa chaîne de connexion) :
+`pg_restore --no-owner --no-privileges --exit-on-error -d "<cible>" full-<la plus récente>.dump`
 
 Récupérer une copie sur un poste :
 `ssh ubuntu@<vm> 'sudo cat /var/backups/francemonitor/<fichier>.dump' > <fichier>.dump`
 
-**Limite.** Les copies sont sur la même VM que l'API. Perdre la VM ne perd rien
-(Neon garde les données) ; perdre Neon et la VM en même temps n'est pas couvert.
-Une copie hors VM reste possible gratuitement (Oracle Object Storage Always Free,
-20 Go), non faite.
+**Limite.** La base et ses copies sont sur la même VM : perdre la VM perd les deux. Récupérer une copie sur un poste de temps en temps,
+ou en déposer une dans Oracle Object Storage (Always Free, 20 Go), non fait.
 
 ---
 
