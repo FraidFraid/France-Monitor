@@ -31,7 +31,16 @@ const SNOW_BLOCK_RE = /\b(naufrages? de la route|routes? (coupees?|fermees?|bloq
 const HARD_SUITE_RE = /\b(dessin du|hommages?|un an apres|proces|assises|non-lieu|interrogatoires?|recit|recueill\w*|temoignages?|message fort|mis en examen|mise en examen|condamne[es]*|juge[es]? (pour|en)|avait dresse|liste[es]* par)\b/;
 /** Suite probable : cède devant un sujet reconnu (une plainte annoncée après un tir de mortier dans un lycée reste un incident). */
 const SOFT_SUITE_RE = /\b(plaintes?|enquete ouverte|parquet|reactions?|dispositif|en direct|suivez|selon le procureur|que sait-on|ce que l'on sait)\b/;
-const FAIT_DIVERS_RE = /\b(retrouvee? (tuee?|morte?|eviscere[es]*|sans vie)|tuee? (par balle|de plusieurs coups|a coups)|coups de (fusil|couteau)|feminicide|meurtre|homicide|corps (retrouve|decouvert)|son (fils|mari|compagnon|conjoint|ex)|domicile d'un\w* \w+ incendie|rixe|noyade|accident de la route)\b/;
+/**
+ * Suites relevées dans les 47 « crises manquées » de décembre (24/12/2026) : justice, témoins, hommages, retour sur un fait ancien. Comme
+ * SOFT_SUITE_RE, elles cèdent devant un sujet reconnu. Un fait nouveau reste compté, même s'il nous dessert.
+ */
+const AFTERMATH_RE = /\b(incarceree?s?|place[es]* en detention|extrad\w+|parties civiles|conference de presse|vise[es]* par une enquete|apologie du terrorisme|temoigne(nt)?|se confie(nt)?|confie(nt)? (le|la|les|son|sa|un|une)|revient sur|a la memoire|marches? (citoyennes?|blanches?)|sortie?s? du coma|(jours?|semaines?|mois|ans) apres|reste un mystere|revele(nt)? les images|(attentats?|attaques?|fusillades?|attaques chimiques) [^:]{0,60}\ben (19|20)\d\d|(marches?|manifestations?|rassemblements?|questions?) apres (l'attentat|l'attaque|la fusillade|l'agression)|apres (l'attentat|l'attaque|la fusillade)[^:]{0,40}, la marche)\b/;
+/** « Nouvelle fusillade deux jours après » : un fait nouveau, malgré la référence au précédent. */
+const AGAIN_RE = /\bnouvel(le)?s?\b/;
+/** Annonce, analyse ou image : rien ne s'est encore produit, ou rien de grave (« les Français prennent d'assaut ce supermarché »). */
+const NOT_A_FACT_RE = /\b(pren(d|nent|dre) d'assaut|pris(es?)? d'assaut|selon un rapport|a quoi (faut-il )?s'attendre|vers un nouveau|vigilance maximale|marque le pas)\b/;
+const FAIT_DIVERS_RE = /\b(retrouvee? (tuee?|morte?|eviscere[es]*|sans vie)|tuee? (par balle|de plusieurs coups|a coups)|coups de (fusil|couteau)|feminicide|meurtre|homicide|corps (retrouve|decouvert)|(decouverte|retrouve) d'un corps|sequestre[es]*|lynche[es]*|son (fils|mari|compagnon|conjoint|ex)|domicile d'un\w* \w+ incendie|rixe|noyade|accident de la route)\b/;
 const ATTACK_RE = /\b(attentats?|terroris\w*)\b/;
 
 /** Noms trop courts ou trop courants pour contredire un lieu (« le nord de la ville », « parquet de Paris »). */
@@ -75,7 +84,7 @@ export function pressTags(title, dept) {
   /** @type {PressNature} */
   let nature = 'fait';
   if (HARD_SUITE_RE.test(t) || (topic === 'lycee' && SCHOOL_AFTERMATH_RE.test(t))) nature = 'suite';
-  else if (!topic && SOFT_SUITE_RE.test(t)) nature = 'suite';
+  else if (!topic && (SOFT_SUITE_RE.test(t) || (AFTERMATH_RE.test(t) && !AGAIN_RE.test(t)) || NOT_A_FACT_RE.test(t))) nature = 'suite';
   else if (!topic && FAIT_DIVERS_RE.test(t) && !ATTACK_RE.test(t)) nature = 'fait_divers';
   if (nature === 'suite') topic = null;
   const named = namedDepts(t);

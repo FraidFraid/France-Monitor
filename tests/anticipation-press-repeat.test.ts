@@ -131,6 +131,26 @@ describe('pressTags : la suite d’un incident scolaire n’est pas un incident'
   });
 });
 
+describe('pressTags : crises manquées de décembre (24/12/2026)', () => {
+  it.each([
+    ["Justice. Attaques chimiques en Syrie en 2013 : l'ex-général al-Hassan incarcéré en France", '69'],
+    ['Doubs. Fusillade à Audincourt : deux hommes placés en détention, revivez le direct la conférence de presse du procureur', '25'],
+    ['Attentat à la basilique de Nice : "Je suis à la fois curieux et inquiet", confie le mari de l\'une des trois victimes', '06'],
+    ["Justice. Attentat de la rue Copernic : le Canada refuse d'extrader Hassan Diab, colère des victimes", '54'],
+    ["Les Français prennent d'assaut ce nouveau supermarché à 40 minutes de Perpignan", '66'],
+    ['Attentat raciste de Trappes : un mois après, une marche citoyenne partira de Marseille', '13'],
+  ])('n’est pas une crise nouvelle : %s', (title, dept) => { expect(pressTags(title, dept).nature).toBe('suite'); });
+  it.each([
+    ['Une fusillade éclate en plein cœur de Paris', '75'],
+    ['Fusillade à Roubaix : un homme tué par balles, un autre grièvement blessé', '59'],
+    ["Trois morts après l'attentat à Lyon", '69'],
+    ['Attaque au couteau à Dijon : un homme placé en garde à vue', '21'],
+    ['Saint-Nazaire : nouvelle fusillade deux jours après la mort d\'un adolescent', '44'],
+    ['Un bâtiment administratif de Bastia visé dans la nuit par un "attentat" à l\'explosif', '2B'],
+  ])('reste une crise : %s', (title, dept) => { expect(pressTags(title, dept)).toMatchObject({ nature: 'fait', placeDoubt: false }); });
+  it('« confié à » n’est pas un témoignage', () => { expect(pressTags('Attentat : un enfant confié à sa tante après l’explosion', '69').nature).toBe('fait'); });
+});
+
 // ─── Lieux précis dans la note (11/12/2026) : la note ne donnait que le département. ───
 describe('lieux précis', () => {
   it('pressPlace lit l’établissement et la commune dans le titre, sans rien inventer', async () => {
