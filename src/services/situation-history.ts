@@ -5,6 +5,7 @@
  * getHistory(): fetch or return cached HistoryResult.
  */
 
+import { scoreLevel } from './vigilance.ts';
 import type { SituationReportData } from './situation-report.ts';
 import type {
   FranceCountrySnapshot,
@@ -102,6 +103,14 @@ export function scoreCoverageOf(sources: Readonly<Record<string, boolean>>): Sco
   const entries = Object.entries(sources);
   const missing = entries.filter(([, read]) => !read).map(([key]) => key);
   return { read: entries.length - missing.length, total: entries.length, missing };
+}
+
+/**
+ * Un « vert » demande au moins la moitié des sources (23/12/2026) : sources muettes, l'indice reste à sa base et affichait 95, vert.
+ * Un niveau plus haut reste montré : ce qui a été lu suffit à l'établir.
+ */
+export function levelAssessable(coverage: ScoreCoverage | null | undefined, score: number): boolean {
+  return !coverage || coverage.total <= 0 || coverage.read * 2 >= coverage.total || scoreLevel(score) !== 'vert';
 }
 
 /** Un relevé part s'il est complet, ou, passé le délai de grâce, avec ce qui a été lu. */

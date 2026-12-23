@@ -8593,6 +8593,38 @@ a.fiche-source, button.fiche-source { color: var(--text-accent); }
 .anr-doc-where a { align-self: flex-start; color: var(--v2-brand, #4bfc94); text-decoration: none; line-height: 1.35; }
 .anr-doc-where a:hover, .anr-doc-where a:focus-visible { text-decoration: underline; text-underline-offset: 2px; }
 .anr-doc-open:hover, .anr-doc-open:focus-visible { background: color-mix(in srgb, var(--sev-orange) 18%, transparent); }
+.anr-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.anr-out { padding: 10px 12px 14px; border-top: 1px solid var(--border-color); }
+.anr-out h3 { margin: 0 0 6px; font-size: 12px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--text-secondary); }
+.anr-out select { width: 100%; font: inherit; font-size: 12.5px; padding: 6px 8px; color: var(--text-primary); background: var(--bg-surface); border: 1px solid var(--border-color); border-radius: 6px; }
+.anr-out select:focus-visible, .anr-grid button:focus-visible { outline: 2px solid var(--v2-brand, #4bfc94); outline-offset: 1px; }
+.anr-grid { width: 100%; margin: 8px 0 4px; border-collapse: separate; border-spacing: 2px; table-layout: fixed; font-size: 11px; }
+.anr-grid th { font-weight: 500; color: var(--text-secondary); text-align: center; padding: 0; }
+.anr-grid th[scope="row"] { width: 34%; text-align: left; padding-right: 4px; overflow-wrap: anywhere; }
+.anr-grid thead th:first-child { width: 34%; }
+.anr-grid button { width: 100%; font: inherit; font-size: 10.5px; padding: 3px 0; border: 0; border-radius: 4px; background: none; color: inherit; cursor: pointer; }
+.anr-grid button[aria-pressed="true"] { background: var(--v2-brand, #4bfc94); color: #04130a; font-weight: 700; }
+.anr-c { --c: transparent; height: 20px; border-radius: 4px; text-align: center; font-weight: 700; color: #14181f; background: var(--c); }
+.anr-c.is-jaune { --c: var(--sev-yellow); } .anr-c.is-orange { --c: var(--sev-orange); } .anr-c.is-rouge { --c: var(--sev-red); color: #fff; }
+.anr-c.is-annonce { --c: color-mix(in srgb, var(--sev-blue) 45%, transparent); color: var(--text-primary); }
+.anr-c.is-rien { --c: var(--bg-surface-hover); }
+.anr-c.is-chance { border: 1px dashed color-mix(in srgb, var(--sev-blue) 70%, transparent); color: var(--text-primary); white-space: nowrap; }
+.anr-c.is-aveugle { background: repeating-linear-gradient(135deg, transparent 0 4px, color-mix(in srgb, var(--text-muted) 30%, transparent) 4px 5px); }
+.anr-key { display: flex; flex-wrap: wrap; gap: 3px 10px; margin: 0 0 8px; font-size: 10.5px; color: var(--text-secondary); }
+.anr-key span { display: inline-flex; align-items: center; gap: 4px; } .anr-key i { width: 14px; height: 10px; border-radius: 3px; }
+.anr-out ul { margin: 4px 0 8px; padding-left: 16px; } .anr-out li { margin: 4px 0; line-height: 1.35; overflow-wrap: anywhere; } .anr-out small { color: var(--text-muted); }
+.anr-out .anr-odds { color: var(--text-secondary); }
+.anr-out h4 { margin: 8px 0 2px; font-size: 11.5px; }
+.anr-places-box form { display: grid; gap: 6px; margin: 6px 0; } .anr-places-box form[hidden] { display: none; }
+.anr-places-box input { min-width: 0; font: inherit; font-size: 12.5px; padding: 6px 8px; color: var(--text-primary); background: var(--bg-surface); border: 1px solid var(--border-color); border-radius: 6px; }
+.anr-places-box form button { font: inherit; font-size: 12px; font-weight: 600; padding: 6px 8px; cursor: pointer; color: var(--v2-brand, #4bfc94); background: none; border: 1px solid color-mix(in srgb, var(--v2-brand, #4bfc94) 45%, transparent); border-radius: 6px; }
+.anr-places-box .anr-hint { padding: 0 0 6px; }
+.anr-places-box :is(input, button, summary):focus-visible { outline: 2px solid var(--v2-brand, #4bfc94); outline-offset: 1px; }
+.anr-mine { margin: 0 0 8px; padding: 8px 10px; background: var(--bg-surface); border: 1px solid var(--border-color); border-radius: 8px; }
+.anr-mine-h { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; }
+.anr-mine-h small { flex: 1; min-width: 40%; } .anr-mine-h button { font: inherit; font-size: 11px; padding: 2px 4px; border: 0; background: none; color: var(--text-muted); cursor: pointer; }
+.anr-mine-h button:hover { color: var(--text-primary); text-decoration: underline; }
+.anr-mine details summary { cursor: pointer; font-size: 11.5px; color: var(--v2-brand, #4bfc94); }
 .anr-actions { display: flex; gap: 6px; margin-top: 8px; }
 .anr-actions button { font: inherit; font-size: 12px; cursor: pointer; color: var(--v2-brand, #4bfc94); background: none; border-radius: 6px; padding: 4px 9px;
   border: 1px solid color-mix(in srgb, var(--v2-brand, #4bfc94) 40%, transparent); }

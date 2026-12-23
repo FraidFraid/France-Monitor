@@ -3817,6 +3817,61 @@ export interface AnticipationNowResponse {
   errors: string[];
 }
 
+export type OutlookDomain = 'meteo' | 'crues' | 'forets' | 'air' | 'pollens' | 'routes' | 'trains' | 'electricite' | 'rassemblements' | 'evenements';
+export type OutlookLevel = 'jaune' | 'orange' | 'rouge';
+
+/** Annonce d'un émetteur, attribuée et datée (api/_lib/anticipation/outlook.js). */
+export interface OutlookFactor {
+  id: string;
+  domain: OutlookDomain;
+  /** Vide : national. */
+  dept: string[];
+  days: string[];
+  /** Niveau publié par la source ; null : annonce sans niveau. */
+  level: OutlookLevel | null;
+  title: string;
+  detail: string | null;
+  source: string;
+  /** Lignes [lon, lat] : tronçon de cours d'eau, ou point d'une coupure de route. */
+  geo?: number[][][];
+  /** Vigilance de demain : part (%) des mêmes annonces qui ont atteint, ou dépassé, ce niveau dans l'archive. */
+  odds?: { same: number; above: number | null; days: number; since: string };
+  /** Météo de J+2 à J+6, sans vigilance publiée : chances (%) d'atteindre le jaune, l'orange, comptées dans l'archive. */
+  chance?: { yellow: number; orange: number | null; days: number; since: string };
+  /** Annonce régionale : le lieu exact dans la région est inconnu. */
+  wide?: true;
+  /** En place depuis plus de 30 jours. */
+  standing?: true;
+}
+
+/** Établissement à côté d'une annonce placée (api/_lib/anticipation/impacts.js) : proximité constatée, pas un effet prédit. */
+export interface OutlookSite {
+  id: string;
+  kind: string;
+  name: string;
+  commune: string;
+  dept: string;
+  lon: number;
+  lat: number;
+  places: number | null;
+  flood: string | null;
+  hits: Array<{ factorId: string; domain: OutlookDomain; km: number; days: string[]; check: string }>;
+}
+
+/** Perspectives à 7 jours (/api/anticipation/outlook). `until` : dernier jour que la source annonce. */
+export interface OutlookResponse {
+  generatedAt: string;
+  days: string[];
+  coverage: Array<{ domain: OutlookDomain; source: string; read: boolean; until: string | null }>;
+  factors: OutlookFactor[];
+  cells: Array<{ dept: string; day: string; level: OutlookLevel | null; domains: OutlookDomain[]; factorIds: string[] }>;
+  /** Travaux SNCF dont le titre ne dit pas les jours. */
+  undated: Array<{ scope: string; title: string; trains: number; source: string }>;
+  sites: { total: number; items: OutlookSite[] };
+  /** Par mois (« 12 ») : jours observés, et par département jours en vigilance jaune ou plus, orange ou plus. */
+  usual: Record<string, { days: number; since: string; depts: Record<string, number[]> }>;
+}
+
 export interface AnticipationNote {
   day: string;
   generatedAt: string;

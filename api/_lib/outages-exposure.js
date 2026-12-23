@@ -9,6 +9,8 @@
 import { readFileSync } from 'node:fs';
 
 export const SERVICES_PATH = new URL('../../public/data/services-publics.json', import.meta.url);
+/** Sur la VM, public/data n'est livré qu'en partie : le même fichier s'y trouve dans dist/data (23/12/2026, liste vide en production). */
+export const SERVICES_DIST_PATH = new URL('../../dist/data/services-publics.json', import.meta.url);
 /** Hôpitaux pris en compte autour d'une antenne coupée (pas de code commune dans FINESS). */
 export const HOSPITAL_RADIUS_KM = 3;
 /** Services nommés dans le détail d'une panne. */
@@ -24,12 +26,16 @@ let cache = null;
 /** Services publics (lus une fois) ; liste vide si le fichier manque. */
 export function loadServices() {
   if (cache !== null) return cache;
-  try {
-    const json = JSON.parse(readFileSync(SERVICES_PATH, 'utf8'));
-    cache = Array.isArray(json?.services) ? json.services : [];
-  } catch {
-    cache = [];
+  for (const file of [SERVICES_PATH, SERVICES_DIST_PATH]) {
+    try {
+      const json = JSON.parse(readFileSync(file, 'utf8'));
+      if (Array.isArray(json?.services)) return (cache = json.services);
+    } catch {
+      /* emplacement suivant */
+    }
   }
+  console.error('[pannes] services publics introuvables : services exposés non calculés');
+  cache = [];
   return cache;
 }
 

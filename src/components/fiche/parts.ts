@@ -158,8 +158,8 @@ export interface FicheModel {
   /** Parties de la fiche, dans l'ordre d'affichage. */
   sections: FicheSection[];
   actions: FicheAction[];
-  /** En-tête « Instrument » du kit fmk : remplace l'en-tête simple ; 'pending' avant le premier calcul. */
-  score?: FicheScore | 'pending';
+  /** En-tête « Instrument » du kit fmk : remplace l'en-tête simple ; 'pending' avant le premier calcul, 'partial' si trop de sources manquent pour un vert. */
+  score?: FicheScore | 'pending' | 'partial';
   /** Synthèse en tête de fiche, texte brut (en-tête kit). */
   lead?: string;
   /** Éléments de la ligne de niveau (lieu, depuis, statut…), texte brut. */
@@ -203,12 +203,12 @@ const SCALE_ZONES: ReadonlyArray<{ level: VigilanceLevel; width: number }> = [
 const SCALE_TICKS: readonly number[] = [0, 55, 70, 85, 100];
 
 /** En-tête « Instrument » (spec 2026-10-01 § 3.1) : score, échelle, fraîcheur, piliers, facteur, plafond. */
-function renderScoreHead(model: FicheModel, score: FicheScore | 'pending', lang: Lang): string {
+function renderScoreHead(model: FicheModel, score: FicheScore | 'pending' | 'partial', lang: Lang): string {
   const title = `<h2 class="fiche-name fmk-eyebrow" tabindex="-1">${escapeHtml(model.kind)}</h2>`;
   const fresh = model.freshness ? escapeHtml(model.freshness) : '';
-  if (score === 'pending') {
+  if (score === 'pending' || score === 'partial') {
     return `<header class="fiche-head fmk-head">${title}`
-      + `<p class="fmk-pending">${t(lang, 'Calcul du niveau national…', 'Computing the national level…')}</p>`
+      + `<p class="fmk-pending">${score === 'partial' ? t(lang, 'Niveau national non évalué : trop de sources manquent.', 'National level not assessed: too many sources missing.') : t(lang, 'Calcul du niveau national…', 'Computing the national level…')}</p>`
       + (fresh ? `<div class="fmk-fresh"><span>${fresh}</span></div>` : '')
       + `</header>`;
   }

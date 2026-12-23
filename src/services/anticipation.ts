@@ -9,6 +9,7 @@ import type {
   AnticipationNote,
   AnticipationNowResponse,
   AnticipationVote,
+  OutlookResponse,
 } from '../types/index.ts';
 import { fetchWithBreaker } from '../utils/fetch-with-breaker.ts';
 
@@ -46,6 +47,13 @@ async function getJson<T>(path: string, breakerKey: string, nullOn404 = false): 
 export async function fetchAnticipationNow(): Promise<AnticipationNowResponse> {
   const body = await getJson<AnticipationNowResponse>('now', 'anticipation');
   if (!body) throw new Error('anticipation : réponse vide');
+  return body;
+}
+
+/** Perspectives à 7 jours par département, d'après les annonces des émetteurs. */
+export async function fetchOutlook(): Promise<OutlookResponse> {
+  const body = await getJson<OutlookResponse>('outlook', 'anticipation-outlook');
+  if (!body) throw new Error('perspectives : réponse vide');
   return body;
 }
 

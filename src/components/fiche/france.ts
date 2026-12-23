@@ -3,6 +3,7 @@
 // kit fmk (situations, note de situation, changements depuis la visite, indicateurs, preuves et sources) ;
 // plus de volet « Pourquoi ce niveau ? » (spec 2026-10-01).
 
+import { levelAssessable } from '../../services/situation-history.ts';
 import type { FranceCountrySnapshot, IntelEventsState, ScoreCoverage, StructuredBrief } from '../../types/index.ts';
 import type { ArchivedNoteSummary } from '../../services/situation-notes.ts';
 import type { UpcomingItem } from '../../services/upcoming.ts';
@@ -433,7 +434,7 @@ export function buildFranceFiche(input: FranceFicheInput): FicheModel {
     driver: drivenByText(input.drivers, lang),
     freshness: [count, `MAJ ${formatClock(input.now, lang)}`, coverageText(input.coverage, input.ready, lang), input.freshness].filter(Boolean).join(' · '),
     sections,
-    score: input.ready ? franceScore(input) : 'pending',
+    score: !input.ready ? 'pending' : levelAssessable(input.coverage, snapshot.score) ? franceScore(input) : 'partial',
     actions: [
       { id: 'show-france', label: t(lang, 'Voir sur la carte', 'Show on map') },
       { id: 'report', label: t(lang, 'Note de situation', 'Situation report') },

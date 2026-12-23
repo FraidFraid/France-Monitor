@@ -20,6 +20,7 @@ import type { StabilityPillarValues } from '../../utils/stability-history.ts';
 import type { BriefSourceSituation } from '../../services/situation-brief.ts';
 import type { DepartementIndex } from '../../services/departement-lookup.ts';
 import type { VisitBaseline } from '../../services/intel-last-visit.ts';
+import { levelAssessable } from '../../services/situation-history.ts';
 import { scoreLevel, type VigilanceLevel } from '../../services/vigilance.ts';
 import { SPECIFIC_THEMES, drivenByText, type SpecificThemeId, type ThemeId } from '../../services/themes.ts';
 import {
@@ -468,7 +469,8 @@ export class PosteSituation {
     const queue = this.queue;
     if (!data || !queue) return;
     const { lang, now } = data;
-    const national = data.ready ? scoreLevel(data.snapshot.score) : null;
+    const assessable = levelAssessable(data.coverage, data.snapshot.score);
+    const national = data.ready && assessable ? scoreLevel(data.snapshot.score) : null;
     const drivers = national ? drivingThemes(queue.themeLevels, national) : [];
 
     // La fiche d'abord : un élément sélectionné qui a disparu ramène à la fiche par défaut, et
@@ -495,6 +497,7 @@ export class PosteSituation {
     const history = this.events && !(this.events.unavailable && this.events.events.length === 0) ? this.events : null;
     this.statusBar.update({
       level: national,
+      partial: data.ready && !assessable,
       drivenBy: national ? drivenByText(drivers, lang) : '',
       trend: national ? trendText(data.score.delta24h, lang) : '',
       visit: history

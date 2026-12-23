@@ -10,6 +10,7 @@ export const ROUTES = {
   '/api/anticipation/mail': () => import('./_handlers/anticipation/mail.js'),
   '/api/anticipation/note': () => import('./_handlers/anticipation/note.js'),
   '/api/anticipation/now': () => import('./_handlers/anticipation/now.js'),
+  '/api/anticipation/outlook': () => import('./_handlers/anticipation/outlook.js'),
   '/api/copernicus': () => import('./_handlers/copernicus.js'),
   '/api/energy/biogas-sites': () => import('./_handlers/energy/biogas-sites.js'),
   '/api/energy/biogas': () => import('./_handlers/energy/biogas.js'),
