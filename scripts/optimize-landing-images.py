@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Génère les variantes AVIF/WebP (1440w et 720w) des captures de la landing page.
+"""Génère les variantes AVIF/WebP en deux largeurs des captures de la landing page.
 
 Source  : assets-src/landing/*.png (originaux haute résolution, non déployés)
 Sortie  : public/landing/*.avif + *.webp (servis par la landing, hors precache PWA)
@@ -27,13 +27,18 @@ ROOT = Path(__file__).resolve().parent.parent
 SRC_DIR = ROOT / "assets-src" / "landing"
 OUT_DIR = ROOT / "public" / "landing"
 
-# Largeurs générées, correspondant aux breakpoints du <picture> de LandingPage.ts
-WIDTHS = (1440, 720)
+# Largeurs générées, celles de IMAGES dans LandingPage.ts ; une capture plus étroite que la grande largeur garde sa taille.
+WIDTHS = (1080, 540)
+WIDE = {"carte": (1440, 720)}
 
 # Budgets de taille par format/largeur (octets). Sert de garde-fou : si dépassé,
 # la qualité est réduite par paliers jusqu'à repasser sous le budget (ou qualité
 # plancher atteinte, auquel cas un avertissement est affiché).
 SIZE_BUDGETS = {
+    ("webp", 1080): 200_000,
+    ("webp", 540): 90_000,
+    ("avif", 1080): 180_000,
+    ("avif", 540): 80_000,
     ("webp", 1440): 250_000,
     ("webp", 720): 130_000,
     ("avif", 1440): 220_000,
@@ -94,9 +99,10 @@ def process_image(src: Path) -> list[tuple[str, int, int, int]]:
         original = original.convert("RGB")
         src_w, src_h = original.size
 
-        for target_w in WIDTHS:
-            target_h = round(src_h * target_w / src_w)
-            resized = original.resize((target_w, target_h), Image.LANCZOS)
+        for target_w in WIDE.get(stem, WIDTHS):
+            real_w = min(target_w, src_w)
+            target_h = round(src_h * real_w / src_w)
+            resized = original.resize((real_w, target_h), Image.LANCZOS)
 
             webp_path = OUT_DIR / f"{stem}-{target_w}w.webp"
             webp_size, _ = encode_with_budget(

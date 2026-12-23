@@ -1,20 +1,20 @@
 import { animateLanding } from './landing-motion.ts';
 import { getCurrentLanguage, onLanguageChange, setLanguage, t } from './services/i18n.ts';
 
-// Dimensions intrinsèques des variantes 1440w générées par
-// scripts/optimize-landing-images.py — utilisées comme attributs width/height
-// pour réserver l'espace de mise en page (évite le layout shift) avant même
-// que l'image ne soit chargée.
-const LANDING_MAP_DIMS = { width: 1440, height: 836 } as const; // ratio source 5344x3104
-const LANDING_HERO_DIMS = { width: 1440, height: 810 } as const; // ratio source 2560x1440
+// Dimensions intrinsèques des grandes variantes de public/landing/ (23/12/2026) : elles réservent la place avant le chargement (pas de saut de page).
+const IMAGES = {
+  'mes-lieux': { widths: [540, 1080], width: 1080, height: 955 },
+  calendrier: { widths: [540, 1080], width: 1080, height: 1177 },
+  energie: { widths: [540, 1080], width: 834, height: 480 },
+  carte: { widths: [720, 1440], width: 1440, height: 883 },
+} as const;
 
 interface LandingPictureOptions {
-  /** Nom de fichier sans extension (ex: "news-map") dans /landing/. */
-  name: string;
+  /** Capture de public/landing/. */
+  name: keyof typeof IMAGES;
   alt: string;
   /** Attribut sizes du <picture>, ajusté au conteneur réel dans la mise en page. */
   sizes: string;
-  dims: { width: number; height: number };
   /**
    * Image visible dès le premier rendu (ex: le hero) : pas de lazy-loading,
    * priorité de récupération haute. Sinon : loading="lazy" + decoding="async".
@@ -22,27 +22,29 @@ interface LandingPictureOptions {
   priority?: boolean;
 }
 
-/** Construit un <picture> AVIF/WebP responsive (720w/1440w) pour une capture de la landing. */
-function landingPicture({ name, alt, sizes, dims, priority = false }: LandingPictureOptions): string {
+/** Construit un <picture> AVIF/WebP en deux largeurs pour une capture de la landing. */
+function landingPicture({ name, alt, sizes, priority = false }: LandingPictureOptions): string {
   const loadingAttrs = priority
     ? 'fetchpriority="high" decoding="async"'
     : 'loading="lazy" decoding="async"';
+  const { widths: [small, large], width, height } = IMAGES[name];
+  const srcset = (ext: string): string => `/landing/${name}-${small}w.${ext} ${small}w, /landing/${name}-${large}w.${ext} ${width}w`;
   return `
     <picture>
       <source
         type="image/avif"
-        srcset="/landing/${name}-720w.avif 720w, /landing/${name}-1440w.avif 1440w"
+        srcset="${srcset('avif')}"
         sizes="${sizes}"
       />
       <source
         type="image/webp"
-        srcset="/landing/${name}-720w.webp 720w, /landing/${name}-1440w.webp 1440w"
+        srcset="${srcset('webp')}"
         sizes="${sizes}"
       />
       <img
-        src="/landing/${name}-1440w.webp"
-        width="${dims.width}"
-        height="${dims.height}"
+        src="/landing/${name}-${large}w.webp"
+        width="${width}"
+        height="${height}"
         alt="${alt}"
         ${loadingAttrs}
       />
@@ -85,6 +87,21 @@ let isLandingSubscribed = false;
 const ARROW = '<svg class="landing-button__arrow" viewBox="0 0 20 20" width="18" height="18" aria-hidden="true" focusable="false">'
   + '<path d="M4 10h11M11 5.5 15.5 10 11 14.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 
+/** Un exemple : la question que se pose le visiteur, la réponse, la capture qui la montre. */
+function example(key: 'calendar' | 'energy' | 'map', name: keyof typeof IMAGES): string {
+  return `<article class="landing-example${key === 'map' ? ' landing-example--wide' : ''}">
+      <div class="landing-example__copy">
+        <h3>${t(`landing.${key}.title`)}</h3>
+        <p>${t(`landing.${key}.body`)}</p>
+        <p class="landing-example__point">${t(`landing.${key}.point`)}</p>
+      </div>
+      <div class="landing-example__media">${landingPicture({ name, alt: t(`landing.${key}.alt`), sizes: key === 'map' ? '(max-width: 1120px) 100vw, 860px' : '(max-width: 1120px) 100vw, 540px' })}</div>
+    </article>`;
+}
+
+const TOPICS = ['environment', 'transport', 'energy', 'outages', 'health', 'security', 'forecast'] as const;
+const LIMITS = ['attack', 'official', 'errors'] as const;
+
 export function renderLandingPage(container: HTMLElement): void {
   document.documentElement.classList.add('fm-landing-mode');
   document.body.classList.add('fm-landing-mode');
@@ -102,11 +119,11 @@ export function renderLandingPage(container: HTMLElement): void {
           </span>
         </a>
         <nav class="landing-nav" aria-label="${t('landing.navAria')}">
-          <a href="#produit">${t('landing.nav.product')}</a>
-          <a href="#modules">${t('landing.nav.modules')}</a>
-          <a href="#captures">${t('landing.nav.captures')}</a>
-          <a href="/sources-quality">Sources & qualité</a>
-          <a href="/anticipation/note">Note du jour</a>
+          <a href="#exemples">${t('landing.nav.examples')}</a>
+          <a href="#suivi">${t('landing.nav.topics')}</a>
+          <a href="#limites">${t('landing.nav.limits')}</a>
+          <a href="/sources-quality">${t('landing.nav.sources')}</a>
+          <a href="/anticipation/note">${t('landing.nav.note')}</a>
         </nav>
         <div style="display:flex;align-items:center;gap:12px;">
           <div class="header-language-toggle" role="group" aria-label="${t('app.languageSwitcher')}">
@@ -118,227 +135,53 @@ export function renderLandingPage(container: HTMLElement): void {
       </header>
 
       <main class="landing-main">
-        <section class="landing-hero" id="produit">
+        <section class="landing-hero">
           <div class="landing-hero__copy">
-            <div class="landing-chip-row">
-              <span class="landing-chip landing-chip--accent">${t('landing.chips.osint')}</span>
-              <span class="landing-chip">${t('landing.chips.realtime')}</span>
-              <span class="landing-chip">${t('landing.chips.publicSources')}</span>
-            </div>
             <h1>${t('landing.heroTitle')}</h1>
-            <p class="landing-lead">
-              ${t('landing.heroLead')}
-            </p>
+            <p class="landing-lead">${t('landing.heroLead')}</p>
             <div class="landing-actions">
               <a class="landing-button landing-button--primary landing-button--hero" href="/?view=app#live">${t('landing.enterDashboard')}${ARROW}</a>
-              <a class="landing-button landing-button--ghost" href="#captures">${t('landing.seeCaptures')}</a>
+              <a class="landing-button landing-button--ghost" href="#exemples">${t('landing.seeExamples')}</a>
             </div>
-            <ul class="landing-metrics" aria-label="${t('landing.metricsAria')}">
-              <li><strong>${t('landing.metrics.mapTitle')}</strong><span>${t('landing.metrics.mapBody')}</span></li>
-              <li><strong>${t('landing.metrics.modulesTitle')}</strong><span>${t('landing.metrics.modulesBody')}</span></li>
-              <li><strong>${t('landing.metrics.readingTitle')}</strong><span>${t('landing.metrics.readingBody')}</span></li>
-            </ul>
+            <p class="landing-access">${t('landing.access')}</p>
           </div>
-          <div class="landing-hero__visual">
+          <figure class="landing-hero__visual">
             <a class="landing-hero-card landing-hero-card--link" href="/?view=app#live" aria-label="${t('landing.enterDashboard')}">
               <span class="landing-hero-card__go" aria-hidden="true">${t('landing.enterDashboard')}${ARROW}</span>
-              ${landingPicture({
-                name: 'hero-overview',
-                alt: 'Vue générale de France Monitor : liste « À traiter », carte nationale et synthèse « En bref » des signaux orange ou rouges.',
-                sizes: '(max-width: 1120px) 100vw, 720px',
-                dims: LANDING_HERO_DIMS,
-                priority: true,
-              })}
+              ${landingPicture({ name: 'mes-lieux', alt: t('landing.heroAlt'), sizes: '(max-width: 1120px) 100vw, 600px', priority: true })}
             </a>
-            <div class="landing-floating-note landing-floating-note--top">
-              <span class="landing-note-label">${t('landing.overviewLabel')}</span>
-              <strong>${t('landing.overviewTitle')}</strong>
-            </div>
-            <div class="landing-floating-note landing-floating-note--bottom">
-              <span class="landing-note-dot"></span>
-              <span>${t('landing.overviewBody')}</span>
-            </div>
+            <figcaption>${t('landing.heroCaption')}</figcaption>
+          </figure>
+        </section>
+
+        <section class="landing-section" id="exemples">
+          <div class="landing-section__heading">
+            <h2>${t('landing.examplesTitle')}</h2>
+            <p>${t('landing.examplesBody')}</p>
+          </div>
+          <div class="landing-examples">
+            ${example('calendar', 'calendrier')}
+            ${example('energy', 'energie')}
+            ${example('map', 'carte')}
           </div>
         </section>
 
-        <section class="landing-section">
-          <div class="landing-section__heading">
-            <span class="landing-eyebrow">${t('landing.whyEyebrow')}</span>
-            <h2>${t('landing.whyTitle')}</h2>
-            <p>
-              ${t('landing.whyBody')}
-            </p>
-          </div>
-          <div class="landing-value-grid">
-            <article class="landing-value-card">
-              <span class="landing-value-card__index">01</span>
-              <h3>${t('landing.valueCards.geoTitle')}</h3>
-              <p>${t('landing.valueCards.geoBody')}</p>
-            </article>
-            <article class="landing-value-card">
-              <span class="landing-value-card__index">02</span>
-              <h3>${t('landing.valueCards.infraTitle')}</h3>
-              <p>${t('landing.valueCards.infraBody')}</p>
-            </article>
-            <article class="landing-value-card">
-              <span class="landing-value-card__index">03</span>
-              <h3>${t('landing.valueCards.situationalTitle')}</h3>
-              <p>${t('landing.valueCards.situationalBody')}</p>
-            </article>
-          </div>
+        <section class="landing-section" id="suivi">
+          <div class="landing-section__heading"><h2>${t('landing.topicsTitle')}</h2></div>
+          <dl class="landing-topics">
+            ${TOPICS.map((k) => `<div><dt>${t(`landing.topics.${k}.title`)}</dt><dd>${t(`landing.topics.${k}.body`)}</dd></div>`).join('')}
+          </dl>
         </section>
 
-        <section class="landing-section" id="modules">
-          <div class="landing-section__heading">
-            <span class="landing-eyebrow">${t('landing.modulesEyebrow')}</span>
-            <h2>${t('landing.modulesTitle')}</h2>
-          </div>
-          <div class="landing-feature-grid">
-            <article class="landing-feature-card landing-feature-card--wide">
-              <div class="landing-feature-card__media">
-                ${landingPicture({
-                  name: 'news-map',
-                  alt: 'Actualités géolocalisées : un événement recoupé ouvert dans sa fiche (sources, gravité, lieu), les autres sur la carte.',
-                  sizes: '(max-width: 1120px) 100vw, 1380px',
-                  dims: LANDING_MAP_DIMS,
-                })}
-              </div>
-              <div class="landing-feature-card__body">
-                <span class="landing-tag">${t('landing.features.newsTag')}</span>
-                <h3>${t('landing.features.newsTitle')}</h3>
-                <p>${t('landing.features.newsBody')}</p>
-              </div>
-            </article>
-
-            <article class="landing-feature-card">
-              <div class="landing-feature-card__media">
-                ${landingPicture({
-                  name: 'ecowatt-map',
-                  alt: 'Onglet Énergie : panneau Réseau électrique avec consommation, Écowatt heure par heure et courbe de la journée.',
-                  sizes: '(max-width: 1120px) 100vw, 681px',
-                  dims: LANDING_MAP_DIMS,
-                })}
-              </div>
-              <div class="landing-feature-card__body">
-                <span class="landing-tag">${t('landing.features.energyTag')}</span>
-                <h3>${t('landing.features.energyTitle')}</h3>
-                <p>${t('landing.features.energyBody')}</p>
-              </div>
-            </article>
-
-            <article class="landing-feature-card">
-              <div class="landing-feature-card__media">
-                ${landingPicture({
-                  name: 'health-map',
-                  alt: 'Onglet Santé : baromètre national des urgences, veille outre-mer et synthèse des pastilles sanitaires.',
-                  sizes: '(max-width: 1120px) 100vw, 681px',
-                  dims: LANDING_MAP_DIMS,
-                })}
-              </div>
-              <div class="landing-feature-card__body">
-                <span class="landing-tag">${t('landing.features.healthTag')}</span>
-                <h3>${t('landing.features.healthTitle')}</h3>
-                <p>${t('landing.features.healthBody')}</p>
-              </div>
-            </article>
-
-            <article class="landing-feature-card">
-              <div class="landing-feature-card__media">
-                ${landingPicture({
-                  name: 'defense-map',
-                  alt: 'Onglet Sécurité et défense : sites militaires et aéronefs sur la carte, posture Vigipirate dans le panneau Défense.',
-                  sizes: '(max-width: 1120px) 100vw, 681px',
-                  dims: LANDING_MAP_DIMS,
-                })}
-              </div>
-              <div class="landing-feature-card__body">
-                <span class="landing-tag">${t('landing.features.sovereigntyTag')}</span>
-                <h3>${t('landing.features.sovereigntyTitle')}</h3>
-                <p>${t('landing.features.sovereigntyBody')}</p>
-              </div>
-            </article>
-
-            <article class="landing-feature-card">
-              <div class="landing-feature-card__media">
-                ${landingPicture({
-                  name: 'cloud-map',
-                  alt: 'Cloud et hébergement autour de Paris : centres de données sur la carte, incidents en cours dans le panneau.',
-                  sizes: '(max-width: 1120px) 100vw, 681px',
-                  dims: LANDING_MAP_DIMS,
-                })}
-              </div>
-              <div class="landing-feature-card__body">
-                <span class="landing-tag">${t('landing.features.networksTag')}</span>
-                <h3>${t('landing.features.networksTitle')}</h3>
-                <p>${t('landing.features.networksBody')}</p>
-              </div>
-            </article>
-          </div>
-        </section>
-
-        <section class="landing-section landing-section--gallery" id="captures">
-          <div class="landing-section__heading">
-            <span class="landing-eyebrow">${t('landing.capturesEyebrow')}</span>
-            <h2>${t('landing.capturesTitle')}</h2>
-            <p>
-              ${t('landing.capturesBody')}
-            </p>
-          </div>
-          <div class="landing-gallery">
-            <figure class="landing-gallery__item landing-gallery__item--large">
-              ${landingPicture({
-                name: 'hero-overview',
-                alt: 'Capture large de France Monitor centrée sur la carte nationale.',
-                sizes: '(max-width: 1120px) 100vw, 900px',
-                dims: LANDING_HERO_DIMS,
-              })}
-            </figure>
-            <figure class="landing-gallery__item">
-              ${landingPicture({
-                name: 'news-map',
-                alt: "Capture du module d'actualités géolocalisées.",
-                sizes: '(max-width: 1120px) 50vw, 440px',
-                dims: LANDING_MAP_DIMS,
-              })}
-            </figure>
-            <figure class="landing-gallery__item">
-              ${landingPicture({
-                name: 'ecowatt-map',
-                alt: 'Capture du module Ecowatt.',
-                sizes: '(max-width: 1120px) 50vw, 440px',
-                dims: LANDING_MAP_DIMS,
-              })}
-            </figure>
-            <figure class="landing-gallery__item">
-              ${landingPicture({
-                name: 'defense-map',
-                alt: 'Capture du module défense.',
-                sizes: '(max-width: 1120px) 50vw, 440px',
-                dims: LANDING_MAP_DIMS,
-              })}
-            </figure>
-            <figure class="landing-gallery__item">
-              ${landingPicture({
-                name: 'health-map',
-                alt: 'Capture du module santé.',
-                sizes: '(max-width: 1120px) 50vw, 440px',
-                dims: LANDING_MAP_DIMS,
-              })}
-            </figure>
-            <figure class="landing-gallery__item">
-              ${landingPicture({
-                name: 'cloud-map',
-                alt: 'Capture du module cloud et IXP.',
-                sizes: '(max-width: 1120px) 50vw, 440px',
-                dims: LANDING_MAP_DIMS,
-              })}
-            </figure>
-          </div>
+        <section class="landing-section" id="limites">
+          <div class="landing-section__heading"><h2>${t('landing.limitsTitle')}</h2></div>
+          <ul class="landing-limits">
+            ${LIMITS.map((k) => `<li>${t(`landing.limits.${k}`)}${k === 'errors' ? ` <a href="/anticipation/bilan">${t('landing.limitsLink')}</a>` : ''}</li>`).join('')}
+          </ul>
         </section>
 
         <section class="landing-cta">
           <div>
-            <span class="landing-eyebrow">${t('landing.ctaEyebrow')}</span>
             <h2>${t('landing.ctaTitle')}</h2>
             <p>${t('landing.ctaBody')}</p>
           </div>
