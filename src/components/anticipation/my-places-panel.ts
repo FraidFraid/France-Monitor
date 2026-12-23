@@ -2,7 +2,8 @@
 // n'est écrit qu'une fois : une relève ne redessine que la liste et n'efface jamais une saisie.
 import type { OutlookDomain, OutlookResponse } from '../../types/index.ts';
 import { loadDepartementIndex } from '../../services/departement-lookup.ts';
-import { MAX_PLACES, MAX_TRIPS, locate, readMyPlaces, readSeen, routeBetween, saveMyPlaces, saveSeen, seenKey, threatsTo, type MyPlaces, type Threat } from '../../services/my-places.ts';
+import { MAX_PLACES, MAX_TRIPS, locate, readMyPlaces, readSeen, routeBetween, saveMyPlaces, saveSeen, seenKey, targetsOf, threatsTo, type MyPlaces, type Threat } from '../../services/my-places.ts';
+import { newAlerts, notificationsSupported, readWatch, saveWatch, showAlert } from '../../services/places-watch.ts';
 import { escapeHtml } from '../france-intel-events.ts';
 import { weekdayOf } from '../layer-panel/format.ts';
 import { oddsText } from './outlook-view.ts';
@@ -33,6 +34,7 @@ export class MyPlacesPanel {
   private readonly form = document.createElement('form');
   private readonly tripForm = document.createElement('form');
   private readonly status = document.createElement('p');
+  private readonly alertBox = document.createElement('div');
   private data: MyPlaces = readMyPlaces();
   private outlook: OutlookResponse | null = null;
   /** Vu avant cette visite : reste figé, pour que « NOUVEAU » ne s'efface pas à la relève suivante. */
@@ -52,7 +54,8 @@ export class MyPlacesPanel {
     const note = document.createElement('p');
     note.className = 'anr-hint';
     note.textContent = 'Vos lieux restent dans ce navigateur. L\u2019adresse est placée par l\u2019IGN, qui calcule aussi les trajets.';
-    this.el.append(title, this.list, this.form, this.tripForm, this.status, note);
+    this.el.append(title, this.list, this.form, this.tripForm, this.alertBox, this.status, note);
+    this.alertBox.addEventListener('click', (ev) => { if (ev.target instanceof HTMLButtonElement) void this.toggleAlerts(); });
     this.form.addEventListener('submit', (ev) => { ev.preventDefault(); void this.addPlace(); });
     this.tripForm.addEventListener('submit', (ev) => { ev.preventDefault(); void this.addTrip(); });
     this.list.addEventListener('click', (ev) => {
@@ -60,6 +63,7 @@ export class MyPlacesPanel {
       if (id !== undefined) this.remove(id);
     });
     this.renderTripForm();
+    this.renderAlerts();
     this.renderList();
   }
 
@@ -72,6 +76,7 @@ export class MyPlacesPanel {
     this.data = next;
     this.status.textContent = saveMyPlaces(next) ? done : 'Ce navigateur refuse d\u2019enregistrer : valable pour cette visite seulement.';
     this.renderTripForm();
+    this.renderAlerts();
     this.renderList();
   }
 
@@ -112,6 +117,39 @@ export class MyPlacesPanel {
     this.save({ places: this.data.places.filter((p) => p.id !== id), trips: this.data.trips.filter((t) => t.id !== id && t.from !== id && t.to !== id) }, 'Retiré.');
   }
 
+  /** Bouton d'alerte : seulement avec un lieu suivi, et l'autorisation du navigateur n'est demandée qu'au clic. */
+  private renderAlerts(): void {
+    this.alertBox.hidden = this.data.places.length === 0 || !notificationsSupported();
+    const on = readWatch() !== null && notificationsSupported() && Notification.permission === 'granted';
+    this.alertBox.className = 'anr-alerts';
+    this.alertBox.innerHTML = this.alertBox.hidden ? '' : `<button type="button" aria-pressed="${on ? 'true' : 'false'}">${on ? 'Alertes actives : arrêter' : 'M\u2019alerter sur cet ordinateur'}</button>`
+      + '<p class="anr-hint">Une alerte s\u2019affiche pour un niveau orange ou rouge, ou un problème tout près d\u2019un lieu. Gardez un onglet de France Monitor ouvert : vérification toutes les 15 minutes environ.</p>';
+  }
+
+  private async toggleAlerts(): Promise<void> {
+    if (readWatch() !== null && Notification.permission === 'granted') {
+      saveWatch(null);
+      this.status.textContent = 'Alertes arrêtées.';
+      this.renderAlerts();
+      return;
+    }
+    if (await Notification.requestPermission() !== 'granted') {
+      this.status.textContent = 'Votre navigateur bloque les alertes de ce site : autorisez-les dans ses réglages, puis réessayez.';
+      return;
+    }
+    // Ce qui est déjà à l'écran ne sera pas signalé.
+    const known = this.outlook ? newAlerts(this.data, this.outlook, new Set()).keys : new Set<string>();
+    if (!saveWatch(known)) { this.status.textContent = 'Ce navigateur refuse d\u2019enregistrer : les alertes ne peuvent pas fonctionner.'; return; }
+    try {
+      showAlert({ id: 'essai', title: 'Alertes activées', body: 'Vous serez prévenu ici quand une annonce touchera vos lieux.' });
+      this.status.textContent = 'Alertes activées. Un essai vient de s\u2019afficher : sinon, vérifiez les notifications de l\u2019ordinateur.';
+    } catch {
+      saveWatch(null);
+      this.status.textContent = 'Ce navigateur ne sait pas afficher ces alertes.';
+    }
+    this.renderAlerts();
+  }
+
   private renderTripForm(): void {
     this.tripForm.hidden = this.data.places.length < 2;
     const options = this.data.places.map((p) => `<option value="${escapeHtml(p.id)}">${escapeHtml(p.name)}</option>`).join('');
@@ -122,11 +160,7 @@ export class MyPlacesPanel {
 
   private renderList(): void {
     const o = this.outlook;
-    const nameOf = (id: string): string => this.data.places.find((p) => p.id === id)?.name ?? '';
-    const targets = [
-      ...this.data.places.map((p) => ({ id: p.id, name: p.name, sub: p.address, line: [[p.lon, p.lat]], depts: [p.dept] })),
-      ...this.data.trips.map((t) => ({ id: t.id, name: `${nameOf(t.from)} \u2192 ${nameOf(t.to)}`, sub: `trajet, ${t.km}\u00a0km`, line: t.line, depts: t.depts })),
-    ];
+    const targets = targetsOf(this.data);
     const keys: string[] = [];
     const rows = targets.map((target) => {
       const threats = o ? threatsTo(target, o) : [];

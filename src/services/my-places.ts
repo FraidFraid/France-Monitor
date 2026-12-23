@@ -77,6 +77,17 @@ export async function routeBetween(a: MyPlace, b: MyPlace, index: DepartementInd
   return { from: a.id, to: b.id, km: Math.round(body.distance), line, depts: [...depts] };
 }
 
+export interface Target { id: string; name: string; sub: string; line: number[][]; depts: string[] }
+
+/** Sites, puis trajets, sous la forme que lit threatsTo. */
+export function targetsOf(data: MyPlaces): Target[] {
+  const nameOf = (id: string): string => data.places.find((p) => p.id === id)?.name ?? '';
+  return [
+    ...data.places.map((p) => ({ id: p.id, name: p.name, sub: p.address, line: [[p.lon, p.lat]], depts: [p.dept] })),
+    ...data.trips.map((t) => ({ id: t.id, name: `${nameOf(t.from)} \u2192 ${nameOf(t.to)}`, sub: `trajet, ${t.km}\u00a0km`, line: t.line, depts: t.depts })),
+  ];
+}
+
 export interface Threat {
   factor: OutlookFactor;
   /** Distance si l'annonce est placée ; null : elle vaut pour tout le département, la région ou le pays. */

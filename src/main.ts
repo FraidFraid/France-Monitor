@@ -85,6 +85,9 @@ void initI18n().then(() => {
       renderLandingPage(container);
     } else {
       void renderDashboard(container);
+      // Alertes sur les lieux suivis : vérifiées sur toute la carte, pas seulement dans l'onglet Anticipation.
+      void Promise.all([import('./services/places-watch.ts'), import('./services/anticipation.ts')])
+        .then(([watch, api]) => { watch.startPlacesWatch(api.fetchOutlook); }, (err: unknown) => { console.warn('[Mes lieux] alertes indisponibles', err); });
     }
   }
 });
