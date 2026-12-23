@@ -17,7 +17,7 @@
 // missing column (to_jsonb of a row only ever contains columns that exist).
 
 import { asRateLimitRequest, checkRateLimit } from '../_utils/rate-limit.js';
-import { neon } from '@neondatabase/serverless';
+import { openDb } from '../_lib/db.js';
 import { decodeHtmlEntities } from '../_lib/parse-rss.js';
 import { decodeReasons } from '../_lib/classification-columns.js';
 
@@ -236,7 +236,7 @@ async function refreshSnapshot(sql, now) {
 export async function snapshotItems(now = Date.now()) {
   const databaseUrl = process.env.DATABASE_URL;
   if (!databaseUrl) return null;
-  snapshotInFlight ??= refreshSnapshot(neon(databaseUrl), now).finally(() => { snapshotInFlight = null; });
+  snapshotInFlight ??= refreshSnapshot(openDb(databaseUrl), now).finally(() => { snapshotInFlight = null; });
   await snapshotInFlight;
   return snapshot?.items ?? [];
 }
@@ -300,7 +300,7 @@ export async function queryNews(searchParams) {
 
   if (isSnapshotQuery(searchParams, since, Date.now())) {
     try {
-      const sql = neon(databaseUrl);
+      const sql = openDb(databaseUrl);
       snapshotInFlight ??= refreshSnapshot(sql, Date.now()).finally(() => { snapshotInFlight = null; });
       await snapshotInFlight;
       const sinceMs = since.getTime();
@@ -338,7 +338,7 @@ export async function queryNews(searchParams) {
   `;
 
   try {
-    const sql = neon(databaseUrl);
+    const sql = openDb(databaseUrl);
     const rows = await sql.query(queryText, params);
     const items = rows.map(mapNewsRow);
 

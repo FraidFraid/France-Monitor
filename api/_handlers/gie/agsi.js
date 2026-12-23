@@ -6,7 +6,17 @@
 // Route  : GET /api/gie/agsi
 // Cache  : 1h (données publiées quotidiennement par GIE)
 
+import { fetchGie, GieRefusedError, GIE_STALE_MAX_MS } from '../../_lib/gie.js';
+
 const AGSI_URL = 'https://agsi.gie.eu/api?country=FR';
+
+/** Dernier relevé réussi, servi si GIE ne répond pas. @type {{ at: number, body: string } | null} */
+let lastGood = null;
+
+/** Pour les tests. */
+export function resetAgsiCache() {
+  lastGood = null;
+}
 
 /**
  * @param {{ method?: string }} req
@@ -25,31 +35,21 @@ export default async function handler(req, res) {
   }
 
   try {
-    const resp = await fetch(AGSI_URL, {
-      headers: { 'x-key': apiKey },
-      signal: AbortSignal.timeout(10_000),
-    });
-    const body = await resp.text();
-    // GIE répond 200 avec { error, message } quand la clé est refusée : ne pas le mettre en cache
-    // comme un succès.
-    if (resp.ok) {
-      let upstreamError = null;
-      try {
-        const parsed = JSON.parse(body);
-        if (parsed?.error) upstreamError = String(parsed.message || parsed.error);
-      } catch {
-        upstreamError = 'réponse non JSON';
-      }
-      if (upstreamError) {
-        res.setHeader('Cache-Control', 'no-store');
-        return res.status(502).json({ error: `GIE AGSI : ${upstreamError}` });
-      }
-    }
+    const { text } = await fetchGie(AGSI_URL, apiKey);
+    lastGood = { at: Date.now(), body: text };
     res.setHeader('Content-Type', 'application/json');
-    res.setHeader('Cache-Control', resp.ok ? 'public, s-maxage=3600, stale-while-revalidate=1800' : 'no-store');
-    return res.status(resp.status).end(body);
+    res.setHeader('Cache-Control', 'public, s-maxage=3600, stale-while-revalidate=1800');
+    return res.status(200).end(text);
   } catch (err) {
+    const message = err instanceof Error ? err.message : String(err);
+    const refused = err instanceof GieRefusedError;
+    if (!refused && lastGood && Date.now() - lastGood.at < GIE_STALE_MAX_MS) {
+      console.warn('[gie/agsi] relevé précédent servi :', message);
+      res.setHeader('Content-Type', 'application/json');
+      res.setHeader('Cache-Control', 'public, s-maxage=600');
+      return res.status(200).end(lastGood.body);
+    }
     res.setHeader('Cache-Control', 'no-store');
-    return res.status(502).json({ error: err instanceof Error ? err.message : String(err) });
+    return res.status(refused ? err.status : 502).json({ error: `GIE AGSI : ${message}` });
   }
 }

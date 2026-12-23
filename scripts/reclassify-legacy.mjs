@@ -239,8 +239,8 @@ async function main() {
   const apply = process.argv.includes('--apply');
   const url = process.env.DATABASE_URL;
   if (!url) throw new Error('DATABASE_URL absente (lancer avec --env-file=.env.development.local)');
-  const { neon } = await import('@neondatabase/serverless');
-  const sql = /** @type {Sql} */ (/** @type {unknown} */ (neon(url)));
+  const { openDb } = await import('../api/_lib/db.js');
+  const sql = /** @type {Sql} */ (/** @type {unknown} */ (openDb(url)));
   const now = Date.now();
   const since = new Date(now - 7 * DAY_MS).toISOString();
   if (process.argv.includes('--llm')) return mainLlm(sql, since, apply);

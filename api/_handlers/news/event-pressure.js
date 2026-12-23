@@ -11,7 +11,7 @@
 // Base absente ou en panne : 503 (le moteur ne lève alors aucune de ces deux situations : une absence n'est pas un calme, mais elle
 // n'invente pas de crise non plus).
 
-import { neon } from '@neondatabase/serverless';
+import { openDb } from '../../_lib/db.js';
 
 export const WINDOW_MS = 12 * 60 * 60 * 1000;
 export const CACHE_CONTROL = 'public, s-maxage=600, stale-while-revalidate=600';
@@ -37,7 +37,7 @@ export async function queryEventPressure(nowMs = Date.now(), query) {
   const since = new Date(nowMs - WINDOW_MS).toISOString();
   const readAt = new Date(nowMs).toISOString();
   try {
-    const run = query ?? ((text, params) => neon(/** @type {string} */ (databaseUrl)).query(text, params));
+    const run = query ?? ((text, params) => openDb(/** @type {string} */ (databaseUrl)).query(text, params));
     const rows = await run(EVENT_PRESSURE_SQL, [since, readAt]);
     const row = rows[0] ?? {};
     return {

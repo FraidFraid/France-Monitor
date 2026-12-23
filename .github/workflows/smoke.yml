@@ -26,7 +26,7 @@ jobs:
   smoke:
     name: Smoke test
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 20
     steps:
       - name: Vérifier les routes /api/* de production
         id: api
@@ -83,27 +83,39 @@ jobs:
             "/api/health-check;200"
           )
 
-          for entry in "${routes[@]}"; do
-            path="${entry%;*}"
-            expected="${entry#*;}"
-            url="$SITE$path"
-            body=$(mktemp)
+          # Résultat d'une route dans $result (OK ou FAIL…), $code et $ctype.
+          check() {
+            local headers
             headers=$(mktemp)
-            code=$(curl -s -o "$body" -D "$headers" -w "%{http_code}" --max-time 30 "$url") || code="000"
-            ctype=$(grep -i '^content-type:' "$headers" | head -1 | cut -d' ' -f2- | tr -d '\r' | cut -d';' -f1)
-
+            code=$(curl -s -o /dev/null -D "$headers" -w "%{http_code}" --max-time 30 "$SITE$1") || code="000"
+            ctype=$(grep -i '^content-type:' "$headers" | head -1 | cut -d' ' -f2- | tr -d '\r' | cut -d';' -f1) || true
+            rm -f "$headers"
             result="OK"
-            if [ "$code" != "$expected" ]; then
+            if [ "$code" != "$2" ]; then
               result="FAIL (HTTP $code)"
-              fail=1
             elif [ "$ctype" != "application/json" ]; then
-              result="FAIL (content-type: ${ctype:-aucun}, attendu application/json — probablement le repli SPA HTML)"
-              fail=1
+              result="FAIL (content-type: ${ctype:-aucun}, attendu application/json ; probablement le repli SPA HTML)"
             fi
+          }
 
-            echo "$path -> $result"
-            echo "| \`$path\` | $expected | $code | ${ctype:-—} | $result |" >> "$summary"
-            rm -f "$body" "$headers"
+          # Une source externe lente un instant n'est pas une panne : les routes en échec sont relues deux fois, à
+          # RETRY_WAIT secondes d'écart. Une vraie panne échoue aux trois passages.
+          pending=("${routes[@]}")
+          for pass in 1 2 3; do
+            failed=()
+            for entry in "${pending[@]}"; do
+              path="${entry%;*}"
+              expected="${entry##*;}"
+              check "$path" "$expected"
+              echo "passage $pass : $path -> $result"
+              if [ "$result" != "OK" ]; then failed+=("$entry"); fi
+              if [ "$result" = "OK" ] || [ "$pass" = 3 ]; then
+                echo "| \`$path\` | $expected | $code | ${ctype:-n.d.} | $result (passage $pass) |" >> "$summary"
+              fi
+            done
+            if [ "${#failed[@]}" -eq 0 ]; then break; fi
+            pending=("${failed[@]}")
+            if [ "$pass" = 3 ]; then fail=1; else sleep "${RETRY_WAIT:-45}"; fi
           done
 
           echo "" >> "$summary"
@@ -131,13 +143,25 @@ jobs:
           set -u
           day=$(date -u +%Y-%m-%d)
           payload=$(jq -n --arg d "$day" '{text: ("Test de fumée du " + $d + " : la préfecture de Gironde a déclenché le plan ORSEC après des inondations touchant vingt communes, avec 150 interventions des pompiers.")}')
-          body=$(curl -s --max-time 60 -X POST -H 'content-type: application/json' -d "$payload" "$SITE/api/intelligence/v1/summarize") || body='{}'
+          for try in 1 2 3; do
+            body=$(curl -s --max-time 60 -X POST -H 'content-type: application/json' -d "$payload" "$SITE/api/intelligence/v1/summarize") || body='{}'
+            if echo "$body" | jq -e 'type == "object" and has("summary")' > /dev/null 2>&1; then break; fi
+            if [ "$try" != 3 ]; then sleep "${RETRY_WAIT:-45}"; fi
+          done
           echo "$body" | head -c 400; echo
+          echo "$body" | jq -e 'type == "object"' > /dev/null 2>&1 || body='{}'
+          # Quota gratuit du jour épuisé (100 résumés) : fonctionnement prévu, le site affiche la première phrase de
+          # l'article et le quota revient seul. Signalé sans mettre le test en échec ; toute autre dégradation échoue.
+          if [ "$(echo "$body" | jq -r '.error // ""')" = "groq_rate_limited" ]; then
+            echo "### Résumé IA (Groq) : quota gratuit du jour épuisé" >> "${GITHUB_STEP_SUMMARY:-/dev/null}"
+            echo "::warning::résumé IA : quota gratuit Groq du jour épuisé, repli sur la première phrase"
+            exit 0
+          fi
           degraded=$(echo "$body" | jq -r '.degraded // false')
           summary=$(echo "$body" | jq -r '.summary // ""')
           echo "### Résumé IA (Groq) : degraded=$degraded" >> "${GITHUB_STEP_SUMMARY:-/dev/null}"
           if [ "$degraded" = "true" ] || [ -z "$summary" ]; then
-            echo "::error::le résumé IA est dégradé : Groq en échec (modèle retiré, clé, quota ?) — voir api/_lib/groq-models.js"
+            echo "::error::le résumé IA est dégradé : Groq en échec (modèle retiré, clé ?) — voir api/_lib/groq-models.js"
             exit 1
           fi
 

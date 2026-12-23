@@ -52,8 +52,8 @@ async function main() {
   const apply = process.argv.includes('--apply');
   const url = process.env.DATABASE_URL;
   if (!url) throw new Error('DATABASE_URL absente (lancer avec --env-file=.env.development.local)');
-  const { neon } = await import('@neondatabase/serverless');
-  const sql = neon(url);
+  const { openDb } = await import('../api/_lib/db.js');
+  const sql = openDb(url);
 
   // 1. Articles en repli régional qui citent un territoire d'outre-mer : leur nouvelle position (résolue sans réseau).
   const fallbacks = await sql`

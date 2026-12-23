@@ -82,6 +82,7 @@
     "maplibre-gl": "^5.19.0",
     "motion": "^14.14.0",
     "onnxruntime-web": "^1.24.2",
+    "pg": "^8.23.1",
     "read-excel-file": "^9.3.12",
     "supercluster": "^8.0.1",
     "undici": "7.30.2",
