@@ -3,150 +3,74 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#0a0a0f" />
     <title>Mentions légales - France Monitor</title>
-    <meta name="description" content="Mentions légales et cadre d'usage de France Monitor." />
+    <meta name="description" content="Éditeur, hébergement, données personnelles, propriété intellectuelle et responsabilité de France Monitor." />
     <link rel="canonical" href="https://www.francemonitor.com/legal" />
-    <style>
-      :root {
-        color-scheme: dark;
-        --bg: #0a0a0f;
-        --panel: #11131b;
-        --border: rgba(255, 255, 255, 0.1);
-        --text: #ffffff;
-        --muted: rgba(255, 255, 255, 0.6);
-        --accent: #4bfc94;
-      }
-      * { box-sizing: border-box; }
-      html { overflow-y: scroll; }
-      body {
-        margin: 0;
-        background: var(--bg);
-        color: var(--text);
-        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-        font-size: 16px;
-        line-height: 1.65;
-      }
-      main {
-        max-width: 1120px;
-        margin: 0 auto;
-        padding: 40px 24px 80px;
-      }
-      .page-shell {
-        max-width: 1120px;
-        margin: 0 auto;
-      }
-      .brandbar {
-        margin-bottom: 18px;
-      }
-      .header-title {
-        display: inline-flex;
-        align-items: center;
-        gap: 8px;
-        font-size: 18px;
-        font-weight: 700;
-        letter-spacing: 0.5px;
-        white-space: nowrap;
-      }
-      .header-about-trigger {
-        padding: 0;
-        border: none;
-        background: transparent;
-        color: inherit;
-        cursor: pointer;
-        text-decoration: none;
-        transition: opacity 0.15s ease, transform 0.15s ease;
-      }
-      .header-about-trigger:hover {
-        opacity: 0.92;
-      }
-      .header-logo {
-        width: 28px;
-        height: 28px;
-        display: block;
-        flex-shrink: 0;
-      }
-      .header-title-text {
-        display: inline-flex;
-        align-items: baseline;
-        gap: 0;
-      }
-      .header-title-word--france {
-        color: #ffffff;
-      }
-      .header-title-word--monitor {
-        color: #4bfc94;
-      }
-      .nav {
-        display: flex;
-        flex-wrap: wrap;
-        gap: 10px 18px;
-        margin: 0 0 22px;
-      }
-      .nav a {
-        color: var(--accent);
-        text-decoration: none;
-        font-weight: 500;
-      }
-      .nav a:hover {
-        color: var(--text);
-      }
-      .nav a.is-active {
-        color: var(--text);
-      }
-      .card {
-        background: var(--panel);
-        border: 1px solid var(--border);
-        border-radius: 24px;
-        padding: 30px 32px;
-        box-shadow: inset 0 0 0 1px rgba(255,255,255,0.02);
-      }
-      h1, h2 { line-height: 1.2; }
-      h1 { margin: 0 0 14px; font-size: clamp(2rem, 4vw, 2.5rem); letter-spacing: -0.03em; }
-      h2 { margin: 28px 0 12px; font-size: 1.1rem; }
-      p { margin: 0 0 12px; color: var(--muted); }
-      a { color: var(--accent); text-decoration: none; }
-      a:hover { color: var(--text); }
-    </style>
+    <link rel="icon" href="/icon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="/pages.css" />
   </head>
   <body>
-    <main>
-      <div class="page-shell">
-      <div class="brandbar">
-        <a class="header-title header-about-trigger" href="/" aria-label="Accueil France Monitor">
-          <img class="header-logo" src="/icon.svg" alt="Logo France Monitor" />
-          <span class="header-title-text">
-            <span class="header-title-word header-title-word--france">France</span><span class="header-title-word header-title-word--monitor">Monitor</span>
-          </span>
-        </a>
-      </div>
-      <nav class="nav" aria-label="Navigation secondaire">
-        <a href="/">Accueil</a>
+    <header class="site-head">
+      <a class="brand" href="/" aria-label="Accueil France Monitor"><img src="/icon.svg" alt="" width="26" height="26" /><span>France<b>Monitor</b></span></a>
+      <nav class="site-nav" aria-label="Pages du site">
         <a href="/about">À propos</a>
-        <a href="/methodology">Méthodologie</a>
+        <a href="/methodology">Méthode</a>
+        <a href="/sources-quality">Sources et qualité</a>
         <a href="/docs">Documentation</a>
-        <a class="is-active" href="/legal">Mentions légales</a>
-        <a href="/contact">Contact</a>
       </nav>
-      <section class="card">
+      <a class="open-map" href="/?view=app">Ouvrir la carte</a>
+    </header>
+    <main>
+      <header class="intro">
         <h1>Mentions légales</h1>
+        <p>Qui édite le site, où il est hébergé et ce que deviennent vos données.</p>
+      </header>
+      <div class="with-toc">
+        <nav class="toc" aria-label="Sommaire">
+          <details open>
+            <summary>Sommaire</summary>
+            <a href="#editeur">Éditeur</a>
+            <a href="#hebergement">Hébergement</a>
+            <a href="#note-de-7-h-par-mail">Note de 7 h par mail</a>
+            <a href="#propriete-intellectuelle">Propriété intellectuelle</a>
+            <a href="#responsabilite">Responsabilité</a>
+          </details>
+        </nav>
+        <article class="text">
+        <h2 id="editeur">Éditeur</h2>
         <p><strong>Éditeur du site :</strong> Fraid</p>
         <p><strong>Nature du site :</strong> projet indépendant de veille OSINT et de cartographie de signaux publics.</p>
         <p><strong>Contact :</strong> via la page <a href="/contact">Contact</a> ou les profils publics liés au projet.</p>
-        <h2>Hébergement</h2>
+        <h2 id="hebergement">Hébergement</h2>
         <p>Le site et son interface de données sont servis par une machine virtuelle Oracle Cloud Infrastructure (région Paris, France).</p>
         <p>Le trafic passe par le réseau de Cloudflare (noms de domaine, cache, protection). Les articles de presse collectés sont conservés 90 jours dans une base hébergée sur cette même machine.</p>
         <p>Les titres et extraits d'articles de presse, ainsi que les éléments de la note de synthèse, sont transmis à Groq (États-Unis) pour leur classement et leur rédaction. Aucune donnée de visiteur n'est transmise. Dans « Mes sites et mes trajets », les lieux saisis restent dans le navigateur du visiteur ; l'adresse, et les deux extrémités d'un trajet, sont envoyées directement à la Géoplateforme de l'IGN pour être placées, sans passer par France Monitor.</p>
-        <h2>Note de 7 h par mail</h2>
+        <h2 id="note-de-7-h-par-mail">Note de 7 h par mail</h2>
         <p>L'inscription à l'envoi quotidien de la note d'anticipation est facultative. Elle se fait par un formulaire Tally (Belgique) et ne recueille que votre adresse mail, le périmètre choisi (France entière ou régions) et votre accord.</p>
         <p>Un mail vous demande de confirmer : sans confirmation, l'adresse n'est pas conservée. Une fois confirmée, elle est gardée avec votre périmètre chez Brevo (France), qui assure l'envoi. Elle sert uniquement à cet envoi et n'est ni cédée ni utilisée à d'autres fins.</p>
         <p>Chaque message contient un lien de désinscription : l'adresse est alors effacée. Elle l'est aussi sur simple demande par la page <a href="/contact">Contact</a>.</p>
-        <h2>Propriété intellectuelle</h2>
+        <h2 id="propriete-intellectuelle">Propriété intellectuelle</h2>
         <p>Le code source de France Monitor est publié sous licence AGPL-3.0. Les données tierces, marques et contenus externes restent soumis aux conditions de leurs fournisseurs respectifs.</p>
-        <h2>Responsabilité</h2>
+        <h2 id="responsabilite">Responsabilité</h2>
         <p>France Monitor agrège et visualise des données ouvertes ou publiques. Malgré le soin apporté au traitement, aucune garantie n'est donnée sur l'exactitude, l'exhaustivité ou la disponibilité continue des informations affichées.</p>
         <p>Le site ne constitue ni un service d'alerte officiel, ni une publication journalistique, ni un conseil opérationnel, juridique ou financier.</p>
-      </section>
+        </article>
       </div>
     </main>
+    <footer class="site-foot">
+      <nav aria-label="Pied de page">
+        <a href="/">Accueil</a>
+        <a href="/about">À propos</a>
+        <a href="/methodology">Méthode</a>
+        <a href="/sources-quality">Sources et qualité</a>
+        <a href="/docs">Documentation</a>
+        <a href="/anticipation/note">Note du jour</a>
+        <a href="/anticipation/bilan">Bilan public</a>
+        <a href="/legal">Mentions légales</a>
+        <a href="/contact">Contact</a>
+      </nav>
+    </footer>
+    <script>if (matchMedia('(max-width: 900px)').matches) document.querySelector('.toc details').open = false;</script>
   </body>
 </html>

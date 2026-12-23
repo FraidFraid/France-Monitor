@@ -1,6 +1,7 @@
 // src/SourcesQualityPage.ts : page séparée Sources & qualité (/sources-quality). Refonte du 03/11/2026 (maquette A validée) :
 // ligne d'état aux couleurs L1, puces de filtre, sources groupées par thème (problèmes d'abord, limite en clair), méthode,
 // limites et détail technique repliés. Les colonnes de la liste ont une largeur fixe : elle ne bouge pas d'un filtre à l'autre.
+import { siteFoot, siteHead } from './components/site-chrome.ts';
 import { getSourcesQualityDashboardData } from './services/sources-quality-dashboard.ts';
 import { startQualityHistoryTracking } from './services/source-quality-history.ts';
 import type { QualitySourceRow, QualityStatus, SourcesQualityDashboardData } from './services/qualityMeta.ts';
@@ -195,25 +196,19 @@ function buildPage(data: SourcesQualityDashboardData, snapshot: SourcesSnapshot 
   const page = document.createElement('div');
   page.className = 'sources-quality-page';
   page.innerHTML = `
-    <header class="sq-top">
-      <a class="sq-brand" href="/?view=app#live" aria-label="Retour à la carte France Monitor">
-        <img class="header-logo" src="/icon.svg" alt="" />
-        <span><strong>France</strong> Monitor</span>
-      </a>
-      <a class="sq-back" href="/?view=app#live">← Retour à la carte</a>
-    </header>
+    ${siteHead('/sources-quality')}
     <main class="sq-main">
       <div class="sq-head">
         <div>
-          <p class="sq-kicker">Gouvernance des signaux publics</p>
-          <h1>Sources & qualité</h1>
+          <h1>Sources et qualité</h1>
+          <p class="sq-lead">D’où vient chaque donnée, à quel point elle est fiable et ce qu’elle ne dit pas.</p>
         </div>
         ${snapshot ? `<p class="sq-when">État relevé par la carte le <b>${escapeHtml(snapshotWhen(snapshot.at, now))}</b>, sur ce navigateur</p>` : ''}
       </div>
       ${measured ? stateLine(data.sources) : ''}
       ${measureNote(snapshot, data.sources.length)}
       <div class="sq-chips" role="toolbar" aria-label="Filtrer les sources">${chips(data.sources, measured, filter)}</div>
-      <div class="sq-list" role="table" aria-label="Sources documentées">
+      <div class="sq-list${measured ? '' : ' is-unmeasured'}" role="table" aria-label="Sources documentées">
         <div class="sq-cols" role="row"><span role="columnheader">Source</span><span role="columnheader">État</span><span role="columnheader">Fiabilité</span><span role="columnheader">Limite connue</span></div>
         <div class="sq-rows">${renderSourceList(data.sources, filter, measured, now)}</div>
       </div>
@@ -225,6 +220,7 @@ function buildPage(data: SourcesQualityDashboardData, snapshot: SourcesSnapshot 
         ${techFold(data)}
       </div>
     </main>
+    ${siteFoot('/sources-quality')}
   `;
   const chipBar = page.querySelector<HTMLElement>('.sq-chips');
   const list = page.querySelector<HTMLElement>('.sq-rows');

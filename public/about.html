@@ -3,148 +3,60 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#0a0a0f" />
     <title>À propos - France Monitor</title>
-    <meta
-      name="description"
-      content="France Monitor est un projet indépendant de veille OSINT et de cartographie de signaux publics pour la France."
-    />
+    <meta name="description" content="France Monitor réunit sur une carte les alertes, pannes et perturbations publiées par les sources ouvertes en France." />
     <link rel="canonical" href="https://www.francemonitor.com/about" />
-    <style>
-      :root {
-        color-scheme: dark;
-        --bg: #0a0a0f;
-        --panel: #11131b;
-        --border: rgba(255, 255, 255, 0.1);
-        --text: #ffffff;
-        --muted: rgba(255, 255, 255, 0.6);
-        --accent: #4bfc94;
-      }
-      * { box-sizing: border-box; }
-      html { overflow-y: scroll; }
-      body {
-        margin: 0;
-        background: var(--bg);
-        color: var(--text);
-        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-        font-size: 16px;
-        line-height: 1.65;
-      }
-      main {
-        max-width: 1120px;
-        margin: 0 auto;
-        padding: 40px 24px 80px;
-      }
-      .page-shell {
-        max-width: 1120px;
-        margin: 0 auto;
-      }
-      .brandbar {
-        margin-bottom: 18px;
-      }
-      .header-title {
-        display: inline-flex;
-        align-items: center;
-        gap: 8px;
-        font-size: 18px;
-        font-weight: 700;
-        letter-spacing: 0.5px;
-        white-space: nowrap;
-      }
-      .header-about-trigger {
-        padding: 0;
-        border: none;
-        background: transparent;
-        color: inherit;
-        cursor: pointer;
-        text-decoration: none;
-        transition: opacity 0.15s ease, transform 0.15s ease;
-      }
-      .header-about-trigger:hover {
-        opacity: 0.92;
-      }
-      .header-logo {
-        width: 28px;
-        height: 28px;
-        display: block;
-        flex-shrink: 0;
-      }
-      .header-title-text {
-        display: inline-flex;
-        align-items: baseline;
-        gap: 0;
-      }
-      .header-title-word--france {
-        color: #ffffff;
-      }
-      .header-title-word--monitor {
-        color: #4bfc94;
-      }
-      .nav {
-        display: flex;
-        flex-wrap: wrap;
-        gap: 10px 18px;
-        margin: 0 0 22px;
-      }
-      .nav a {
-        color: var(--accent);
-        text-decoration: none;
-        font-weight: 500;
-      }
-      .nav a:hover {
-        color: var(--text);
-      }
-      .nav a.is-active {
-        color: var(--text);
-      }
-      .card {
-        background: var(--panel);
-        border: 1px solid var(--border);
-        border-radius: 24px;
-        padding: 30px 32px;
-        box-shadow: inset 0 0 0 1px rgba(255,255,255,0.02);
-      }
-      h1, h2 { line-height: 1.2; }
-      h1 { margin: 0 0 14px; font-size: clamp(2rem, 4vw, 2.5rem); letter-spacing: -0.03em; }
-      h2 { margin: 28px 0 12px; font-size: 1.1rem; }
-      p { margin: 0 0 12px; color: var(--muted); }
-      a { color: var(--accent); text-decoration: none; }
-      a:hover { color: var(--text); }
-    </style>
+    <link rel="icon" href="/icon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="/pages.css" />
   </head>
   <body>
-    <main>
-      <div class="page-shell">
-      <div class="brandbar">
-        <a class="header-title header-about-trigger" href="/" aria-label="Accueil France Monitor">
-          <img class="header-logo" src="/icon.svg" alt="Logo France Monitor" />
-          <span class="header-title-text">
-            <span class="header-title-word header-title-word--france">France</span><span class="header-title-word header-title-word--monitor">Monitor</span>
-          </span>
-        </a>
-      </div>
-      <nav class="nav" aria-label="Navigation secondaire">
-        <a href="/">Accueil</a>
-        <a class="is-active" href="/about">À propos</a>
-        <a href="/methodology">Méthodologie</a>
+    <header class="site-head">
+      <a class="brand" href="/" aria-label="Accueil France Monitor"><img src="/icon.svg" alt="" width="26" height="26" /><span>France<b>Monitor</b></span></a>
+      <nav class="site-nav" aria-label="Pages du site">
+        <a href="/about" aria-current="page">À propos</a>
+        <a href="/methodology">Méthode</a>
+        <a href="/sources-quality">Sources et qualité</a>
         <a href="/docs">Documentation</a>
+      </nav>
+      <a class="open-map" href="/?view=app">Ouvrir la carte</a>
+    </header>
+    <main>
+      <header class="intro">
+        <h1>Un seul écran pour ce qui perturbe la France</h1>
+        <p>France Monitor réunit sur une carte ce que publient Météo-France, Vigicrues, RTE, la SNCF, Santé publique France et la presse, avec l’heure et l’origine de chaque relevé.</p>
+      </header>
+      <article class="text">
+        <h2>Pourquoi ce site</h2>
+        <p>Une crue, une route coupée et une panne d’électricité au même endroit sont annoncées par trois organismes, sur trois sites. France Monitor les met côte à côte, pour voir ce qui concerne un département, un site ou un trajet.</p>
+        <h2>À qui il sert</h2>
+        <ul>
+          <li>À ceux qui ont des lieux ou des tournées à surveiller : magasins, dépôts, chantiers, livraisons.</li>
+          <li>À ceux qui font de la veille : collectivités, associations, journalistes, étudiants.</li>
+          <li>À toute personne qui veut comprendre la situation près de chez elle.</li>
+        </ul>
+        <h2>Ce que le site ne fait pas</h2>
+        <ul>
+          <li>Il ne remplace ni les alertes officielles, ni les consignes des préfectures et des secours.</li>
+          <li>Ce n’est pas un média : un article affiché est un signal, pas un fait vérifié par France Monitor.</li>
+          <li>Il ne devine pas l’avenir. Il montre ce qui est annoncé et, quand un historique le permet, combien de fois une annonce semblable s’est confirmée.</li>
+        </ul>
+        <h2>Un projet indépendant et ouvert</h2>
+        <p>France Monitor est un projet indépendant, sans lien avec l’État ni avec les organismes cités. Son code est <a href="https://github.com/FraidFraid/France-Monitor" rel="noopener noreferrer" target="_blank">publié sur GitHub</a> sous licence AGPL-3.0, sa <a href="/methodology">méthode</a> est détaillée et ses erreurs sont comptées dans un <a href="/anticipation/bilan">bilan public</a>.</p>
+      </article>
+    </main>
+    <footer class="site-foot">
+      <nav aria-label="Pied de page">
+        <a href="/">Accueil</a>
+        <a href="/about">À propos</a>
+        <a href="/methodology">Méthode</a>
+        <a href="/sources-quality">Sources et qualité</a>
+        <a href="/docs">Documentation</a>
+        <a href="/anticipation/note">Note du jour</a>
+        <a href="/anticipation/bilan">Bilan public</a>
         <a href="/legal">Mentions légales</a>
         <a href="/contact">Contact</a>
       </nav>
-      <section class="card">
-        <h1>À propos de France Monitor</h1>
-        <p>France Monitor est une plateforme open-source de monitoring géospatial pour les données territoriales et d'infrastructure d'intérêt public.</p>
-        <p>La France est le premier déploiement de référence: la plateforme agrège des flux automatisés, des open data, des API publiques et des indicateurs techniques afin de proposer une lecture synthétique de signaux liés aux infrastructures, aux risques, à l'environnement, aux transports, à l'énergie, à la santé et à l'information publique.</p>
-        <h2>Ce que fait le projet</h2>
-        <p>Le site corrèle, visualise et contextualise des données publiques hétérogènes dans une interface unique de monitoring. Le code source documente les connecteurs, les proxies API, les fallbacks et les choix de visualisation pour rendre l'analyse auditable et réutilisable.</p>
-        <h2>Pourquoi open source?</h2>
-        <p>L'objectif est de transformer le prototype français en commun technique réutilisable par d'autres équipes européennes: connecteurs par pays, sources attribuées, pipelines reproductibles, API documentées et déploiement autonome.</p>
-        <h2>Ce que le projet ne fait pas</h2>
-        <p>France Monitor n'est pas un média, n'est pas un organe de presse et ne remplace ni les sources primaires ni le travail de vérification éditoriale des rédactions. Les signaux affichés doivent être interprétés comme des indicateurs de veille et non comme des affirmations définitives sur un événement.</p>
-        <h2>Feuille de route</h2>
-        <p>Les prochains jalons portent sur la documentation publique, la stabilisation des contrats API, la reproductibilité des pipelines de données et la réutilisation européenne de l'architecture.</p>
-        <p><a href="https://github.com/FraidFraid/France-Monitor" rel="noopener noreferrer" target="_blank">GitHub</a> · <a href="https://www.linkedin.com/in/fredaubourg/" rel="noopener noreferrer" target="_blank">LinkedIn</a></p>
-      </section>
-      </div>
-    </main>
+    </footer>
   </body>
 </html>

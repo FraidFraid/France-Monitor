@@ -3,146 +3,66 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Méthodologie - France Monitor</title>
-    <meta
-      name="description"
-      content="Méthodologie de France Monitor : familles de sources, logique d'agrégation et limites d'interprétation."
-    />
+    <meta name="theme-color" content="#0a0a0f" />
+    <title>Méthode - France Monitor</title>
+    <meta name="description" content="Comment France Monitor calcule le niveau national, les alertes, les probabilités à 7 jours et mesure ses propres erreurs." />
     <link rel="canonical" href="https://www.francemonitor.com/methodology" />
-    <style>
-      :root {
-        color-scheme: dark;
-        --bg: #0a0a0f;
-        --panel: #11131b;
-        --border: rgba(255, 255, 255, 0.1);
-        --text: #ffffff;
-        --muted: rgba(255, 255, 255, 0.6);
-        --accent: #4bfc94;
-      }
-      * { box-sizing: border-box; }
-      html { overflow-y: scroll; }
-      body {
-        margin: 0;
-        background: var(--bg);
-        color: var(--text);
-        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-        font-size: 16px;
-        line-height: 1.65;
-      }
-      main {
-        max-width: 1120px;
-        margin: 0 auto;
-        padding: 40px 24px 80px;
-      }
-      .page-shell {
-        max-width: 1120px;
-        margin: 0 auto;
-      }
-      .brandbar {
-        margin-bottom: 18px;
-      }
-      .header-title {
-        display: inline-flex;
-        align-items: center;
-        gap: 8px;
-        font-size: 18px;
-        font-weight: 700;
-        letter-spacing: 0.5px;
-        white-space: nowrap;
-      }
-      .header-about-trigger {
-        padding: 0;
-        border: none;
-        background: transparent;
-        color: inherit;
-        cursor: pointer;
-        text-decoration: none;
-        transition: opacity 0.15s ease, transform 0.15s ease;
-      }
-      .header-about-trigger:hover {
-        opacity: 0.92;
-      }
-      .header-logo {
-        width: 28px;
-        height: 28px;
-        display: block;
-        flex-shrink: 0;
-      }
-      .header-title-text {
-        display: inline-flex;
-        align-items: baseline;
-        gap: 0;
-      }
-      .header-title-word--france {
-        color: #ffffff;
-      }
-      .header-title-word--monitor {
-        color: #4bfc94;
-      }
-      .nav {
-        display: flex;
-        flex-wrap: wrap;
-        gap: 10px 18px;
-        margin: 0 0 22px;
-      }
-      .nav a {
-        color: var(--accent);
-        text-decoration: none;
-        font-weight: 500;
-      }
-      .nav a:hover {
-        color: var(--text);
-      }
-      .nav a.is-active {
-        color: var(--text);
-      }
-      .card {
-        background: var(--panel);
-        border: 1px solid var(--border);
-        border-radius: 24px;
-        padding: 30px 32px;
-        box-shadow: inset 0 0 0 1px rgba(255,255,255,0.02);
-      }
-      h1, h2 { line-height: 1.2; }
-      h1 { margin: 0 0 14px; font-size: clamp(2rem, 4vw, 2.5rem); letter-spacing: -0.03em; }
-      h2 { margin: 28px 0 12px; font-size: 1.1rem; }
-      h3 { margin: 18px 0 8px; font-size: 0.95rem; }
-      p, li { color: var(--muted); }
-      ul { padding-left: 18px; margin: 0 0 12px; }
-      li + li { margin-top: 8px; }
-      a { color: var(--accent); text-decoration: none; }
-      a:hover { color: var(--text); }
-    </style>
+    <link rel="icon" href="/icon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="/pages.css" />
   </head>
   <body>
-    <main>
-      <div class="page-shell">
-      <div class="brandbar">
-        <a class="header-title header-about-trigger" href="/" aria-label="Accueil France Monitor">
-          <img class="header-logo" src="/icon.svg" alt="Logo France Monitor" />
-          <span class="header-title-text">
-            <span class="header-title-word header-title-word--france">France</span><span class="header-title-word header-title-word--monitor">Monitor</span>
-          </span>
-        </a>
-      </div>
-      <nav class="nav" aria-label="Navigation secondaire">
-        <a href="/">Accueil</a>
+    <header class="site-head">
+      <a class="brand" href="/" aria-label="Accueil France Monitor"><img src="/icon.svg" alt="" width="26" height="26" /><span>France<b>Monitor</b></span></a>
+      <nav class="site-nav" aria-label="Pages du site">
         <a href="/about">À propos</a>
-        <a class="is-active" href="/methodology">Méthodologie</a>
+        <a href="/methodology" aria-current="page">Méthode</a>
+        <a href="/sources-quality">Sources et qualité</a>
         <a href="/docs">Documentation</a>
-        <a href="/legal">Mentions légales</a>
-        <a href="/contact">Contact</a>
       </nav>
-      <section class="card">
-        <h1>Méthodologie</h1>
-        <p>France Monitor agrège des signaux issus de sources ouvertes et publiques. L'objectif est la veille situationnelle, pas la production d'un récit éditorial autonome.</p>
-        <h2>Familles de sources</h2>
+      <a class="open-map" href="/?view=app">Ouvrir la carte</a>
+    </header>
+    <main>
+      <header class="intro">
+        <h1>Méthode</h1>
+        <p>Comment les niveaux, les alertes et les probabilités sont calculés, et comment nous comptons nos erreurs.</p>
+      </header>
+      <div class="with-toc">
+        <nav class="toc" aria-label="Sommaire">
+          <details open>
+            <summary>Sommaire</summary>
+            <a href="#familles-de-sources">Familles de sources</a>
+            <a href="#traitement">Traitement</a>
+            <a href="#niveau-national">Le niveau national et son indice</a>
+            <a href="#ce-que-le-niveau-n-est-pas">Ce que le niveau n'est pas</a>
+            <a href="#les-quatre-piliers">Les quatre piliers</a>
+            <a href="#du-pilier-a-l-indice">Du pilier à l'indice</a>
+            <a href="#situations">Situations</a>
+            <a href="#note-de-synthese">Note de synthèse</a>
+            <a href="#alertes">Alertes</a>
+            <a href="#anticipation">Anticipation (bêta)</a>
+            <a class="sub" href="#l-echelle-a-sept-mots">L'échelle à sept mots</a>
+            <a class="sub" href="#le-plancher-des-regles">Le plancher des règles</a>
+            <a class="sub" href="#ce-qui-compte-comme-source-independante">Ce qui compte comme source indépendante</a>
+            <a class="sub" href="#les-regles-et-leur-test-d-arrivee">Les règles et leur test d'arrivée</a>
+            <a class="sub" href="#comment-un-verdict-est-rendu">Comment un verdict est rendu</a>
+            <a class="sub" href="#ce-qui-est-annonce-7-jours">Ce qui est annoncé, 7 jours</a>
+            <a class="sub" href="#crises-manquees">Crises manquées</a>
+            <a class="sub" href="#enjeux-exposes">Enjeux exposés</a>
+            <a class="sub" href="#rejeu">Rejeu</a>
+            <a class="sub" href="#regle-d-arret">Règle d'arrêt</a>
+            <a class="sub" href="#limites">Limites</a>
+            <a href="#limites-generales">Limites générales</a>
+            <a href="#principe-d-usage">Principe d'usage</a>
+          </details>
+        </nav>
+        <article class="text">
+        <h2 id="familles-de-sources">Familles de sources</h2>
         <ul>
           <li>Open data et API publiques françaises : météo, crues, énergie, santé, transport, open data territoriale.</li>
           <li>Flux RSS de presse et de presse quotidienne régionale pour le repérage de signaux et d'événements.</li>
           <li>Flux techniques ou internationaux complémentaires : trafic aérien, maritime, incendies, marchés, indicateurs réseau.</li>
         </ul>
-        <h2>Traitement</h2>
+        <h2 id="traitement">Traitement</h2>
         <ul>
           <li>Collecte automatisée à fréquence régulière selon le type de signal.</li>
           <li>Déduplication, géocodage et classification thématique.</li>
@@ -158,14 +78,14 @@
         </ul>
         <p>Quand les données nécessaires manquent, le niveau affiché n'est jamais vert : une absence de données ne doit pas rassurer.</p>
 
-        <h2>Ce que le niveau n'est pas</h2>
+        <h2 id="ce-que-le-niveau-n-est-pas">Ce que le niveau n'est pas</h2>
         <ul>
-          <li><strong>Ce n'est pas une prévision.</strong> Le niveau décrit ce que les sources publient à l'instant de la lecture. France Monitor ne calcule aucune projection ; les échéances à venir affichées sont celles qu'annoncent les producteurs (Météo-France, Vigicrues, RTE…), attribuées à leur source.</li>
+          <li><strong>Ce n'est pas une prévision.</strong> Le niveau décrit ce que les sources publient à l'instant de la lecture. Ce qui est annoncé pour les jours suivants est traité à part, dans l'onglet <a href="#anticipation">Anticipation</a>, et n'entre pas dans l'indice.</li>
           <li><strong>Ce n'est pas une évaluation officielle.</strong> Les niveaux de vigilance officiels restent ceux des autorités compétentes (Météo-France, préfectures, RTE, ANSSI…). France Monitor les agrège et les croise, il ne s'y substitue pas.</li>
           <li><strong>Ce n'est pas un jugement politique.</strong> L'indice mesure des perturbations observables (réseaux, sécurité, signaux publics), pas l'opinion ni la conjoncture politique.</li>
         </ul>
 
-        <h2>Les quatre piliers</h2>
+        <h2 id="les-quatre-piliers">Les quatre piliers</h2>
         <p>Chaque pilier reçoit une pression de 0 à 100, moyenne pondérée de ses composantes. Les comptes d'événements sont ramenés sur une échelle logarithmique plafonnée : les premiers événements pèsent davantage que les suivants, et une avalanche ne sature pas l'indice d'un coup.</p>
         <ul>
           <li><strong>Continuité (35&nbsp;% de l'indice)</strong> : signal Écowatt du jour publié par RTE (poids 25), tension sur les carburants et stocks pétroliers (20), transports, trains supprimés ou très retardés et incidents routiers (25), pannes télécom imprévues de moins de 24&nbsp;h (15), vigilances météo et crues (15).</li>
@@ -174,7 +94,7 @@
           <li><strong>Défense (15&nbsp;%)</strong> : alertes défense, brouillage du positionnement satellite (GNSS) et aéronefs militaires visibles en ADS-B au-delà de l'activité habituelle.</li>
         </ul>
 
-        <h2>Du pilier à l'indice</h2>
+        <h2 id="du-pilier-a-l-indice">Du pilier à l'indice</h2>
         <ul>
           <li><strong>Bruit ambiant atténué.</strong> Jusqu'à 15 points de pression, un pilier ne compte qu'au quart : la rumeur de fond d'un pays normal ne fait pas baisser l'indice.</li>
           <li><strong>Aggravation renforcée.</strong> Entre 15 et 40 points, la pression compte plein ; au-delà de 40, elle compte 1,2 fois : une vraie crise se voit nettement.</li>
@@ -185,7 +105,7 @@
         </ul>
         <p>Le détail du calcul (indice, piliers, plafond appliqué) est consultable dans l'application, sous « Pourquoi ce niveau ? ». La calibration est verrouillée par des scénarios de référence testés automatiquement : une modification de la formule qui changerait le niveau de ces scénarios est refusée.</p>
 
-        <h2>Situations</h2>
+        <h2 id="situations">Situations</h2>
         <p>Une situation naît quand plusieurs signaux convergent sur un même thème ou un même territoire (par exemple : vigilance orange, crues et coupures de routes dans un même département). Chacune porte une gravité (critique, élevée, moyenne, faible) et la liste des signaux qui la fondent.</p>
         <ul>
           <li><strong>Mobilisation sociale étendue.</strong> Nombre d'événements sociaux distincts rapportés par la presse sur les 12 dernières heures, chaque événement compté une fois quel que soit le nombre d'articles : moyenne à partir de 60, élevée à partir de 80, critique à partir de 95. Par temps calme, on en compte 34 à 48 sur 12&nbsp;heures.</li>
@@ -195,9 +115,9 @@
           <li>Le 6 novembre 2026, après la journée de mobilisation du 5 novembre, le comptage est passé de 24 à 12 heures glissantes et les seuils ont été recalés sur les mêmes journées. Sur 24 heures, le niveau orange n'apparaissait qu'en fin d'après-midi, après les cortèges, et restait jusqu'au lendemain après-midi ; sur 12 heures, il serait apparu vers midi et s'éteint dans la nuit si aucun nouvel événement ne vient renouveler le signal. Une mobilisation très étendue et pacifique donne l'orange ; le rouge suppose des violences.</li>
         </ul>
 
-        <h2>Note de synthèse</h2>
+        <h2 id="note-de-synthese">Note de synthèse</h2>
         <p>La note de synthèse (l'essentiel, jugements, points de vigilance) est rédigée par un modèle de langue hébergé (Groq), à partir des seuls titres et données publics déjà affichés. Chaque jugement doit citer ses preuves (événements et situations numérotés) ; les sources affichées sont déduites de ces preuves par le serveur, jamais recopiées du modèle. Si le modèle est indisponible ou que sa réponse ne respecte pas ce contrat, une synthèse déterministe la remplace.</p>
-        <h2>Alertes</h2>
+        <h2 id="alertes">Alertes</h2>
         <p>France Monitor publie ses alertes en deux flux ouverts, sans inscription : un flux <a href="/api/alerts/atom">Atom</a>, lisible par tout lecteur de flux ou outil de veille, et chaque alerte au format <a href="/api/alerts/cap">CAP 1.2</a> (Common Alerting Protocol, norme OASIS des alertes de crise), reprenable automatiquement par d'autres systèmes.</p>
         <ul>
           <li><strong>Deux déclencheurs seulement.</strong> Le niveau national change de couleur, ou une situation devient élevée ou critique (ou passe d'élevée à critique).</li>
@@ -206,7 +126,7 @@
         </ul>
         <h2 id="anticipation">Anticipation (bêta)</h2>
         <p>L'onglet Anticipation croise des signaux ouverts et propose des <strong>hypothèses à vérifier</strong>, avec un mot de probabilité. Ce n'est pas une prévision : chaque scénario est produit par une règle publique, à partir de relevés datés et cités, et sa suite est mesurée dans un <a href="/anticipation/bilan">bilan public</a>. La <a href="/anticipation/note">note de 7&nbsp;h</a> en donne la synthèse imprimable.</p>
-        <h3>L'échelle à sept mots</h3>
+        <h3 id="l-echelle-a-sept-mots">L'échelle à sept mots</h3>
         <p>Les mots et leurs fourchettes sont ceux de l'échelle standard des services de renseignement (PHIA, OTAN).</p>
         <ul>
           <li><strong>chance infime</strong> : 5&nbsp;% ou moins</li>
@@ -218,15 +138,15 @@
           <li><strong>quasi certain</strong> : 95&nbsp;% ou plus</li>
         </ul>
         <p>Pour l'instant, seuls les quatre mots du milieu de l'échelle (peu probable, possibilité réelle, probable, très probable) sont attribués. Les trois autres sont réservés tant que le bilan ne montre pas qu'ils tiennent parole.</p>
-        <h3>Le plancher des règles</h3>
+        <h3 id="le-plancher-des-regles">Le plancher des règles</h3>
         <ul>
           <li><strong>Une seule source et aucun précédent</strong> : au plus « peu probable ».</li>
           <li><strong>« Probable »</strong> demande au moins deux sources indépendantes, dont une source officielle ou une échéance publiée.</li>
           <li><strong>« Très probable »</strong> exige en plus : un niveau officiel orange ou rouge, <strong>ou</strong> une bascule atteinte, <strong>ou</strong> un précédent arrivé dans le même département.</li>
         </ul>
-        <h3>Ce qui compte comme source indépendante</h3>
+        <h3 id="ce-qui-compte-comme-source-independante">Ce qui compte comme source indépendante</h3>
         <p>On compte les <strong>origines</strong>, pas les reprises : une dépêche reprise par dix titres est une seule origine, et un même rassemblement listé par deux sites a deux origines seulement si les deux l'ont relevé séparément. Un relevé absent ou en erreur n'est jamais compté : la règle tourne sans lui, l'écrit comme « inconnu » et n'ouvre jamais un scénario sur une seule preuve.</p>
-        <h3>Les règles et leur test d'arrivée</h3>
+        <h3 id="les-regles-et-leur-test-d-arrivee">Les règles et leur test d'arrivée</h3>
         <p>Chaque règle publie la phrase qui décide, après coup, si le scénario est arrivé.</p>
         <ul>
           <li><strong>Canicule et tension sur l'électricité</strong> : Un signal Écowatt rouge est publié, ou une panne d'électricité de niveau orange ou rouge est relevée dans le département, pendant la fenêtre de la vigilance canicule.</li>
@@ -242,10 +162,10 @@
           <li><strong>Violences aux abords des lycées</strong> : Un nouvel incident dans ou devant un établissement scolaire (tirs de mortier, blocage, dégradations, évacuation) est relevé par la presse dans le département pendant la journée de cours annoncée ; pour le scénario national, dans un département sans incident à l'ouverture.</li>
         </ul>
         <p>Depuis le 11/12/2026, pour les règles fondées sur la presse (lycées, fausses alertes), <strong>un fait ne fonde qu'une hypothèse</strong> : un article déjà cité par le scénario d'une journée ne rouvre pas le même scénario le lendemain, il faut un fait nouveau. Les suites d'un incident scolaire (suites judiciaires, réouverture, retour sur les faits) ne sont plus lues comme des incidents. En décembre 2026, la règle « lycées » avait émis 38 hypothèses dont 4 arrivées, beaucoup répétées d'un jour sur l'autre à partir du même article.</p>
-        <h3>Comment un verdict est rendu</h3>
+        <h3 id="comment-un-verdict-est-rendu">Comment un verdict est rendu</h3>
         <p>Depuis le 23/12/2026, une hypothèse est jugée <strong>telle qu'elle a été annoncée</strong> : sur la période et les preuves de son ouverture, figées. Un fait déjà cité ou déjà publié à l'ouverture ne la confirme pas ; un fait nouveau survenu pendant la période la confirme. Si une vigilance est prolongée d'au moins douze heures, la suite devient une nouvelle hypothèse avec son propre verdict. Si une source nécessaire n'a pas été lue pendant au moins un quart de la période, et qu'aucun fait ne confirme l'hypothèse, le verdict est « indécidable », jamais « pas arrivé ».</p>
         <p>Quand la presse, Météo-France ou les annonces de manifestations ne sont pas lues, l'onglet et la note de 7&nbsp;h l'écrivent en tête au lieu de « rien à signaler ».</p>
-        <h3>Ce qui est annoncé, 7 jours</h3>
+        <h3 id="ce-qui-est-annonce-7-jours">Ce qui est annoncé, 7 jours</h3>
         <p>Le calendrier par département reprend ce que les émetteurs annoncent eux-mêmes : Météo-France, Vigicrues, Atmo&nbsp;France, Bison Futé, SNCF, RTE et EDF, annonces publiques de rassemblements. Une case hachurée veut dire que la source ne va pas jusqu'à ce jour, ou n'a pas pu être lue : ce n'est jamais un « rien à signaler ».</p>
         <ul>
           <li><strong>« Se confirme N fois sur 100 »</strong> : part des vigilances annoncées la veille, pour le même phénomène et le même niveau, qui ont atteint ce niveau le lendemain. Ce sont des comptes, tirés de l'archive ouverte des cartes de Météo-France depuis le 28/11/2022, affichés à partir de 20 jours comparables. Contrôle : les fréquences d'avant 2026, comparées à l'année 2026, annonçaient 3,3&nbsp;% de passages en orange pour les annonces à faible risque (3,5&nbsp;% constatés) et 89,3&nbsp;% pour les annonces à fort risque (90,2&nbsp;% constatés). Elles disent ce que devient la vigilance, pas s'il y aura des dégâts.</li>
@@ -253,15 +173,15 @@
           <li><strong>Établissements à côté</strong> : services d'urgences, EHPAD et sites Seveso placés en zone inondable cartographiée (Géorisques) à moins de 3&nbsp;km d'un tronçon en vigilance crues ; services d'urgences et sites Seveso seuil haut à moins de 5&nbsp;km d'une route coupée. Distances à vol d'oiseau : une proximité à vérifier, pas un effet prévu.</li>
           <li><strong>Mes sites et mes trajets</strong> : les lieux restent dans votre navigateur. L'adresse et les deux bouts d'un trajet sont envoyés à la Géoplateforme de l'IGN ; France Monitor ne les reçoit pas. L'itinéraire calculé ne tient pas compte des coupures du jour.</li>
         </ul>
-        <h3>Crises manquées</h3>
+        <h3 id="crises-manquees">Crises manquées</h3>
         <p>Le bilan compte aussi ce que le moteur n'a pas vu venir : une panne rouge, ou un événement de presse grave en sécurité ou social, dans un département où aucun scénario n'était ouvert depuis 24&nbsp;h. Depuis le 13/11/2026, seuls comptent les <strong>faits nouveaux au lieu certain</strong> : une suite judiciaire, un hommage, un fait divers ou un article rangé dans un département que son titre contredit sont écartés. Le tri se fait par mots-clés dans le titre, sans intelligence artificielle ; les signaux écartés restent dans le journal et leur nombre est affiché dans le bilan.</p>
-        <h3>Enjeux exposés</h3>
+        <h3 id="enjeux-exposes">Enjeux exposés</h3>
         <p>Pour les règles liées à l'eau, au vent, à la chaleur, au froid et à la neige, la fiche liste les services d'urgences, les EHPAD et les sites Seveso du département (FINESS, SAE, Géorisques, dates indiquées). Ce sont les comptes du département entier, pas de la seule zone touchée.</p>
-        <h3>Rejeu</h3>
+        <h3 id="rejeu">Rejeu</h3>
         <p>Avant sa mise en service, une règle est rejouée sur les relevés archivés quand ils existent. Le <a href="/anticipation/rejeu">rejeu de l'épisode méditerranéen du 4 au 6 novembre 2026</a> est publié avec ses limites. Les règles « grand froid » et « neige-verglas » n'ont pas pu être rejouées : aucune vigilance orange de ce type dans l'archive.</p>
-        <h3>Règle d'arrêt</h3>
+        <h3 id="regle-d-arret">Règle d'arrêt</h3>
         <p>Pour une règle, on regarde ses scénarios clos dont le mot le plus haut atteint était « probable » ou au-dessus (les indécidables et les expirés ne comptent pas). Dès qu'il y en a au moins dix et que plus de la moitié ne sont pas arrivés, la règle est <strong>mise en revue</strong> : elle est signalée dans le bilan, puis corrigée ou retirée. Une règle corrigée repart d'une version neuve.</p>
-        <h3>Limites</h3>
+        <h3 id="limites">Limites</h3>
         <ul>
           <li>Données gratuites et ouvertes seulement ; une source payante ou fermée n'est jamais lue.</li>
           <li>Échelle du département : les scénarios portent sur un département ou sur la France, jamais sur une personne.</li>
@@ -269,7 +189,7 @@
           <li>Ce n'est pas une prévision : un scénario est une hypothèse à vérifier auprès des sources primaires, qui ne remplace ni les alertes officielles ni la vigilance Météo-France.</li>
           <li>Les crises qu'aucune règle n'avait vues sont comptées dans le bilan comme « crises manquées ». Le pourcentage d'un mot n'est affiché qu'à partir de 30 scénarios clos.</li>
         </ul>
-        <h2>Limites</h2>
+        <h2 id="limites-generales">Limites générales</h2>
         <ul>
           <li>La fraîcheur et la qualité dépendent des fournisseurs de données.</li>
           <li>Certains signaux sont inférentiels ou agrégés et demandent une validation humaine avant toute conclusion.</li>
@@ -277,10 +197,24 @@
           <li>Une source muette ou indisponible ne pèse pas sur l'indice : un domaine non couvert à un instant donné peut donc faire paraître la situation plus calme qu'elle n'est. L'état de chaque source est visible dans l'application.</li>
           <li>Les poids et seuils de l'indice sont des choix de conception documentés ci-dessus, pas des normes. Ils n'ont pas encore été confrontés à un historique de crises passées.</li>
         </ul>
-        <h2>Principe d'usage</h2>
+        <h2 id="principe-d-usage">Principe d'usage</h2>
         <p>Les informations affichées doivent être recoupées avec les sources primaires, les communiqués officiels et les médias de référence lorsque l'enjeu est éditorial, opérationnel, financier ou juridique.</p>
-      </section>
+        </article>
       </div>
     </main>
+    <footer class="site-foot">
+      <nav aria-label="Pied de page">
+        <a href="/">Accueil</a>
+        <a href="/about">À propos</a>
+        <a href="/methodology">Méthode</a>
+        <a href="/sources-quality">Sources et qualité</a>
+        <a href="/docs">Documentation</a>
+        <a href="/anticipation/note">Note du jour</a>
+        <a href="/anticipation/bilan">Bilan public</a>
+        <a href="/legal">Mentions légales</a>
+        <a href="/contact">Contact</a>
+      </nav>
+    </footer>
+    <script>if (matchMedia('(max-width: 900px)').matches) document.querySelector('.toc details').open = false;</script>
   </body>
 </html>
