@@ -2,6 +2,7 @@
 // Évalue les règles sur les signaux, applique le plancher des grilles, ouvre ou révise les scénarios (jamais de doublon : même règle,
 // même premier département, fenêtres qui se chevauchent). N'écrit rien : l'appelant enregistre `opened` et `revised` dans le registre.
 import { applyFloor, peakWordOf, WORDS, wordWhy } from './probability.js';
+import { calibrate } from './calibration.js';
 import { parisDay } from '../../../src/services/paris-day.js';
 import { RULES } from './rules/index.js';
 
@@ -131,8 +132,7 @@ export function evaluate(signals, registry, now, rules = RULES, unknown = []) {
     for (const c of candidates) {
       try {
         if (!c?.window?.from || !c.window.to || !c.evidence) throw new Error('candidat incomplet');
-        const word = applyFloor(/** @type {import('./probability.js').Word} */ (c.word), c.evidence);
-        const why = wordWhy(c.evidence);
+        const ruleWord = applyFloor(/** @type {import('./probability.js').Word} */ (c.word), c.evidence);
         const key = deptKey(c);
         // Partie déjà jugée (même règle, même département, scénario clos dont la fenêtre recoupe celle-ci) : jamais rouverte ni écrasée.
         // Une vigilance prolongée au-delà ouvre un nouveau scénario, pour la suite seulement (23/12/2026).
@@ -143,6 +143,11 @@ export function evaluate(signals, registry, now, rules = RULES, unknown = []) {
         const id = `${c.ruleId}:${key}:${c.window.from}`;
         if (closed.some((s) => s.id === id)) continue;
         const existing = before.find((s) => s.ruleId === c.ruleId && deptKey(s) === key && overlap(s.window, c.window));
+        // Mot recalé sur ce qui était jugé à l'ouverture de l'hypothèse : une clôture ailleurs ne la révise pas.
+        const { officialLevel, basculeHit } = c.evidence;
+        const tuned = calibrate(ruleWord, c.ruleId, state.values(), existing ? Date.parse(existing.openedAt) : now, officialLevel === 'orange' || officialLevel === 'rouge' || basculeHit);
+        const word = tuned.word;
+        const why = [wordWhy(c.evidence), ...(tuned.why ? [tuned.why] : [])].join(', ');
         if (existing) {
           // Une bascule déjà atteinte le reste, même si le signal qui l'a levée a disparu entre-temps.
           const bascules = c.bascules.map((b) => {
@@ -154,7 +159,7 @@ export function evaluate(signals, registry, now, rules = RULES, unknown = []) {
           void _evidence;
           // La fenêtre affichée suit l'échéance officielle mais garde son début ; le verdict, lui, porte sur `basis` (fenêtre annoncée).
           const window = { from: existing.window.from, to: c.window.to };
-          const next = { ...existing, ...fields, window, chain: normalizeChain(keepLowestLevels(existing.chain, normalizeChain(fields.chain))), bascules, word, peakWord: peakWordOf({ word, peakWord: peakWordOf(existing) }), why, id: existing.id, openedAt: existing.openedAt, status: existing.status, closedAt: existing.closedAt,
+          const next = { ...existing, ...fields, window, chain: normalizeChain(keepLowestLevels(existing.chain, normalizeChain(fields.chain))), bascules, word, peakWord: peakWordOf({ word, peakWord: peakWordOf(existing) }), ruleWord: peakWordOf({ word: ruleWord, peakWord: existing.ruleWord ?? peakWordOf(existing) }), why, id: existing.id, openedAt: existing.openedAt, status: existing.status, closedAt: existing.closedAt,
             outcomeNote: existing.outcomeNote, feedback: existing.feedback, revisedAt: nowIso };
           // Comparaison à la chaîne enregistrée normalisée : un scénario écrit avant la normalisation ne révise pas pour l'ordre seul.
           const was = { ...existing, chain: normalizeChain(existing.chain) };
@@ -170,7 +175,7 @@ export function evaluate(signals, registry, now, rules = RULES, unknown = []) {
           const chain = normalizeChain(fields.chain);
           // Ce qui a été annoncé, figé : le verdict ne lit que lui (closing.js), pas les preuves ni les échéances ajoutées ensuite.
           const basis = { window: { ...c.window }, chain: chain.map((l) => ({ ...l, text: '' })) };
-          pool.set(id, { ...fields, chain, basis, id, word, peakWord: word, why, openedAt: nowIso, revisedAt: nowIso, status: 'ouvert', closedAt: null, outcomeNote: null, feedback: { utile: 0, deja_su: 0, faux: 0 } });
+          pool.set(id, { ...fields, chain, basis, id, word, peakWord: word, ruleWord, why, openedAt: nowIso, revisedAt: nowIso, status: 'ouvert', closedAt: null, outcomeNote: null, feedback: { utile: 0, deja_su: 0, faux: 0 } });
           openedIds.add(id);
         }
       } catch (e) {

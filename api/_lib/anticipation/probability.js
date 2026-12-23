@@ -44,8 +44,8 @@ export function peakWordOf(s) {
   return b > a ? /** @type {string} */ (s.peakWord) : (s?.word ?? '');
 }
 
-/** @type {readonly Word[]} Seuls mots attribuables en v1, tant que le bilan n'a pas d'effectifs. */
-export const V1_WORDS = Object.freeze(['peu_probable', 'possibilite_reelle', 'probable', 'tres_probable']);
+/** @type {readonly Word[]} Mots attribués. « Très peu probable » vient seulement du recalage sur le bilan (calibration.js, 23/12/2026). */
+export const V1_WORDS = Object.freeze(['tres_peu_probable', 'peu_probable', 'possibilite_reelle', 'probable', 'tres_probable']);
 
 /** @type {Readonly<Record<Word, string>>} */
 export const WORD_LABEL = Object.freeze({

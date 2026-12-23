@@ -108,7 +108,7 @@ describe('pilote de l\u2019onglet Anticipation', () => {
     const wide = make(true, true);
     await wide.ctl.setActive(true);
     expect(wide.refits).toHaveLength(1);
-    expect(wide.mapEl.querySelectorAll('.anr-legend .anr-dot')).toHaveLength(4);
+    expect(wide.mapEl.querySelectorAll('.anr-legend .anr-dot')).toHaveLength(5);
     await wide.ctl.setActive(false);
     await wide.ctl.setActive(true);
     expect(wide.refits).toHaveLength(2); // à chaque entrée

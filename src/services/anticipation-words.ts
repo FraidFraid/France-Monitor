@@ -16,8 +16,8 @@ export const ALL_WORDS: readonly AnticipationWord[] = [
   'quasi_certain',
 ];
 
-/** Seuls mots attribuables en v1. */
-export const V1_WORDS: readonly AnticipationWord[] = ['peu_probable', 'possibilite_reelle', 'probable', 'tres_probable'];
+/** Mots attribués ; « très peu probable » vient seulement du recalage sur le bilan (23/12/2026). */
+export const V1_WORDS: readonly AnticipationWord[] = ['tres_peu_probable', 'peu_probable', 'possibilite_reelle', 'probable', 'tres_probable'];
 
 export const WORD_LABEL: Readonly<Record<AnticipationWord, string>> = {
   chance_infime: 'chance infime',
@@ -40,17 +40,18 @@ export const WORD_RANGE: Readonly<Record<AnticipationWord, string>> = {
   quasi_certain: '≥\u00a095\u00a0%',
 };
 
-/** Variable CSS de couleur par mot attribuable en v1 (les trois mots hors v1 n'ont pas de couleur propre). */
+/** Variable CSS de couleur par mot attribuable en v1 (les deux mots hors v1 n'ont pas de couleur propre). */
 export const WORD_COLOR_VAR: Readonly<Partial<Record<AnticipationWord, string>>> = {
   tres_probable: '--sev-red',
   probable: '--sev-orange',
   possibilite_reelle: '--sev-yellow',
   peu_probable: '--sev-blue',
+  tres_peu_probable: '--anr-w-tres-peu',
 };
 
 /**
- * Couleur de chaque mot sur l'échelle de la fiche, du gris (chance infime) au magenta (quasi certain). Les quatre mots attribuables
- * gardent leur couleur de carte ; les trois autres n'ont de couleur que sur l'échelle (variables --anr-w-* de main.css).
+ * Couleur de chaque mot sur l'échelle de la fiche, du gris (chance infime) au magenta (quasi certain). Les cinq mots attribuables
+ * gardent leur couleur de carte ; les deux autres n'ont de couleur que sur l'échelle (variables --anr-w-* de main.css).
  */
 export const SCALE_COLOR_VAR: Readonly<Record<AnticipationWord, string>> = {
   chance_infime: '--anr-w-infime',

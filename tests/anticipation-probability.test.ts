@@ -8,9 +8,9 @@ type Signal = Parameters<typeof countOrigins>[0][number];
 const none: Evidence = { origins: 0, hasOfficial: false, hasPublishedDeadline: false, officialLevel: null, basculeHit: false, precedentDay: null };
 
 describe('échelle', () => {
-  it('expose sept mots, quatre en v1, libellés et fourchettes exacts', () => {
+  it('expose sept mots, cinq attribués, libellés et fourchettes exacts', () => {
     expect(WORDS).toHaveLength(7);
-    expect(V1_WORDS).toEqual(['peu_probable', 'possibilite_reelle', 'probable', 'tres_probable']);
+    expect(V1_WORDS).toEqual(['tres_peu_probable', 'peu_probable', 'possibilite_reelle', 'probable', 'tres_probable']);
     expect(WORD_LABEL.chance_infime).toBe('chance infime');
     expect(WORD_LABEL.quasi_certain).toBe('quasi certain');
     expect(WORD_RANGE.probable).toBe('55\u00a0à\u00a075\u00a0%');

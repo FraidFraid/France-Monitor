@@ -22,6 +22,7 @@ import { parisDay } from '../../../src/services/paris-day.js';
  * @property {Array<{ text: string, signalIds: string[], levels?: Record<string, string|null> }>} chain
  * @property {string} word
  * @property {string} [peakWord] Mot le plus haut atteint (posé à l'ouverture, relevé par une révision, jamais abaissé) ; absent des anciens scénarios : `word`.
+ * @property {string} [ruleWord] Mot le plus haut proposé par la règle, avant recalage sur le bilan (calibration.js) ; absent avant le 23/12/2026 : `peakWord`.
  * @property {string} why
  * @property {{ window: { from: string, to: string }, chain: Array<{ text: string, signalIds: string[], levels?: Record<string, string|null> }> }} [basis] Fenêtre et preuves figées à l'ouverture, seules lues par le verdict (absent avant le 23/12/2026).
  * @property {string[]} unknowns

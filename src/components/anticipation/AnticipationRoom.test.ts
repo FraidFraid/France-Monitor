@@ -189,7 +189,7 @@ describe('AnticipationRoom', () => {
     room.destroy();
     const wide = document.createElement('div');
     const colored = new AnticipationRoom(wide);
-    expect(wide.querySelectorAll('.anr-legend .anr-dot')).toHaveLength(4);
+    expect(wide.querySelectorAll('.anr-legend .anr-dot')).toHaveLength(5);
     colored.destroy();
   });
 });

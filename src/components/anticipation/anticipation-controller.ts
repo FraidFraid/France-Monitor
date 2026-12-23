@@ -16,7 +16,7 @@ export const ANTICIPATION_POLL_MS = 60_000;
 
 /** Teintes de repli des jetons --sev-* (main.css), si la feuille de style n'est pas lisible. */
 const SEV_FALLBACK: Readonly<Record<string, string>> = {
-  '--sev-red': '#ff3b30', '--sev-orange': '#ff9500', '--sev-yellow': '#ffcc00', '--sev-blue': '#5ac8fa',
+  '--sev-red': '#ff3b30', '--sev-orange': '#ff9500', '--sev-yellow': '#ffcc00', '--sev-blue': '#5ac8fa', '--anr-w-tres-peu': '#7fa6c9',
 };
 
 /** Couleur hexadécimale d'un jeton CSS (MapLibre ne lit pas les variables CSS). */

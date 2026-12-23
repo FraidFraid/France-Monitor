@@ -64,6 +64,7 @@
   --sev-red: #ff3b30;
   --sev-purple: #af52de;
   --sev-blue: #5ac8fa;
+  --anr-w-tres-peu: #7fa6c9; /* « très peu probable » : liste, carte et échelle de l'anticipation */
   --sev-grey: #6b7280;
 
   /* Threat levels */
@@ -8556,7 +8557,7 @@ a.fiche-source, button.fiche-source { color: var(--text-accent); }
 .anr-dl-h { margin: 4px 12px 0; font-size: 10.5px; font-weight: 600; color: var(--text-secondary); }
 .anr-dl { margin: 2px 12px 8px; padding-left: 14px; font-size: 11.5px; color: var(--text-secondary); } .anr-dl li { margin: 2px 0; line-height: 1.35; }
 .anr-dl small { font-size: 10.5px; color: var(--text-muted); white-space: nowrap; }
-.anr-card { --anr-w-infime: #8e9aaf; --anr-w-tres-peu: #7fa6c9; --anr-w-certain: #e040a0; }
+.anr-card { --anr-w-infime: #8e9aaf; --anr-w-certain: #e040a0; }
 .anr-scale { display: flex; gap: 3px; margin: 10px 0 6px; }
 .anr-scale > span { --c: var(--text-muted); flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 5px; text-align: center;
   font-size: 10.5px; line-height: 1.2; padding: 0 1px 5px; border-radius: 5px; color: color-mix(in srgb, var(--c) 75%, var(--text-muted)); }
