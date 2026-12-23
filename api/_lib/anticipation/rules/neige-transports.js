@@ -74,18 +74,20 @@ const rule = {
     const from = Date.parse(scenario?.window?.from ?? ''), to = Date.parse(scenario?.window?.to ?? '');
     const dept = scenario?.zone?.dept?.[0];
     if (!Number.isFinite(from) || !Number.isFinite(to) || !dept) return null;
+    const opened = Date.parse(scenario?.openedAt ?? '');
+    const since = Number.isFinite(opened) ? Math.max(opened, from) : from;
     // Blocage ou perturbation déjà cités à l'ouverture : ils ont nourri l'hypothèse, ils ne la confirment pas.
     const cited = new Set((scenario.chain ?? []).flatMap((c) => (Array.isArray(c.signalIds) ? c.signalIds : [])));
     const hit = cleanSignals(signals).some((s) => {
       if (!inDept(s, dept) || cited.has(s.id)) return false;
-      if (isSnowPress(s)) { const t = at(s); return Number.isFinite(t) && t >= from && t <= to; }
+      if (isSnowPress(s)) { const t = at(s); return Number.isFinite(t) && t >= since && t <= to; }
       if (isRail(s)) { const w = span(s); return w !== null && w.from <= to && w.to >= from; }
       return false;
     });
     if (hit) return 'arrive';
     if (now <= to) return null;
     const unknown = Array.isArray(ctx.unknown) ? ctx.unknown : [];
-    return unknown.includes(PRESS_UNKNOWN) && unknown.includes(RAIL_UNKNOWN) ? 'indecidable' : 'pas_arrive';
+    return unknown.includes(PRESS_UNKNOWN) || unknown.includes(RAIL_UNKNOWN) ? 'indecidable' : 'pas_arrive';
   },
 };
 

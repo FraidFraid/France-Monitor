@@ -31,7 +31,7 @@ const rule = {
   version: 1,
   title: "Saturation des transports et de l'espace public autour du stade",
   domains: ['event', 'social', 'transport'],
-  arrivalTest: "Un événement de presse de sécurité ou social avec violences, ou une perturbation de transport, est relevé dans le département pendant la demi-journée du match.",
+  arrivalTest: "Un nouvel événement de presse de sécurité ou social avec violences, ou une nouvelle perturbation de transport, non cité à l'ouverture, est relevé dans le département pendant la demi-journée du match.",
   evaluate(signals, ctx) {
     const all = cleanSignals(signals);
     const matches = all.filter((s) => s.kind === 'evenement_sportif' && span(s));

@@ -1,7 +1,7 @@
 // api/_lib/anticipation/rules/tempete-reseaux.js : règle 2 (v1), vigilance vent ou orages orange/rouge × pannes électriques puis mobiles.
 // Texte fixé par gabarit ; la fenêtre est celle de l'échéance publiée par Météo-France.
 import { DEPT_NAMES } from '../../../_shared/departments.js';
-import { cleanSignals, evidenceOf, firstDept, inDept, inPlace, span } from './common.js';
+import { chainIds, cleanSignals, evidenceOf, firstDept, inDept, inPlace, span } from './common.js';
 
 export const RULE_ID = 'tempete-reseaux';
 /** Nom du relevé de pannes dans la liste `unknown` de toSignals. */
@@ -75,8 +75,10 @@ const rule = {
     const from = Date.parse(scenario?.window?.from ?? ''), to = Date.parse(scenario?.window?.to ?? '');
     const dept = scenario?.zone?.dept?.[0];
     if (!Number.isFinite(from) || !Number.isFinite(to) || !dept) return null;
+    // Une panne déjà citée à l'annonce a nourri l'hypothèse, elle ne la confirme pas.
+    const cited = chainIds(scenario);
     const hit = cleanSignals(signals).some((s) => {
-      if (!isElectric(s) || !inDept(s, dept) || (s.level !== 'orange' && s.level !== 'rouge')) return false;
+      if (cited.has(s.id) || !isElectric(s) || !inDept(s, dept) || (s.level !== 'orange' && s.level !== 'rouge')) return false;
       const w = span(s);
       return w !== null && w.from <= to && w.to >= from;
     });

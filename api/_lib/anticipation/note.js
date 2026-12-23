@@ -4,6 +4,7 @@ import { link, mkdir, readFile, unlink, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import process from 'node:process';
 import { parisDay } from '../../../src/services/paris-day.js';
+import { blindReason } from './blind.js';
 import { WORDS, WORD_LABEL } from './probability.js';
 
 /** @typedef {import('./registry.js').Scenario} Scenario */
@@ -13,6 +14,7 @@ import { WORDS, WORD_LABEL } from './probability.js';
  * @property {string} day
  * @property {string} generatedAt
  * @property {string} bluf
+ * @property {string|null} blind Source clé non lue : phrase qui remplace « rien à signaler » (absent des notes d'avant le 23/12/2026).
  * @property {string[]} degraded Relevés absents, périmés ou en erreur au tick qui a figé la note.
  * @property {Scenario[]} today
  * @property {Array<{ day: string, scenario: Scenario }>} week Le scénario le plus fort de chaque jour de J+1 à J+6.
@@ -49,11 +51,13 @@ export function buildNote(open, agenda, closedYesterday, now, degraded = []) {
   const parts = [];
   if (today[0]) parts.push(`Aujourd'hui : ${sentence(today[0])}.`);
   if (topWeek) parts.push(`Cette semaine : ${sentence(topWeek)}.`);
+  const blind = blindReason(degraded);
   const since = now - DAY_MS;
   return {
     day: parisDay(now), generatedAt: new Date(now).toISOString(),
     degraded: [...new Set((Array.isArray(degraded) ? degraded : []).filter((d) => typeof d === 'string'))],
-    bluf: parts.length ? parts.join(' ') : 'Aucun croisement détecté aujourd\'hui.',
+    blind,
+    bluf: [...(blind ? [blind] : []), ...parts].join(' ') || 'Aucun croisement détecté aujourd\'hui.',
     today, week,
     sinceYesterday: {
       opened: list.filter((s) => Date.parse(s.openedAt) >= since).sort(byStrength),

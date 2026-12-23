@@ -71,8 +71,17 @@ export const PRESS_UNKNOWN = 'Presse non lue';
 const DAY_MS = 86_400_000;
 /** Date de publication d'un signal (à défaut, d'observation), en ms. */
 export const publishedMs = (/** @type {Signal} */ s) => Date.parse(s.publishedAt ?? s.observedAt ?? '');
-const chainIds = (/** @type {{ chain?: Array<{ signalIds?: string[] }> }} */ scenario) =>
+/** Identifiants des signaux cités par un scénario. */
+export const chainIds = (/** @type {{ chain?: Array<{ signalIds?: string[] }> }} */ scenario) =>
   new Set((Array.isArray(scenario?.chain) ? scenario.chain : []).flatMap((c) => (Array.isArray(c?.signalIds) ? c.signalIds : [])));
+
+/**
+ * Identifiants des faits déjà publiés à l'instant `since`, d'après toutes leurs versions archivées. La date d'un événement de presse avance
+ * à chaque reprise : sans cela un fait ancien, repris pendant la fenêtre, passait pour un fait nouveau (23/12/2026).
+ * @param {Signal[]} signals
+ * @param {number} since
+ */
+export const knownBefore = (signals, since) => new Set(signals.filter((s) => publishedMs(s) <= since).map((s) => s.id));
 
 /**
  * Faits de presse des dernières 24 h qui peuvent fonder un scénario de la règle : ceux qu'un scénario antérieur de la même règle (fenêtre
@@ -108,8 +117,9 @@ export function newFactVerdict(scenario, signals, ctx, accept) {
   const all = cleanSignals(signals);
   const cited = chainIds(scenario);
   const since = Number.isFinite(opened) ? Math.max(opened, from) : from;
+  const known = knownBefore(all, since);
   const hit = all.some((s) => {
-    if (cited.has(s.id) || !accept(s, { all, cited })) return false;
+    if (cited.has(s.id) || known.has(s.id) || !accept(s, { all, cited })) return false;
     const t = publishedMs(s);
     return Number.isFinite(t) && t > since && t <= to;
   });

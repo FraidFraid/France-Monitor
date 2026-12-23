@@ -136,4 +136,13 @@ describe('lecture simplifiée : regroupement et résumé', () => {
     expect(help?.querySelector('summary')?.textContent).toBe('Comment lire cette page');
     expect(help?.open).toBe(false);
   });
+
+  it('source clé non lue : le résumé le dit, jamais « Rien à signaler »', () => {
+    const blind = 'Prévision suspendue : presse non lue.';
+    const empty = { ...FIXTURE, scenarios: [], agenda: FIXTURE.agenda.map((d) => ({ ...d, scenarioIds: [] })), blind };
+    const html = agendaHtml(empty, { selectedId: null, marks: new Map() });
+    expect(html).toContain(blind);
+    expect(html).toContain('Non évalué');
+    expect(html).not.toContain('Rien à signaler');
+  });
 });

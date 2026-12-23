@@ -130,7 +130,7 @@ describe('note de 7 h figée', () => {
     __resetAnticipationForTests();
     await tickAnticipation(NOW + 3_600_000, readers());
     expect(await readFile(path.join(dir, 'notes', '2026-11-04.json'), 'utf8')).toBe(first);
-    expect(JSON.parse(first).bluf).toBe('Aucun croisement détecté aujourd\'hui.');
+    expect(JSON.parse(first).bluf).toMatch(/^Prévision incomplète : Météo-France non lue\./); // readVigilance rend null
   });
 
   async function seedReview(version: number) {
