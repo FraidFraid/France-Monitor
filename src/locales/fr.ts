@@ -62,7 +62,7 @@ const fr = {
       title: "Dimanche, faut-il s’attendre à du vent à Marseille ?",
       body: "Le calendrier montre, jour par jour, ce qui est annoncé dans votre département. Pour le vent, la pluie et la canicule, il va plus loin : il compte combien de fois une prévision semblable a été suivie d’une vigilance.",
       point: "Les cases hachurées disent où les sources ne voient pas encore. Ce n’est jamais un « rien à signaler ».",
-      alt: "Calendrier des Bouches-du-Rhône sur 7 jours, avec 53 % de chances d’une vigilance vent dimanche 27 décembre.",
+      alt: "Calendrier des Bouches-du-Rhône sur 7 jours, avec 54 % de chances d’une vigilance vent dimanche 27 décembre.",
     },
     energy: {
       title: "Le courant tient-il ce soir ?",

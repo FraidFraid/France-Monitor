@@ -62,7 +62,7 @@ const en = {
       title: "Should Marseille expect strong wind on Sunday?",
       body: "The calendar shows, day by day, what is announced in your department. For wind, rain and heatwaves it goes further: it counts how often a similar forecast was followed by an official warning.",
       point: "Hatched cells show where sources cannot see yet. They never mean “nothing to report”.",
-      alt: "Seven-day calendar for Bouches-du-Rhône, with a 53% chance of a wind warning on Sunday 27 December.",
+      alt: "Seven-day calendar for Bouches-du-Rhône, with a 54% chance of a wind warning on Sunday 27 December.",
     },
     energy: {
       title: "Is the power supply holding tonight?",
