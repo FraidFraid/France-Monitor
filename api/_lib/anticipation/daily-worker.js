@@ -2,5 +2,6 @@
 // principal, elles bloqueraient toutes les réponses de l'API.
 import { parentPort, workerData } from 'node:worker_threads';
 import { runLearning } from './daily-learn.js';
+import { learnNetwork } from './network-learn.js';
 
-parentPort?.postMessage(runLearning(workerData.history, workerData.days, workerData.target));
+parentPort?.postMessage(workerData.task === 'network' ? learnNetwork(workerData.history, workerData.days, workerData.target) : runLearning(workerData.history, workerData.days, workerData.target));

@@ -3898,6 +3898,46 @@ export interface DailyQuestions {
   replay: DailyScore;
 }
 
+/** Réseau des effets en chaîne (/api/anticipation/network). `habits` suit l'ordre de `depts`. */
+export interface ChainNetwork {
+  madeAt: string;
+  /** Jours d'historique utilisables pour les liens. */
+  days: number;
+  depts: string[];
+  topics: Array<{ id: string; label: string }>;
+  links: ChainLink[];
+  habits: Record<string, number[]>;
+  places: Record<string, ChainPlaces>;
+  /** Causes en cours, 48 dernières heures. */
+  active: Array<{ cause: string; dept: string; at: string; title: string }>;
+  pressRead: boolean;
+}
+
+export interface ChainLink {
+  cause: string;
+  effect: string;
+  why: string;
+  where: 'ici' | 'region' | 'rail';
+  cases: number;
+  days: number;
+  hits: number;
+  usual: number;
+  lift: number;
+  proven: boolean;
+}
+
+export interface ChainPlaces {
+  pop: number;
+  urgences: Array<[string, number]>;
+  urgencesTotal: number;
+  ehpad: number;
+  ehpadPlaces: number;
+  seveso: number;
+  gares: Array<[string, number]>;
+  garesTotal: number;
+  rail: string[];
+}
+
 export interface AnticipationNote {
   day: string;
   generatedAt: string;

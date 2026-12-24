@@ -17,9 +17,9 @@ import { parisHour } from './note.js';
 /** @typedef {import('./daily-digest.js').Digest} Digest */
 /** @typedef {import('./daily-digest.js').Article} Article */
 
-const DIR = () => path.join(process.env.ANTICIPATION_DIR || '/var/lib/francemonitor/data/anticipation', 'questions');
+export const DIR = () => path.join(process.env.ANTICIPATION_DIR || '/var/lib/francemonitor/data/anticipation', 'questions');
 /** Jours d'historique gardés pour apprendre, et jours relus en base au plus en un passage. */
-const KEEP_DAYS = 180;
+export const KEEP_DAYS = 180;
 const MAX_READ = 90;
 /** Une journée est définitive six heures après sa fin : les articles tardifs sont alors relevés. */
 const SETTLE_MS = 6 * 3_600_000;
@@ -27,11 +27,11 @@ const RETRY_MS = 15 * 60_000;
 const DAY_RE = /^\d{4}-\d{2}-\d{2}$/;
 
 const errMsg = (/** @type {unknown} */ e) => (e instanceof Error ? e.message : String(e));
-const readJson = async (/** @type {string} */ file) => { try { return JSON.parse(await readFile(file, 'utf8')); } catch { return null; } };
+export const readJson = async (/** @type {string} */ file) => { try { return JSON.parse(await readFile(file, 'utf8')); } catch { return null; } };
 const listDays = async (/** @type {string} */ dir) => (await readdir(dir).catch(() => [])).filter((f) => f.endsWith('.json')).map((f) => f.slice(0, 10)).filter((d) => DAY_RE.test(d)).sort();
 
 /** Écriture atomique. `once` : une annonce déjà figée n'est jamais remplacée. */
-async function write(/** @type {string} */ file, /** @type {unknown} */ value, once = false) {
+export async function write(/** @type {string} */ file, /** @type {unknown} */ value, once = false) {
   await mkdir(path.dirname(file), { recursive: true });
   const tmp = `${file}.${process.pid}.tmp`;
   await writeFile(tmp, `${JSON.stringify(value)}\n`, 'utf8');
@@ -44,7 +44,7 @@ async function write(/** @type {string} */ file, /** @type {unknown} */ value, o
 }
 
 /** Articles parus dans l'intervalle, tels que la base les a. @returns {Promise<Article[]>} */
-async function readArticles(/** @type {number} */ from, /** @type {number} */ to) {
+export async function readArticles(/** @type {number} */ from, /** @type {number} */ to) {
   const url = process.env.DATABASE_URL;
   if (!url) throw new Error('base de presse non configurée');
   const rows = await openDb(url).query('SELECT id, title, published_at, lat, lon, event_id FROM news_items WHERE published_at >= $1 AND published_at < $2', [new Date(from).toISOString(), new Date(to).toISOString()]);
@@ -64,8 +64,13 @@ export function cardFor(/** @type {any} */ vigilance, /** @type {string} */ day)
 
 /** @returns {Promise<ReturnType<typeof import('./daily-learn.js').runLearning>>} */
 function learnApart(/** @type {any} */ history, /** @type {string[]} */ days, /** @type {string} */ target) {
+  return apart({ history, days, target });
+}
+
+/** Calcul long dans un fil séparé. @param {any} workerData @returns {Promise<any>} */
+export function apart(workerData) {
   return new Promise((resolve, reject) => {
-    const w = new Worker(new URL('./daily-worker.js', import.meta.url), { workerData: { history, days, target } });
+    const w = new Worker(new URL('./daily-worker.js', import.meta.url), { workerData });
     w.once('message', resolve);
     w.once('error', reject);
     w.once('exit', (code) => { if (code !== 0) reject(new Error(`apprentissage interrompu (${code})`)); });
@@ -73,7 +78,7 @@ function learnApart(/** @type {any} */ history, /** @type {string[]} */ days, /*
 }
 
 /** Journées connues : l'historique livré avec le code, puis celles relevées sur ce serveur. @returns {Promise<{ days: Map<string, Digest>, cards: Map<string, any> }>} */
-async function known(/** @type {string} */ root, /** @type {string} */ from) {
+export async function known(/** @type {string} */ root, /** @type {string} */ from) {
   const { SEED } = await import('./daily-seed-data.js');
   const days = new Map(Object.entries(/** @type {Record<string, Digest>} */ (SEED.days)));
   const cards = new Map(Object.entries(/** @type {Record<string, any>} */ (SEED.cards)));

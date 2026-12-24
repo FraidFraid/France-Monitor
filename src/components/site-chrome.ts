@@ -3,7 +3,7 @@
 import '../styles/site-chrome.css';
 
 const NAV: ReadonlyArray<readonly [string, string]> = [
-  ['/about', 'À propos'], ['/methodology', 'Méthode'], ['/sources-quality', 'Sources et qualité'], ['/docs', 'Documentation'],
+  ['/anticipation/chaine', 'Effets en chaîne'], ['/about', 'À propos'], ['/methodology', 'Méthode'], ['/sources-quality', 'Sources et qualité'], ['/docs', 'Documentation'],
 ];
 const FOOT: ReadonlyArray<readonly [string, string]> = [
   ['/', 'Accueil'], ...NAV, ['/anticipation/note', 'Note du jour'], ['/anticipation/bilan', 'Bilan public'], ['/legal', 'Mentions légales'], ['/contact', 'Contact'],

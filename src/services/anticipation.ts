@@ -9,6 +9,7 @@ import type {
   AnticipationNote,
   AnticipationNowResponse,
   AnticipationVote,
+  ChainNetwork,
   DailyQuestions,
   OutlookResponse,
 } from '../types/index.ts';
@@ -56,6 +57,11 @@ export async function fetchOutlook(): Promise<OutlookResponse> {
   const body = await getJson<OutlookResponse>('outlook', 'anticipation-outlook');
   if (!body) throw new Error('perspectives : réponse vide');
   return body;
+}
+
+/** Réseau des effets en chaîne ; null tant que le serveur ne l'a pas calculé. */
+export async function fetchChainNetwork(): Promise<ChainNetwork | null> {
+  return getJson<ChainNetwork>('network', 'anticipation-network', true);
 }
 
 /** Questions du lendemain ; null avant la première annonce. */

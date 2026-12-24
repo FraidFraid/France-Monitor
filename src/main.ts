@@ -57,11 +57,12 @@ function shouldRenderLanding(): boolean {
 }
 
 /** Pages publiques de l'anticipation (04/11/2026), chargées à la demande : note de 7 h et bilan. */
-function anticipationPage(): 'note' | 'bilan' | 'rejeu' | null {
+function anticipationPage(): 'note' | 'bilan' | 'rejeu' | 'chaine' | null {
   const { pathname } = new URL(window.location.href);
   if (pathname === '/anticipation/note') return 'note';
   if (pathname === '/anticipation/bilan') return 'bilan';
   if (pathname === '/anticipation/rejeu') return 'rejeu';
+  if (pathname === '/anticipation/chaine') return 'chaine';
   return null;
 }
 
@@ -79,6 +80,8 @@ void initI18n().then(() => {
       void import('./AnticipationBilanPage.ts').then((m) => m.renderAnticipationBilanPage(container));
     } else if (anticipation === 'rejeu') {
       void import('./AnticipationRejeuPage.ts').then((m) => m.renderAnticipationRejeuPage(container));
+    } else if (anticipation === 'chaine') {
+      void import('./ChainPage.ts').then((m) => m.renderChainPage(container));
     } else if (shouldRenderSourcesQuality()) {
       renderSourcesQualityPage(container);
     } else if (shouldRenderLanding()) {

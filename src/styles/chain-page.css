@@ -1,0 +1,38 @@
+/* src/styles/chain-page.css : effets en chaîne (/anticipation/chaine, 24/12/2026). L'arbre est une vraie liste imbriquée : horizontale sur grand
+   écran, en retrait sur téléphone. Préfixe : ch-. */
+.ch-ask label { display: block; font-size: 20px; font-weight: 600; margin-bottom: 8px; }
+.ch-line { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 8px; }
+.ch-line input { flex: 1 1 260px; }
+.ch-line select { flex: 1 1 220px; }
+.ch-line input, .ch-line select, .ch-line button { min-width: 0; min-height: 44px; padding: 0 12px; font: inherit; font-size: 16px; border-radius: 8px; border: 1px solid var(--border-color-light, #3a3a4e); background: var(--bg-surface); color: var(--text-primary); }
+.ch-line button { background: var(--v2-brand, #4bfc94); border-color: transparent; color: #06130c; font-weight: 600; cursor: pointer; }
+.ch-line input::placeholder { color: var(--text-secondary); }
+.ch-part { margin-top: 36px; }
+.ch-part h2 { font-size: 20px; letter-spacing: -0.01em; margin: 0 0 4px; }
+.ch-detail { font-size: 11.5px; color: var(--text-secondary); margin-top: 6px; }
+.ch-spread { max-width: 72ch; margin: 16px 0 0; font-size: 13px; color: var(--text-secondary); }
+.ch-spread b { color: var(--text-primary); }
+.ch-tree { display: flex; align-items: center; margin-top: 16px; }
+.ch-tree ul { list-style: none; margin: 0; padding: 0 0 0 36px; flex: 1; min-width: 0; }
+.ch-tree li { position: relative; display: flex; align-items: center; padding: 5px 0; }
+.ch-tree li::before { content: ''; position: absolute; left: -18px; width: 18px; top: 50%; border-top: 1px solid var(--border-color-light, #3a3a4e); }
+.ch-tree li::after { content: ''; position: absolute; left: -18px; top: 0; bottom: 0; border-left: 1px solid var(--border-color-light, #3a3a4e); }
+.ch-tree li:first-child::after { top: 50%; } .ch-tree li:last-child::after { bottom: 50%; } .ch-tree li:only-child::after { display: none; }
+.ch-node { position: relative; flex: 0 0 300px; box-sizing: border-box; padding: 10px 12px; border-radius: 8px; background: var(--bg-surface); border: 1px solid var(--border-color-light, #3a3a4e); }
+.ch-node:not(:last-child)::after { content: ''; position: absolute; left: 100%; width: 18px; top: 50%; border-top: 1px solid var(--border-color-light, #3a3a4e); }
+.ch-node strong { display: block; font-size: 13.5px; } .ch-node > span { display: block; font-size: 12px; color: var(--text-secondary); }
+.ch-node.is-cause { flex-basis: 210px; background: var(--v2-brand, #4bfc94); border-color: transparent; color: #06130c; } .ch-node.is-cause > span { color: inherit; }
+.ch-node.is-open { background: transparent; border-style: dashed; }
+.ch-val { display: flex; align-items: baseline; gap: 8px; margin-top: 4px; } .ch-val b { font-size: 18px; font-variant-numeric: tabular-nums; } .ch-val em { font-style: normal; font-size: 12.5px; } .ch-val small { font-size: 11.5px; color: var(--text-secondary); }
+.ch-active { list-style: none; margin: 12px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(330px, 1fr)); gap: 0 28px; }
+.ch-active button { width: 100%; padding: 12px 0; text-align: left; font: inherit; color: inherit; background: none; border: 0; border-top: 1px solid var(--border-color, #2a2a3e); cursor: pointer; }
+.ch-active strong, .ch-active span { display: block; } .ch-active strong { font-size: 13.5px; } .ch-active span { font-size: 12.5px; color: var(--text-secondary); overflow-wrap: anywhere; } .ch-active .ch-next { color: var(--text-primary); margin-top: 3px; }
+.ch-active button:hover strong { color: var(--v2-brand, #4bfc94); }
+@media (max-width: 1080px) {
+  .ch-tree, .ch-tree li { display: block; }
+  .ch-tree ul { padding-left: 22px; }
+  .ch-tree li::before { left: -12px; width: 12px; top: 32px; }
+  .ch-tree li::after, .ch-tree li:first-child::after { left: -12px; top: 0; bottom: 0; } .ch-tree li:last-child::after, .ch-tree li:only-child::after { display: block; bottom: auto; height: 32px; }
+  .ch-node:not(:last-child)::after { display: none; }
+  .ch-active { grid-template-columns: minmax(0, 1fr); }
+}

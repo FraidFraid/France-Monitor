@@ -8,6 +8,7 @@ export const ROUTES = {
   '/api/anticipation/bilan': () => import('./_handlers/anticipation/bilan.js'),
   '/api/anticipation/feedback': () => import('./_handlers/anticipation/feedback.js'),
   '/api/anticipation/mail': () => import('./_handlers/anticipation/mail.js'),
+  '/api/anticipation/network': () => import('./_handlers/anticipation/network.js'),
   '/api/anticipation/note': () => import('./_handlers/anticipation/note.js'),
   '/api/anticipation/now': () => import('./_handlers/anticipation/now.js'),
   '/api/anticipation/outlook': () => import('./_handlers/anticipation/outlook.js'),
