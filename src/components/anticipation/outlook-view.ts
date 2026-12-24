@@ -32,9 +32,10 @@ export function announcedToday(o: OutlookResponse | null): string[] {
 }
 
 /** Département gardé par ce navigateur ; chaîne vide : France entière. */
-export function readOutlookDept(): string {
+/** `fallback` : département du premier lieu suivi, tant que le lecteur n'a rien choisi (« Toute la France » est un choix). */
+export function readOutlookDept(fallback = ''): string {
   try {
-    const v = localStorage.getItem(DEPT_KEY) ?? '';
+    const v = localStorage.getItem(DEPT_KEY) ?? fallback;
     return DEPARTEMENT_CODES.includes(v) ? v : '';
   } catch {
     return '';

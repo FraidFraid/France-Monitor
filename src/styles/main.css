@@ -8623,6 +8623,11 @@ a.fiche-source, button.fiche-source { color: var(--text-accent); }
 .anr-alerts button[aria-pressed='true'] { color: var(--text-primary); border-color: var(--border-color); }
 .anr-places-box :is(input, button, summary):focus-visible { outline: 2px solid var(--v2-brand, #4bfc94); outline-offset: 1px; }
 .anr-mine { margin: 0 0 8px; padding: 8px 10px; background: var(--bg-surface); border: 1px solid var(--border-color); border-radius: 8px; }
+.anr-mysum { margin: 0 0 6px; padding: 0 0 8px; border-bottom: 1px solid var(--border-color); }
+.anr-minelink { margin: 2px 10px 0; padding: 4px 0; font: inherit; font-size: 12px; font-weight: 600; color: var(--v2-brand, #4bfc94); background: none; border: 0; cursor: pointer; }
+.anr-minelink:hover { text-decoration: underline; } .anr-minelink:focus-visible { outline: 2px solid var(--v2-brand, #4bfc94); outline-offset: 1px; }
+.anr-places-box:focus { outline: none; } .anr-adding { margin: 0 0 6px; }
+.anr-adding > summary { cursor: pointer; padding: 4px 0; font-size: 12px; font-weight: 600; color: var(--v2-brand, #4bfc94); }
 .anr-mine-h { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; }
 .anr-mine-h small { flex: 1; min-width: 40%; } .anr-mine-h button { font: inherit; font-size: 11px; padding: 2px 4px; border: 0; background: none; color: var(--text-muted); cursor: pointer; }
 .anr-mine-h button:hover { color: var(--text-primary); text-decoration: underline; }

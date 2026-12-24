@@ -3,7 +3,7 @@
 import type { OutlookDomain, OutlookResponse } from '../../types/index.ts';
 import { loadDepartementIndex } from '../../services/departement-lookup.ts';
 import { MAX_PLACES, MAX_TRIPS, locate, readMyPlaces, readSeen, routeBetween, saveMyPlaces, saveSeen, seenKey, targetsOf, threatsTo, type MyPlaces, type Threat } from '../../services/my-places.ts';
-import { newAlerts, notificationsSupported, readWatch, saveWatch, showAlert } from '../../services/places-watch.ts';
+import { isUrgent, newAlerts, notificationsSupported, readWatch, saveWatch, showAlert } from '../../services/places-watch.ts';
 import { escapeHtml } from '../france-intel-events.ts';
 import { weekdayOf } from '../layer-panel/format.ts';
 import { oddsText } from './outlook-view.ts';
@@ -26,7 +26,28 @@ function threatHtml(t: Threat, isNew: boolean, trip: boolean): string {
     + `${t.factor.odds ? `<br><small class="anr-odds">${escapeHtml(oddsText(t.factor))}</small>` : ''}${todo ? `<br><small>À faire : ${escapeHtml(todo)}</small>` : ''}</li>`;
 }
 
-export interface MyPlacesOptions { fetchImpl?: typeof fetch }
+/** Résumé en tête de l'agenda (24/12/2026) : un bouton par lieu touché par une annonce sérieuse, qui mène au bloc détaillé. Vide sans lieu suivi. */
+export function mineSummaryHtml(data: MyPlaces, o: OutlookResponse | null): string {
+  const targets = targetsOf(data);
+  if (targets.length === 0) return '';
+  const rows = !o ? [] : targets.flatMap((target) => {
+    const urgent = threatsTo(target, o).filter((t) => isUrgent(t) && t.factor.standing !== true);
+    const first = urgent[0];
+    if (!first) return [];
+    const others = urgent.length - 1;
+    return [`<button type="button" class="anr-item" data-mine><span class="anr-row"><span class="anr-where">${escapeHtml(target.name)}</span></span>`
+      + `<span class="anr-what">${escapeHtml(`${when(first.factor.days)} : ${first.factor.title}${others > 0 ? `, et ${others} autre${others > 1 ? 's' : ''}` : ''}`)}</span></button>`];
+  });
+  const calm = !o ? 'Annonces pas encore lues.' : 'Rien d\u2019urgent annoncé par les sources lues.';
+  return `<section class="anr-mysum"><h2>Mes lieux</h2>${rows.join('') || `<p class="anr-hint">${calm}</p>`}`
+    + '<button type="button" class="anr-minelink" data-mine>Voir le détail de mes lieux</button></section>';
+}
+
+export interface MyPlacesOptions {
+  fetchImpl?: typeof fetch;
+  /** Lieu ou trajet ajouté ou retiré. */
+  onChange?: () => void;
+}
 
 export class MyPlacesPanel {
   readonly el = document.createElement('section');
@@ -40,11 +61,14 @@ export class MyPlacesPanel {
   /** Vu avant cette visite : reste figé, pour que « NOUVEAU » ne s'efface pas à la relève suivante. */
   private readonly seen = readSeen();
   private readonly fetchImpl: typeof fetch;
+  private readonly onChange: () => void;
   private busy = false;
 
   constructor(options: MyPlacesOptions = {}) {
     this.fetchImpl = options.fetchImpl ?? ((...args) => fetch(...args));
+    this.onChange = options.onChange ?? (() => undefined);
     this.el.className = 'anr-out anr-places-box';
+    this.el.tabIndex = -1;
     this.form.innerHTML = '<input name="name" maxlength="40" placeholder="Nom (ex. Dépôt)" aria-label="Nom du site" required>'
       + '<input name="address" maxlength="200" placeholder="Adresse ou commune" aria-label="Adresse du site" required autocomplete="off"><button type="submit">Ajouter le site</button>';
     this.status.className = 'anr-hint';
@@ -54,7 +78,13 @@ export class MyPlacesPanel {
     const note = document.createElement('p');
     note.className = 'anr-hint';
     note.textContent = 'Vos lieux restent dans ce navigateur. L\u2019adresse est placée par l\u2019IGN, qui calcule aussi les trajets.';
-    this.el.append(title, this.list, this.form, this.tripForm, this.alertBox, this.status, note);
+    // Ouvert tant qu'aucun lieu n'est suivi, replié ensuite : la saisie ne repousse plus la fiche.
+    const adding = document.createElement('details');
+    adding.className = 'anr-adding';
+    adding.open = this.data.places.length === 0;
+    adding.innerHTML = '<summary>Ajouter un site ou un trajet</summary>';
+    adding.append(this.form, this.tripForm, note);
+    this.el.append(title, this.list, adding, this.status, this.alertBox);
     this.alertBox.addEventListener('click', (ev) => { if (ev.target instanceof HTMLButtonElement) void this.toggleAlerts(); });
     this.form.addEventListener('submit', (ev) => { ev.preventDefault(); void this.addPlace(); });
     this.tripForm.addEventListener('submit', (ev) => { ev.preventDefault(); void this.addTrip(); });
@@ -67,6 +97,9 @@ export class MyPlacesPanel {
     this.renderList();
   }
 
+  /** Lieux suivis en ce moment, même si le navigateur refuse de les enregistrer. */
+  current(): MyPlaces { return this.data; }
+
   update(o: OutlookResponse | null): void {
     this.outlook = o;
     this.renderList();
@@ -78,6 +111,7 @@ export class MyPlacesPanel {
     this.renderTripForm();
     this.renderAlerts();
     this.renderList();
+    this.onChange();
   }
 
   private async run(pending: string, job: () => Promise<void>): Promise<void> {

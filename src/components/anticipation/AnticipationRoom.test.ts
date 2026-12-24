@@ -224,3 +224,62 @@ describe('jour d’ouverture', () => {
     room.destroy();
   });
 });
+
+describe('mes lieux d’abord', () => {
+  const KEY = 'fm.anticipation.lieux.v1';
+  const follow = (): void => { localStorage.setItem(KEY, JSON.stringify({ places: [{ id: 'p1', name: 'Dépôt <1>', address: 'Lyon', lon: 4.83, lat: 45.76, dept: '69' }], trips: [] })); };
+  const factor = (id: string, level: 'jaune' | 'orange', title: string) => ({ id, domain: 'meteo' as const, dept: ['69'], days: ['2026-11-04'], level, title, detail: null, source: 'Météo-France' });
+  const outlook = (factors: ReturnType<typeof factor>[]) => ({ generatedAt: `g${factors.length}`, days: ['2026-11-04'], coverage: [], factors, cells: [], undated: [], usual: {}, sites: { total: 0, items: [] } });
+  const first = (host: HTMLElement): Element | null => host.querySelector('.anr-side')?.firstElementChild ?? null;
+
+  it('sans lieu suivi, rien ne change', () => {
+    const host = document.createElement('div');
+    const room = new AnticipationRoom(host);
+    room.setData(FIXTURE);
+    expect(host.querySelector('.anr-mysum')).toBeNull();
+    expect(first(host)?.classList.contains('anr-places-box')).toBe(false);
+    expect(host.querySelector<HTMLDetailsElement>('.anr-adding')?.open).toBe(true);
+    room.destroy();
+  });
+
+  it('avec un lieu : résumé en tête, bloc devant ; une hypothèse choisie passe devant, le résumé y ramène', () => {
+    follow();
+    const host = document.createElement('div');
+    const room = new AnticipationRoom(host);
+    const shown: string[] = [];
+    room.onReveal((w) => shown.push(w));
+    room.setData(FIXTURE);
+    expect(host.querySelector<HTMLDetailsElement>('.anr-adding')?.open).toBe(false);
+    expect(host.querySelector('.anr-mysum')?.textContent).toContain('pas encore lues');
+    room.setOutlook(outlook([factor('vent', 'orange', 'Vent violent'), factor('pluie', 'jaune', 'Pluie')]));
+    const row = host.querySelector<HTMLElement>('.anr-mysum .anr-item');
+    expect(row?.textContent).toContain('Dépôt <1>');
+    expect(row?.textContent).toMatch(/Vent violent$/);
+    expect(first(host)?.classList.contains('anr-places-box')).toBe(true);
+    host.querySelector<HTMLElement>('.anr-agenda [data-scenario="sc-carburant"]')?.click();
+    expect(first(host)?.querySelector('.anr-card')).not.toBeNull();
+    host.querySelector<HTMLElement>('.anr-mysum [data-mine]')?.click();
+    expect(first(host)?.classList.contains('anr-places-box')).toBe(true);
+    expect(shown).toEqual(['card', 'card']);
+    room.destroy();
+  });
+
+  it('un niveau jaune seul n’est pas urgent ; retirer le lieu retire le résumé', () => {
+    follow();
+    const host = document.createElement('div');
+    const room = new AnticipationRoom(host);
+    room.setData(FIXTURE);
+    room.setOutlook(outlook([factor('pluie', 'jaune', 'Pluie')]));
+    expect(host.querySelector('.anr-mysum')?.textContent).toContain('Rien d\u2019urgent');
+    host.querySelector<HTMLElement>('[data-remove="p1"]')?.click();
+    expect(host.querySelector('.anr-mysum')).toBeNull();
+    room.destroy();
+  });
+
+  it('département du premier lieu proposé, sans remplacer « Toute la France » choisi', async () => {
+    const { readOutlookDept, rememberOutlookDept } = await import('./outlook-view.ts');
+    expect(readOutlookDept('69')).toBe('69');
+    rememberOutlookDept('');
+    expect(readOutlookDept('69')).toBe('');
+  });
+});

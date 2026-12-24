@@ -10,7 +10,7 @@ import { beginAnticipationVisit, recordAnticipationVisit, type AnticipationVisit
 import { escapeHtml } from '../france-intel-events.ts';
 import { weekdayOf } from '../layer-panel/format.ts';
 import { agendaHtml, dayLabel, visitMarks } from './agenda-view.ts';
-import { MyPlacesPanel } from './my-places-panel.ts';
+import { MyPlacesPanel, mineSummaryHtml } from './my-places-panel.ts';
 import { announcedToday, outlookHtml, readOutlookDept, rememberOutlookDept } from './outlook-view.ts';
 import { BETA_TEXT, scenarioHtml, type FeedbackState } from './scenario-view.ts';
 
@@ -64,10 +64,10 @@ export class AnticipationRoom {
   /** Fiche de l'hypothèse, puis perspectives du département : deux blocs, pour qu'une relève de l'un ne redessine pas l'autre. */
   private readonly cardBody = document.createElement('div');
   private readonly outlookEl = document.createElement('section');
-  private readonly mine = new MyPlacesPanel();
+  private readonly mine = new MyPlacesPanel({ onChange: () => { this.renderAgenda(); } });
   private outlook: OutlookResponse | null = null;
   private outlookState: 'loading' | 'ok' | 'failed' = 'loading';
-  private dept: string = readOutlookDept();
+  private dept: string = readOutlookDept(this.mine.current().places[0]?.dept);
   private data: AnticipationNowResponse | null = null;
   private day: string | null = null;
   private picked: string | null = null;
@@ -104,7 +104,9 @@ export class AnticipationRoom {
     this.card.className = columns ? 'fm-v2-fiche anr-col anr-side' : 'anr-col anr-side';
     this.card.setAttribute('aria-label', 'Fiche de l\'hypothèse et perspectives');
     this.outlookEl.className = 'anr-out';
-    this.card.append(this.cardBody, this.mine.el, this.outlookEl);
+    // Qui suit des lieux ouvre l'onglet dessus ; une hypothèse choisie repasse devant.
+    if (this.mine.current().places.length > 0) this.card.append(this.mine.el, this.cardBody, this.outlookEl);
+    else this.card.append(this.cardBody, this.mine.el, this.outlookEl);
     this.outlookEl.addEventListener('change', (ev) => {
       if (!(ev.target instanceof HTMLSelectElement)) return;
       this.dept = ev.target.value;
@@ -270,12 +272,16 @@ export class AnticipationRoom {
     this.cardFor = id;
   }
 
+  private renderAgenda(): void {
+    AnticipationRoom.swap(this.agenda, mineSummaryHtml(this.mine.current(), this.outlook)
+      + agendaHtml(this.data, { selectedId: this.current()?.id ?? null, marks: visitMarks(this.data?.scenarios ?? [], this.visit), announced: announcedToday(this.outlook) }));
+  }
+
   private render(): void {
     this.placeBelowPills();
     const d = this.data;
     const today = d?.agenda[0]?.day ?? '';
-    const s = this.current();
-    AnticipationRoom.swap(this.agenda, agendaHtml(d, { selectedId: s?.id ?? null, marks: visitMarks(d?.scenarios ?? [], this.visit), announced: announcedToday(this.outlook) }));
+    this.renderAgenda();
     this.renderCard();
     this.renderOutlook();
     const n = this.dayIds().length;
@@ -310,6 +316,13 @@ export class AnticipationRoom {
       this.dayCb?.(day);
       return;
     }
+    if (target.closest('[data-mine]')) {
+      this.card.prepend(this.mine.el);
+      this.card.scrollTop = 0;
+      this.revealCb?.('card');
+      this.mine.el.focus();
+      return;
+    }
     const vote = target.closest<HTMLElement>('button[data-vote]')?.dataset.vote;
     const s = this.current();
     if (isVote(vote)) {
@@ -331,6 +344,8 @@ export class AnticipationRoom {
       const moved = own !== undefined && !this.dayIds().includes(picked.id);
       if (moved) this.day = own;
       this.picked = picked.id;
+      this.card.prepend(this.cardBody);
+      this.card.scrollTop = 0;
       this.render();
       if (moved) this.dayCb?.(own);
       this.focusCb?.(picked);
