@@ -41,7 +41,7 @@ export interface MaritimeLiveInput {
   lastMessageAt: number | null;
   /** Base de la Marine nationale avec positions (getMilitaryShips). */
   navy: readonly MilitaryShip[];
-  /** Trafic vivant dans les eaux françaises (getAllLiveTraffic, 10 min). */
+  /** Trafic vivant dans les eaux françaises (getAllLiveTraffic, 20 min). */
   traffic: readonly MilitaryShip[];
   search: string;
   territory: FrenchMaritimeTerritoryCode | 'all';
@@ -143,7 +143,7 @@ function navySection(live: MaritimeLiveInput, state: LiveState, now: number, ope
     id: 'navy', title: 'Marine nationale', collapsible: true, open: open('navy', true),
     summary: escapeHtml(`${plural(atSea, 'en mer suivi', 'en mer suivis')} · ${plural(live.navy.length, 'navire')}`),
     html: toolbar(live, false) + paged(ships, live, state, now, 'Aucun navire de la Marine nationale pour ce choix.')
-      + note('Navires de la Marine nationale identifiés par leur MMSI ; sans position AIS depuis 10 minutes, position de référence au port d’attache.'),
+      + note('Navires de la Marine nationale identifiés par leur MMSI ; sans position AIS depuis 20 minutes, position de référence au port d’attache.'),
   };
 }
 

@@ -244,7 +244,7 @@ export const MARITIME_TRAFFIC_LEGEND: LegendCategory = {
     { id: 'sea-signal', label: 'Signalement : autre navire', color: levelHex('orange'), shape: 'ring' },
     { id: 'sea-anchorage', label: 'Mouillage devant un port (surface : navires)', color: CAT_PORT_HEX, shape: 'circle' },
   ],
-  source: { label: 'AIS (aisstream.io, relais du serveur)', url: 'https://aisstream.io' },
+  source: { label: 'Contient des données d’Open Waters AIS, ODbL 1.0, et des contributeurs d’AISHub. Ne pas utiliser pour naviguer', url: 'https://openwaters.io/ais/' },
   refresh: { label: `Positions en continu, synthèse toutes les 2${NBSP}min` },
   notes: [
     'Eaux françaises : métropole et Corse.',

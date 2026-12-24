@@ -61,7 +61,7 @@ describe('messages aisstream réels (3 octobre 2026, 15 h 19)', () => {
   });
 });
 
-describe('instantané (eaux françaises, vus depuis 10 min)', () => {
+describe('instantané (eaux françaises, vus depuis 15 min)', () => {
   const s = trackerWithFixture().snapshot(LAST + 1000);
   it('navires, pavillon français, part typée, dernière réception', () => {
     expect(s).toMatchObject({ vessels: 43, frenchFlag: 23, typedShare: 40, lastMessageAt: '2026-10-03T13:19:48.822Z', at: '2026-10-03T13:19:49.822Z' });
@@ -86,12 +86,12 @@ describe('instantané (eaux françaises, vus depuis 10 min)', () => {
       ['FAITHFUL WARRIOR', 'petrolier', 5.8], ['AN HAI WAN', 'petrolier', 6.5], ['LAKSHMI', 'petrolier', 9.1],
     ]);
   });
-  it('au-delà de 10 min sans message : plus compté ; panne nommée sans effacer la date de dernière réception', () => {
+  it('au-delà de 15 min sans message : plus compté ; panne nommée sans effacer la date de dernière réception', () => {
     const later = trackerWithFixture();
-    expect(later.snapshot(LAST + 11 * 60_000).vessels).toBe(0);
-    const r = snapshotResponse(later, LAST + 11 * 60_000, { hasKey: true, upstreamOpen: false });
-    expect([r.vessels, r.lastMessageAt, r.errors]).toEqual([0, '2026-10-03T13:19:48.822Z', ['AIS : flux aisstream déconnecté']]);
-    expect(snapshotResponse(createAisTracker(), LAST, { hasKey: false, upstreamOpen: false })).toMatchObject({ lastMessageAt: null, errors: ['AIS : clé aisstream absente (AISSTREAM_API_KEY)'] });
+    expect(later.snapshot(LAST + 16 * 60_000).vessels).toBe(0);
+    const r = snapshotResponse(later, LAST + 16 * 60_000, { hasKey: true, upstreamOpen: false });
+    expect([r.vessels, r.lastMessageAt, r.errors]).toEqual([0, '2026-10-03T13:19:48.822Z', ['AIS : source des navires injoignable']]);
+    expect(snapshotResponse(createAisTracker(), LAST, { hasKey: false, upstreamOpen: false })).toMatchObject({ lastMessageAt: null, errors: ['AIS : relevé non configuré'] });
   });
 });
 
@@ -248,18 +248,18 @@ describe('connexions amont : lot coupé ou muet nommé avec ses zones', () => {
   });
   it('panne partielle : le lot 2 coupé est nommé avec ses zones', () => {
     expect(upstreamErrors([lot(0, {}), lot(1, { open: false, labels: ['Gironde', 'Antilles'] }), lot(2, {})], now))
-      .toEqual(['flux AIS partiel : lot 2 sur 3 coupé (Gironde, Antilles)']);
+      .toEqual(['flux AIS partiel : zone 2 sur 3 coupée (Gironde, Antilles)']);
   });
-  it('connexion ouverte mais muette depuis plus de 5 min : nommée ; 5 min pile : saine', () => {
-    expect(upstreamErrors([lot(0, { ago: 7 * 60_000 + 5_000, labels: ['Manche', 'Atlantique'] }), lot(1, {})], now))
-      .toEqual(['flux AIS partiel : lot 1 sur 2 muet depuis 7 min (Manche, Atlantique)']);
-    expect(upstreamErrors([lot(0, { ago: 5 * 60_000 })], now)).toEqual([]);
+  it('connexion ouverte mais muette depuis plus de 15 min : nommée ; 15 min pile : saine', () => {
+    expect(upstreamErrors([lot(0, { ago: 17 * 60_000 + 5_000, labels: ['Manche', 'Atlantique'] }), lot(1, {})], now))
+      .toEqual(['flux AIS partiel : zone 1 sur 2 muette depuis 17 min (Manche, Atlantique)']);
+    expect(upstreamErrors([lot(0, { ago: 15 * 60_000 })], now)).toEqual([]);
   });
   it('tous les lots suivis hors service : « interrompu » ; réponse du relais : erreurs ajoutées, jamais « aucun navire » sans cause', () => {
-    const lots = [lot(0, { open: false }), lot(1, { ago: 9 * 60_000 })];
-    expect(upstreamErrors(lots, now)).toEqual(['flux AIS interrompu : lot 1 sur 2 coupé (zone 1)', 'flux AIS interrompu : lot 2 sur 2 muet depuis 9 min (zone 2)']);
+    const lots = [lot(0, { open: false }), lot(1, { ago: 19 * 60_000 })];
+    expect(upstreamErrors(lots, now)).toEqual(['flux AIS interrompu : zone 1 sur 2 coupée (zone 1)', 'flux AIS interrompu : zone 2 sur 2 muette depuis 19 min (zone 2)']);
     const r = snapshotResponse(trackerWithFixture(), now, { hasKey: true, upstreamOpen: true, upstreams: [lot(0, {}), lot(1, { open: false })] });
-    expect(r.errors).toEqual(['flux AIS partiel : lot 2 sur 2 coupé (zone 2)']);
+    expect(r.errors).toEqual(['flux AIS partiel : zone 2 sur 2 coupée (zone 2)']);
   });
 });
 
@@ -293,7 +293,7 @@ describe('mémoire MMSI : navires des eaux françaises, champs minimaux, taille 
   it('élagage sur minuteur : prune() borne les suivis sans appel à snapshot()', () => {
     const t = trackerWithFixture();
     expect(t.size.vessels).toBeGreaterThan(0);
-    t.prune(LAST + 21 * 60_000);
+    t.prune(LAST + 31 * 60_000);
     expect(t.size.vessels).toBe(0);
     t.prune(LAST + 8 * 86_400_000);
     expect(t.size.statics).toBe(0);

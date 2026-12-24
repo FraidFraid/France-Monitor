@@ -105,18 +105,17 @@ const __dirname = dirname(__filename);
 const pkg = JSON.parse(readFileSync(resolve(__dirname, './package.json'), 'utf-8'));
 let aisRelayStarted = false;
 
-const aisRelayPlugin = (apiKey: string) => ({
+const aisRelayPlugin = () => ({
   name: 'ais-relay-plugin',
   configureServer() {
     if (aisRelayStarted) return;
     aisRelayStarted = true;
-    startRelayServer({ aisApiKey: apiKey, mode: 'development' });
+    startRelayServer({ mode: 'development' });
   },
 });
 
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, __dirname, '');
-  const aisApiKey = env.VITE_AISSTREAM_KEY || '';
 
   return {
     define: {
@@ -153,7 +152,7 @@ export default defineConfig(({ mode }) => {
       // Doit rester APRÈS tous les plugins proxy : sert en dev toute route /api/* sans plugin dédié
       // via le routeur de production (api/_utils/dispatch.js).
       apiRouterFallbackPlugin(),
-      aisRelayPlugin(aisApiKey),
+      aisRelayPlugin(),
       appVersionPlugin(),
       brotliPrecompressPlugin(),
       VitePWA({

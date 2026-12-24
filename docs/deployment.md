@@ -107,7 +107,7 @@ Other collections (traffic, environment, sovereignty, outages, anticipation) run
 | `RTE_CLIENT_ID` / `_SECRET` | Ecowatt, Eco2mix, nuclear unavailability | |
 | `METEO_FRANCE_API_KEY` | weather vigilance | |
 | `METEO_FRANCE_RADAR_API_KEY`, `RADAR_WORKER_TOKEN`, `RADAR_STORAGE_DIR`, `RADAR_PUBLIC_BASE_URL` | radar worker | |
-| `AISSTREAM_API_KEY` | AIS relay | one upstream subscription per key: do not run a second relay with the same key |
+| `OPEN_WATERS_USER_AGENT` | ship reader (`ais-relay.js`) | optional; the service asks for a name and a contact address |
 | `TOMTOM_API_KEY` | road traffic | |
 | `OPENSKY_CLIENT_ID` / `_SECRET` | civil air traffic | anonymous quota if absent |
 | `SNCF_API_KEY`, `NASA_FIRMS_API_KEY`, `CDSE_*` / `COPERNICUS_*`, `CLOUDFLARE_RADAR_TOKEN`, `GIE_API_KEY`, `FOOTBALL_DATA_KEY` | optional sources | graceful degradation if absent |

@@ -620,7 +620,7 @@ export function topTrafficHit<T extends { layer: { id: string } }>(hits: readonl
 }
 
 /** Source citée au pied des infobulles Transports (withSourceNote : rien si l'infobulle la nomme déjà). */
-const AIS_SOURCE: TooltipSource = { label: 'AIS, aisstream.io', token: 'aisstream' };
+const AIS_SOURCE: TooltipSource = { label: 'AIS, Open Waters', token: 'open waters' };
 const TRAFFIC_TOOLTIP_SOURCE: Readonly<Record<string, TooltipSource>> = {
   [LYR_AIRPORTS]: { label: 'OpenSky (ADS-B), sites officiels des aéroports', token: 'OpenSky' },
   [LYR_AIR_EMERGENCIES]: { label: 'OpenSky (ADS-B)', token: 'OpenSky' },

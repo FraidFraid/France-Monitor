@@ -153,7 +153,7 @@ export function navyFeatures(ships: readonly MilitaryShip[], frozen: boolean, no
     const seen = observed && s.lastSeen !== undefined ? clockOf(new Date(s.lastSeen).toISOString(), now) : '';
     const body = observed
       ? head(s.name, `${s.type} · ${s.role}`) + row('Vu en AIS à', seen || 'n.d.') + row('Vitesse', s.speed !== undefined ? formatKnots(s.speed) : 'n.d.')
-        + (frozen ? note('Flux AIS figé : position non évaluée.') : note('AIS : aisstream.io via le relais.'))
+        + (frozen ? note('Flux AIS figé : position non évaluée.') : note('AIS : Open Waters AIS, ne pas utiliser pour naviguer.'))
       : head(s.name, `${s.type} · ${s.role}`) + row('Port base', s.port ?? 'n.d.') + note('Port base : position de référence, pas une observation.');
     return [{
       type: 'Feature', geometry: point(s.lon, s.lat),
@@ -397,8 +397,8 @@ const SOV_TOOLTIP_SOURCE: Readonly<Record<string, TooltipSource>> = {
   [LYR_SOV_EMERGENCIES]: { label: 'adsb.lol (ADS-B), ODbL 1.0', token: 'adsb.lol' },
   [LYR_SOV_AIRCRAFT]: { label: 'adsb.lol (ADS-B), ODbL 1.0', token: 'adsb.lol' },
   [LYR_SOV_AIRCRAFT_ABROAD]: { label: 'adsb.lol (ADS-B), ODbL 1.0', token: 'adsb.lol' },
-  [LYR_SOV_CABLE_VESSELS]: { label: 'AIS, aisstream.io', token: 'aisstream' },
-  [LYR_SOV_NAVY_OBSERVED]: { label: 'AIS, aisstream.io', token: 'aisstream' },
+  [LYR_SOV_CABLE_VESSELS]: { label: 'AIS, Open Waters', token: 'open waters' },
+  [LYR_SOV_NAVY_OBSERVED]: { label: 'AIS, Open Waters', token: 'open waters' },
   [LYR_SOV_OSM_WORKS]: { label: 'OpenStreetMap, ODbL 1.0', token: 'OpenStreetMap' },
   [LYR_SOV_GNSS_FILL]: { label: 'adsb.lol (qualité de navigation déclarée par les avions)', token: 'adsb.lol' },
 };

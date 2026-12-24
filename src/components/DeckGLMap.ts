@@ -5,6 +5,7 @@
  *           Traffic (axes routiers).
  */
 
+import { SHIPS_ATTRIBUTION } from '../services/open-waters.js';
 import { levelHex } from '../services/vigilance.ts';
 import { LYR_ROOM_DEPT_FILL, LYR_ROOM_SERVICES, LYR_ROOM_SERVICES_LETTER, SRC_ROOM_DEPTS, SRC_ROOM_SERVICES } from './deckgl/outages-room-map.ts';
 import maplibregl from 'maplibre-gl';
@@ -749,6 +750,8 @@ export class DeckGLMap {
 
   // Deck.gl overlay for AIS traffic
   private deckOverlay: MapboxOverlay | null = null;
+  private credit = new maplibregl.AttributionControl({ compact: true });
+  private creditShips = false;
   private globalTrafficVisible = true;  // Controlled by military layer toggle
   private globalTrafficData: AisShipData[] = [];
   /** Sillages et noms des navires mémorisés (getAisTrailData, getAisLabelData). */
@@ -828,10 +831,7 @@ export class DeckGLMap {
     });
     // debug global
     (window as Window & { _franceMonitorMap?: maplibregl.Map })._franceMonitorMap = this.map;
-    this.map.addControl(
-      new maplibregl.AttributionControl({ compact: true }),
-      'bottom-right',
-    );
+    this.map.addControl(this.credit, 'bottom-right');
     this.map.addControl(
       new maplibregl.NavigationControl({ showCompass: true, showZoom: true }),
       'bottom-right',
@@ -7853,6 +7853,21 @@ export class DeckGLMap {
   }
 
   /** Marine nationale : vus en AIS (heure en étiquette ; flux figé : gris) et ports base de référence (icône à part) ; jamais un SNLE ni un SNA (O11). */
+  /** Navires dessinés par deck.gl, hors des sources de la carte : leur crédit est ajouté et retiré à la main. */
+  private showShipsCredit(on: boolean): void {
+    if (!this.map || on === this.creditShips) return;
+    this.creditShips = on;
+    this.map.removeControl(this.credit);
+    this.credit = new maplibregl.AttributionControl({ compact: true, ...(on ? { customAttribution: SHIPS_ATTRIBUTION } : {}) });
+    this.map.addControl(this.credit, 'bottom-right');
+    // Un contrôle ajouté après coup passe au-dessus des boutons de zoom : le crédit reste tout en bas.
+    const el = this.map.getContainer().querySelector<HTMLElement>('.maplibregl-ctrl-bottom-right .maplibregl-ctrl-attrib');
+    if (el) {
+      el.style.fontSize = '10px';
+      el.parentElement?.append(el);
+    }
+  }
+
   updateNavyLayer(ships: readonly MilitaryShip[], frozen: boolean, now: number): void {
     // O11 : un sous-marin n'entre jamais dans la table (surbrillance et sélection par MMSI).
     const shown = ships.filter((s) => !isSubmarine(s));
@@ -8955,6 +8970,7 @@ export class DeckGLMap {
     this.setVis(LYR_MILITARY_SHIPS_SELECTED, vis(layers.trafficMaritime || layers.military));
     // AIS traffic layer (Deck.gl IconLayer)
     this.globalTrafficVisible = layers.trafficMaritime;
+    this.showShipsCredit(Boolean(layers.trafficMaritime || layers.military || layers.subseaCables));
     this.airTrafficVisible = layers.trafficAir;
     if (!this.airTrafficVisible) this.stopCivilAirTween();
     this.refreshAisLayers();

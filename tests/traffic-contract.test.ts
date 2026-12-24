@@ -180,7 +180,7 @@ describe('contrat de l’instantané maritime', () => {
     expect(body.errors).toEqual([]);
     expect(isMaritimeSnapshot(wire(body))).toBe(true);
   });
-  it('flux aisstream déconnecté, puis clé absente, suivi vide ou non : acceptés avec leur erreur nommée', () => {
+  it('source injoignable, puis relevé non configuré, suivi vide ou non : acceptés avec leur erreur nommée', () => {
     const cases = [
       snapshotResponse(populated(), LAST + 11 * 60_000, { hasKey: true, upstreamOpen: false }),
       snapshotResponse(populated(), LAST, { hasKey: false, upstreamOpen: false }),
@@ -196,10 +196,10 @@ describe('contrat de l’instantané maritime', () => {
     const lots = [
       { index: 0, open: true, lastAt: LAST, labels: ['Manche'], metro: true },
       { index: 1, open: false, lastAt: null, labels: ['Gironde'], metro: true },
-      { index: 2, open: true, lastAt: LAST - 8 * 60_000, labels: ['Corse'], metro: true },
+      { index: 2, open: true, lastAt: LAST - 18 * 60_000, labels: ['Corse'], metro: true },
     ];
     const body = snapshotResponse(populated(), LAST + 1000, { hasKey: true, upstreamOpen: true, upstreams: lots });
-    expect(body.errors).toEqual(['flux AIS partiel : lot 2 sur 3 coupé (Gironde)', 'flux AIS partiel : lot 3 sur 3 muet depuis 8 min (Corse)']);
+    expect(body.errors).toEqual(['flux AIS partiel : zone 2 sur 3 coupée (Gironde)', 'flux AIS partiel : zone 3 sur 3 muette depuis 18 min (Corse)']);
     expect(isMaritimeSnapshot(wire(body))).toBe(true);
     expect(body.ports.every((p: { lastSeenAt: string | null }) => p.lastSeenAt === null || /Z$/.test(p.lastSeenAt))).toBe(true);
     expect(body.ports.find((p: { port: string }) => p.port === 'Bordeaux')?.lastSeenAt).toBeNull();

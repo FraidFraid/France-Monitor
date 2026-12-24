@@ -7,7 +7,8 @@
 import { isFrenchFlag } from '../../src/services/french-warship.js';
 import { distanceToMetropoleKm, haversineKm, inPolygon } from './geo-fr.js';
 
-export const SEEN_WINDOW_MS = 10 * 60_000;
+/** 15 min (10 avant le 24/12/2026) : les positions d'AISHub arrivent par paquets, 10 % ont plus de 10 min (mesuré sur la Manche). */
+export const SEEN_WINDOW_MS = 15 * 60_000;
 export const STATIC_KEEP_MS = 7 * 86_400_000;
 /** T3 : statut constant au moins 30 min, au moins deux positions, vitesse sous 0,5 nœud, hors zone portuaire. */
 export const SIGNAL_MIN_DURATION_MS = 30 * 60_000;
@@ -91,6 +92,8 @@ function distanceToPortKm(lat, lon, port) {
 export const PORT_SEEN_KEEP_MS = 24 * 3_600_000;
 /** Une connexion amont ouverte mais sans message depuis plus que cette durée est dite muette. */
 export const UPSTREAM_SILENT_MS = 5 * 60_000;
+/** Une zone lue sans aucune position nouvelle depuis 15 min est dite muette : une petite zone (Gironde) passe souvent 5 min sans rien. */
+export const ZONE_SILENT_MS = 15 * 60_000;
 /** Taille maximale de la mémoire MMSI sauvegardée (limite de requête d'un Upstash gratuit : 1 Mo). */
 export const STATICS_MAX_BYTES = 900 * 1024;
 
@@ -168,7 +171,7 @@ export function aisTime(text) {
 }
 
 /**
- * Message aisstream (texte JSON) → position ou données statiques ; null pour les autres messages.
+ * Message AIS (texte JSON) → position ou données statiques ; null pour les autres messages.
  * @returns {null | { kind: 'position', mmsi: string, at: number, lat: number, lon: number, sog: number | null, status: number | null, classA: boolean, name: string | null }
  *   | { kind: 'static', mmsi: string, at: number, type: number | null, name: string | null, destination: string | null, length: number | null, draught: number | null }}
  */
@@ -403,8 +406,8 @@ export function createAisTracker() {
 }
 
 /**
- * Erreurs nommées des connexions amont aisstream. Chaque lot d'abonnement couvre des boîtes précises : un lot fermé, ou
- * ouvert mais sans message depuis plus de 5 min, est nommé avec les zones qu'il couvre, sans quoi ses zones s'afficheraient
+ * Erreurs nommées des lectures AIS. Chaque lot (une zone depuis le 24/12/2026) couvre des boîtes précises : un lot fermé, ou
+ * ouvert mais sans message depuis plus de 15 min, est nommé avec les zones qu'il couvre, sans quoi ses zones s'afficheraient
  * à 0 comme un fait. Seuls les lots qui couvrent une zone suivie par l'instantané (métropole) comptent ; un lot
  * d'outre-mer seul n'altère pas l'instantané.
  * @param {Array<{ index: number, open: boolean, lastAt: number | null, labels: string[], metro: boolean }>} lots
@@ -419,20 +422,20 @@ export function upstreamErrors(lots, now) {
     return what === null ? null : { lot, what };
   }).filter(Boolean);
   const prefix = bad.length === watched.length ? 'flux AIS interrompu' : 'flux AIS partiel';
-  return bad.map(({ lot, what }) => `${prefix} : lot ${lot.index + 1} sur ${lots.length} ${what} (${lot.labels.join(', ')})`);
+  return bad.map(({ lot, what }) => `${prefix} : zone ${lot.index + 1} sur ${lots.length} ${what} (${lot.labels.join(', ')})`);
 }
 
-/** Panne d'un lot amont : « coupé », « muet depuis N min » (aucun message depuis plus de 5 min), sinon null. */
+/** Panne d'un lot amont : « coupée », « muette depuis N min » (aucun message depuis plus de 15 min), sinon null. */
 function lotFault(lot, now) {
-  if (!lot.open) return 'coupé';
-  if (lot.lastAt !== null && now - lot.lastAt > UPSTREAM_SILENT_MS) return `muet depuis ${Math.floor((now - lot.lastAt) / 60_000)} min`;
+  if (!lot.open) return 'coupée';
+  if (lot.lastAt !== null && now - lot.lastAt > ZONE_SILENT_MS) return `muette depuis ${Math.floor((now - lot.lastAt) / 60_000)} min`;
   return null;
 }
 
 /**
  * Boîtes métropolitaines des lots amont, chacune dite muette si son lot est coupé ou muet (même règle que `upstreamErrors`) : la
  * veille des câbles garde les alertes d'une zone dont le flux est muet au lieu de les retirer comme « absentes » (une absence n'est
- * pas un calme). Boîtes au format de l'abonnement aisstream : [[sud, ouest], [nord, est]].
+ * pas un calme). Boîtes au format des zones lues : [[sud, ouest], [nord, est]].
  * @param {Array<{ open: boolean, lastAt: number | null, boxes?: Array<{ label: string, metro: boolean, box: [[number, number], [number, number]] }> }>} lots
  * @param {number} now
  * @returns {Array<{ label: string, box: [[number, number], [number, number]], muted: boolean }>}
@@ -484,9 +487,9 @@ export function snapshotResponse(tracker, now, state) {
  * @returns {string[]}
  */
 function relayErrors(now, { hasKey, upstreamOpen, upstreams }) {
-  if (!hasKey) return ['AIS : clé aisstream absente (AISSTREAM_API_KEY)'];
+  if (!hasKey) return ['AIS : relevé non configuré'];
   if (upstreams) return upstreamErrors(upstreams, now);
-  return upstreamOpen ? [] : ['AIS : flux aisstream déconnecté'];
+  return upstreamOpen ? [] : ['AIS : source des navires injoignable'];
 }
 
 /**

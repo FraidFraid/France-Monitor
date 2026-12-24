@@ -426,7 +426,7 @@ function sitesSection(input: DefenseViewInput): FicheSection {
 // ─── Méthode et sources (S4, S5) ───
 
 /** Sources de la phase A nommées dans « Méthode et sources », dans l'ordre des lignes (aéronefs, Marine, Vigipirate, sites). */
-export const DEFENSE_SOURCES_A: readonly string[] = ['adsb.lol', 'aisstream.io', 'site internet du SGDSN', 'liste interne de sites publics', 'ouvrages OpenStreetMap'];
+export const DEFENSE_SOURCES_A: readonly string[] = ['adsb.lol', 'Open Waters AIS', 'site internet du SGDSN', 'liste interne de sites publics', 'ouvrages OpenStreetMap'];
 /** Toutes les sources de la méthode (la phase B ajoute toujours ses notes, defenseMethodB) : le résumé « N sources » en est déduit. */
 export const DEFENSE_SOURCES: readonly string[] = [...DEFENSE_SOURCES_A, ...DEFENSE_SOURCES_B];
 
@@ -437,7 +437,7 @@ function methodSection(input: DefenseViewInput): FicheSection {
     : militaryError !== null || m !== null ? 'source indisponible' : 'chargement…';
   const aisState = navy.lastMessageAt !== null ? `dernier message ${absoluteTime(navy.lastMessageAt, now, 'fr')}` : 'aucun message reçu';
   const html = kvRow('Aéronefs', `${sourceLinkHtml('adsb.lol', ADSB_URL)} · ${escapeHtml(adsbState)}`)
-    + kvRow('Marine nationale', escapeHtml(`aisstream.io via le relais · ${aisState}`))
+    + kvRow('Marine nationale', escapeHtml(`Open Waters AIS · ${aisState}`))
     + kvRow('Vigipirate', `${sourceLinkHtml(VIGIPIRATE_SOURCE_LABEL, vigipirate.lien)} · ${escapeHtml(`saisie du ${dateOf(vigipirate.saisiLe)}, à vérifier sur la page officielle`)}`)
     + kvRow('Sites', escapeHtml('liste interne de sites publics · ouvrages OpenStreetMap en option'))
     + note('Données adsb.lol, ODbL 1.0 : réseau communautaire de récepteurs ADS-B. Un appareil est militaire ou d’État si la base adsb.lol le classe '

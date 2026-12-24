@@ -759,8 +759,10 @@ export function computeFranceScoreBreakdown(
  * déclenchait à tort un soir calme (12/10, plafond 78) et pas les jours de crise, que SOCIAL_MOBILISATION et SECURITY_UNREST captent ;
  * elle reste affichée, à titre d'information. CYBER_PRESSURE (24/12/2026) : deux failles de logiciels publiées la même semaine bloquaient la
  * note du pays à 78 pile, un relevé sur trois du 19/11 au 24/12 ; la cyber pèse déjà 45 % du pilier Sécurité, sans plafond en plus.
+ * MARITIME_ANOMALY (24/12/2026) : calculée dans le navigateur, seulement quand le visiteur allume les navires ; la note du pays ne
+ * dépend pas des couches affichées.
  */
-export const SCORE_NEUTRAL_SITUATIONS: ReadonlySet<SituationType> = new Set<SituationType>(['ASNR_CRISIS', 'NUCLEAR_INCIDENT', 'SOCIAL_ESCALATION', 'CYBER_PRESSURE']);
+export const SCORE_NEUTRAL_SITUATIONS: ReadonlySet<SituationType> = new Set<SituationType>(['ASNR_CRISIS', 'NUCLEAR_INCIDENT', 'SOCIAL_ESCALATION', 'CYBER_PRESSURE', 'MARITIME_ANOMALY']);
 
 /** Situations passées au score : les types neutres sont écartés. */
 export function situationsForScore<T extends { type: SituationType }>(situations: readonly T[]): T[] {

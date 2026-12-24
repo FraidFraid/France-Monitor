@@ -289,7 +289,7 @@ function vesselsSection(input: ConnectiviteViewInput): FicheSection {
 // ─── Méthode et sources ───
 
 /** Sources de la phase A nommées dans « Méthode et sources », dans l'ordre des lignes (tracés, zones réglementées, navires). */
-export const CONNECTIVITE_SOURCES_A: readonly string[] = ['Shom', 'OpenStreetMap', 'Shom réglementation', 'aisstream.io'];
+export const CONNECTIVITE_SOURCES_A: readonly string[] = ['Shom', 'OpenStreetMap', 'Shom réglementation', 'Open Waters AIS'];
 /** Toutes les sources de la méthode (la phase B ajoute toujours ses notes, connectiviteMethodB) : le résumé « N sources » en est déduit. */
 export const CONNECTIVITE_SOURCES: readonly string[] = [...CONNECTIVITE_SOURCES_A, ...CONNECTIVITE_SOURCES_B];
 
@@ -300,7 +300,7 @@ function methodSection(input: ConnectiviteViewInput): FicheSection {
     : w.evaluated ? `AIS à jour ${clockOf(w.aisLastMessageAt, now)}` : cablesUnevaluatedWhy(w, now);
   const html = kvRow('Tracés', `${sourceLinkHtml('Shom', SHOM_URL)} (CC BY-SA), ${sourceLinkHtml('OpenStreetMap', OSM_URL)} (ODbL), `
     + `${sourceLinkHtml('Shom réglementation', SHOM_REGLEMENTATION_URL)} (Licence ouverte 2.0) · ${escapeHtml(fileState)}`)
-    + kvRow('Navires', escapeHtml(`aisstream.io via le relais · ${aisState}`))
+    + kvRow('Navires', escapeHtml(`Open Waters AIS · ${aisState}`))
     + note('Câbles : le Shom (répertoire des câbles sous-marins, édition de 2019) fait référence, sans nom publié ; les câbles plus récents absents du Shom '
       + 'viennent d’OpenStreetMap par un script (requête Overpass, chemins communication=line ou telecom=line), chacun avec sa source et sa licence. '
       + 'Câbles électriques et câbles sans nature non retenus. Les fichiers de TeleGeography sont réservés à ses abonnés : non utilisés.')

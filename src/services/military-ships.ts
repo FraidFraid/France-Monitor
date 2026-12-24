@@ -2,7 +2,7 @@
  * military-ships.ts — Navires militaires français (Marine Nationale)
  *
  * Sources:
- *  1. aisstream.io WebSocket (gratuit avec clé API) → AIS live
+ *  1. Open Waters AIS (ais-connection.ts) → positions reçues par des antennes à terre
  *  2. Données statiques enrichies (navires connus de la Marine Nationale)
  *     avec position de référence au port d'attache
  *
@@ -117,13 +117,6 @@ const FRENCH_NAVY_SHIPS: NavyEntry[] = [
     { id: 'a608', name: 'Somme', type: 'Ravitailleur', role: 'Soutien logistique', mmsi: '227202000', port: 'Brest', homeLat: 48.380, homeLon: -4.500, mmsiVerifiedAt: null, mmsiSource: null },
 ];
 
-// Clé API aisstream.io — DEV UNIQUEMENT.
-// En prod, le flux AIS passe exclusivement par le relais WebSocket (VITE_AIS_RELAY_URL),
-// jamais par une connexion directe. On ne lit donc VITE_AISSTREAM_KEY qu'en mode dev :
-// le ternaire `import.meta.env.DEV ? … : ''` est éliminé (dead code) au build de prod,
-// ce qui garantit que la clé n'est jamais inlinée dans le bundle public.
-const AISSTREAM_KEY = import.meta.env.DEV ? (import.meta.env.VITE_AISSTREAM_KEY ?? '') : '';
-
 // Cache des positions live AIS - stocke TOUS les navires reçus (pas seulement Marine Nationale)
 interface LivePosition {
     lat: number;
@@ -140,6 +133,8 @@ interface LivePosition {
     country?: string;     // "🇫🇷 France" format
 }
 const livePositions = new Map<string, LivePosition>();
+/** Navire affiché tant que sa position a moins de 20 min : le service rend celles de 15 min, l'outre-mer est relu toutes les 5 min. */
+const SHIP_MAX_AGE_MS = 20 * 60_000;
 interface TrailPoint {
     lon: number;
     lat: number;
@@ -327,6 +322,13 @@ function shouldBreakTrail(prev: LivePosition | undefined, nextLat: number, nextL
     return elapsedMs > 0 && distKm > Math.max(8, plausibleKm * 3);
 }
 
+/** « 2026-12-24 12:30:00 +0000 UTC » → ms ; null si illisible. */
+function sentAt(meta: unknown): number | null {
+    const m = /^(\d{4}-\d{2}-\d{2}) (\d{2}:\d{2}:\d{2})/.exec(String((meta as { time_utc?: unknown } | undefined)?.time_utc ?? ''));
+    const at = m ? Date.parse(`${m[1]}T${m[2]}Z`) : NaN;
+    return Number.isFinite(at) ? at : null;
+}
+
 // ─── Handler AIS messages (abonné via ais-connection.ts) ────────────────────
 
 let _wsMessageCount = 0;
@@ -404,7 +406,9 @@ function _handleAisMessage(raw: string): void {
         }
 
         if (posReport) {
-            const nowMs = Date.now();
+            // Heure émise par le navire, jamais celle de la lecture ; une position plus ancienne que la connue est ignorée.
+            const nowMs = Math.min(Date.now(), sentAt(metaData) ?? Date.now());
+            if (existing && nowMs < existing.ts) return;
             const lat = toNumber(
                 (posReport as Record<string, unknown>).Latitude ??
                 (posReport as { latitude?: unknown }).latitude ??
@@ -521,7 +525,7 @@ if (typeof window !== 'undefined') {
 
 // ─── Abonnement AIS messages ──────────────────────────────────────────────
 // Le subscriber est enregistré au chargement du module.
-// connectAis() doit être appelé par App.ts pour ouvrir le WebSocket.
+// connectAis() doit être appelé par App.ts pour démarrer la lecture.
 let _unsubscribeAis: (() => void) | null = null;
 
 if (typeof window !== 'undefined') {
@@ -535,15 +539,14 @@ export function destroyMilitaryShips(): void {
 }
 
 /**
- * Retourne l'état de connexion du WebSocket AIS.
+ * Retourne l'état de la lecture AIS.
  * Utile pour le debugging dans la console.
  */
-export function getAisStatus(): { connected: boolean; shipCount: number; messageCount: number; hasApiKey: boolean } {
+export function getAisStatus(): { connected: boolean; shipCount: number; messageCount: number } {
     return {
         connected: getAisConnectionStatus() === 'connected',
         shipCount: livePositions.size,
         messageCount: _wsMessageCount,
-        hasApiKey: Boolean(AISSTREAM_KEY),
     };
 }
 
@@ -630,18 +633,17 @@ if (typeof window !== 'undefined') {
 /**
  * Retourne la liste des navires militaires français avec positions.
  * Cherche dans TOUTES les données AIS reçues globalement (pas de restriction géographique).
- * Priorité : position AIS live → position de référence au port d'attache (après 10 min sans données).
+ * Priorité : position AIS live → position de référence au port d'attache (après 20 min sans données).
  */
 export function getMilitaryShips(): MilitaryShip[] {
     const now = Date.now();
-    const AIS_MAX_AGE = 10 * 60 * 1000; // 10 minutes - repli vers port d'attache si pas de données
 
     return FRENCH_NAVY_SHIPS.map(ship => {
         const aisMmsi = [...aisIdentified].find(([, v]) => v.entryId === ship.id)?.[0];
         const verifiedMmsi = ship.mmsiVerifiedAt !== null ? ship.mmsi : aisMmsi;
         const identity = verifiedMmsi ? navyEntryForMmsi(verifiedMmsi) : undefined;
         const live = verifiedMmsi ? livePositions.get(verifiedMmsi) : undefined;
-        const isLive = live != null && (now - live.ts) < AIS_MAX_AGE;
+        const isLive = live != null && (now - live.ts) < SHIP_MAX_AGE_MS;
 
         return {
             id: ship.id,
@@ -666,11 +668,11 @@ export function getMilitaryShips(): MilitaryShip[] {
  * Retourne l'intégralité du trafic AIS reçu (tous navires, pas seulement Marine Nationale).
  * Utilisé pour la détection de menaces sur les câbles sous-marins.
  *
- * @param maxAgeMs - Age max des données en ms (défaut: 10 min). Les données plus anciennes sont exclues.
+ * @param maxAgeMs - Age max des données en ms (défaut : 20 min). Les données plus anciennes sont exclues.
  * @returns Liste de tous les navires avec positions récentes
  */
 export function getAllLiveTraffic(
-    maxAgeMs: number = 10 * 60 * 1000,
+    maxAgeMs: number = SHIP_MAX_AGE_MS,
     filterFrance = false,
     territoryCode?: FrenchMaritimeTerritoryCode
 ): MilitaryShip[] {

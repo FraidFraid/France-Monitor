@@ -7268,7 +7268,7 @@ export class App {
 
         // Tout le trafic AIS mondial (civils, étrangers, etc.)
         const allTraffic = getAllLiveTraffic();
-        this.currentMaritimeTrafficFranceCount = getAllLiveTraffic(10 * 60 * 1000, true).length;
+        this.currentMaritimeTrafficFranceCount = getAllLiveTraffic(undefined, true).length;
 
         if (allTraffic.length > 0) {
           this._aisZeroWarnLogged = false; // Reset so we can warn again if connection drops

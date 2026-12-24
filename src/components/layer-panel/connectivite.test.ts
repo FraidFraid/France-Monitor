@@ -190,7 +190,7 @@ describe('vue Connectivité (spec 2026-10-04 souveraineté § 2.2)', () => {
     expect(t).toContain('Limites maritimes approchées (Menton, Hendaye)');
     expect(t).toContain('seule la préfecture maritime qualifie une infraction');
     expect(t).toContain('qui ne recoupe pas une zone de câbles n’est pas signalé');
-    expect(t).toContain('aisstream.io via le relais · AIS à jour 16:47');
+    expect(t).toContain('Open Waters AIS · AIS à jour 16:47');
     expect(t).toContain('communication=line ou telecom=line');
     expect(t).toContain(`moins de 2${NBSP}km de sa côte`);
     expect(t).toContain('vitesse inconnue, navires amarrés, bâtiments militaires français');

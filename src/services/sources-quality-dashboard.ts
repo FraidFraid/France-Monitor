@@ -326,7 +326,7 @@ const SOURCE_REGISTRY: SourceQualityRegistryEntry[] = [
   {
     id: 'ais-maritime',
     name: 'AIS maritime',
-    sourceUrl: 'https://aisstream.io',
+    sourceUrl: 'https://openwaters.io/ais/',
     domain: 'Maritime',
     sourceType: 'technical',
     natureBaseline: 65,

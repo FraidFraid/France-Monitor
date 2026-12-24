@@ -45,11 +45,11 @@ function relativeImports(file: string): string[] {
 }
 
 describe('archive de déploiement VM', () => {
-  it('contient tout module importé à l’exécution par api/ et server/', () => {
+  it('contient tout module importé à l’exécution par api/, server/ et ais-relay.js', () => {
     const roots = archivedPaths().map((p) => path.join(ROOT, p));
     const covered = (target: string): boolean => roots.some((r) => target === r || target.startsWith(`${r}${path.sep}`));
     const missing: string[] = [];
-    for (const file of [...sourceFiles(path.join(ROOT, 'api')), ...sourceFiles(path.join(ROOT, 'server'))]) {
+    for (const file of [...sourceFiles(path.join(ROOT, 'api')), ...sourceFiles(path.join(ROOT, 'server')), path.join(ROOT, 'ais-relay.js')]) {
       for (const spec of relativeImports(file)) {
         const target = path.resolve(path.dirname(file), spec);
         if (!covered(target)) missing.push(`${path.relative(ROOT, file)} → ${path.relative(ROOT, target)}`);

@@ -349,9 +349,9 @@ export function maritimeSnapshotFixture(): MaritimeSnapshot {
     sensitive: {
       tankers: 21, passenger: 39,
       list: [
-        { mmsi: '227001200', name: 'PASSAGERS ESSAI 1', type: 'passagers', lat: 50.95, lon: 1.82, distanceNm: 1.1 },
-        { mmsi: '228345600', name: 'PETROLIER ESSAI 1', type: 'petrolier', lat: 49.52, lon: -0.02, distanceNm: 3.4 },
-        { mmsi: '247123400', name: 'PETROLIER ESSAI 2', type: 'petrolier', lat: 43.2, lon: 5.2, distanceNm: 6.8 },
+        { mmsi: '227001200', name: 'PASSAGERS ESSAI 1', type: 'passagers', distanceNm: 1.1 },
+        { mmsi: '228345600', name: 'PETROLIER ESSAI 1', type: 'petrolier', distanceNm: 3.4 },
+        { mmsi: '247123400', name: 'PETROLIER ESSAI 2', type: 'petrolier', distanceNm: 6.8 },
       ],
     },
     errors: [],

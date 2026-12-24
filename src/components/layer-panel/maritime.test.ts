@@ -123,7 +123,7 @@ describe('vue Trafic maritime, onglet Veille (spec 2026-10-03 trafics § 3.4)', 
     const h = s?.html ?? '';
     expect(h).toContain(`<span class="fmk-kv-k">Pétroliers à moins de 12${NBSP}milles des côtes</span><span class="fmk-kv-v fmk-num"><span class="lp-val fmk-num">21</span></span>`);
     expect(h.indexOf('PASSAGERS ESSAI 1')).toBeLessThan(h.indexOf('PETROLIER ESSAI 1'));
-    expect(h).toContain(`<span>PASSAGERS ESSAI 1</span><span class="lp-val fmk-num">1,1${NBSP}milles</span><small>navire à passagers · 50,950\u00a0N\u00a01,820\u00a0E</small>`);
+    expect(h).toContain(`<span>PASSAGERS ESSAI 1</span><span class="lp-val fmk-num">1,1${NBSP}milles</span><small>navire à passagers</small>`);
     expect(visibleText(h)).toContain(`13${NBSP}% des navires suivis ont un type connu`);
   });
   it('méthode et sources : AIS daté, périmètre (T1), règle de la pastille, croisement (T3), retard, millésimes des listes', () => {
@@ -131,7 +131,7 @@ describe('vue Trafic maritime, onglet Veille (spec 2026-10-03 trafics § 3.4)', 
     for (const part of ['dernier message de 15:12', 'instantané de 15:12', 'Royaume-Uni, Espagne et Seine en amont de Rouen exclus',
       'rouge si un pétrolier ou un navire à passagers est en difficulté confirmée', `au-delà de 5${NBSP}min`, 'MMSI 226 à 228',
       'rapport annuel Paris MOU 2024', 'OFAC, liste saisie le 27/03/2026']) expect(t).toContain(part);
-    expect(sectionOf('method')?.summary).toBe('AIS (aisstream, relais)');
+    expect(sectionOf('method')?.summary).toBe('AIS (Open Waters)');
   });
   it('AIS en retard (dernier message de plus de 5 min) : « AIS indisponible depuis 15:12 », pastille n.d., aucune couleur', () => {
     const h = maritimeHead(maritimeSnapshotFixture(), null, LATE_NOW);

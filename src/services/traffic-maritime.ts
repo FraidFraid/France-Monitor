@@ -1,5 +1,5 @@
 // src/services/traffic-maritime.ts : lecture client de l'instantané maritime du relais AIS (spec 2026-10-03 trafics § 2.5) : navires
-// dans les eaux françaises, zones, ports, signalements croisés (T3), navires sensibles. La carte garde le WebSocket du relais.
+// dans les eaux françaises, zones, ports, signalements croisés (T3), navires sensibles. La carte lit ses navires chez Open Waters (ais-connection.ts).
 import type { MaritimeSnapshot } from '../types/index.ts';
 import { isRecord, isStringArray } from './health-surveillance.ts';
 import {
@@ -38,7 +38,7 @@ const isPort = (p: Record<string, unknown>): boolean => isStr(p.port) && numbers
 const isSignal = (s: Record<string, unknown>): boolean => isStr(s.mmsi) && isStrOrNull(s.name) && isStrOrNull(s.type) && isNum(s.status)
   && isStr(s.statusLabel) && numbersIn(s, ['lat', 'lon']) && isStr(s.since) && isBool(s.confirmed) && isBool(s.sensitive);
 const isSensitiveVessel = (s: Record<string, unknown>): boolean => isStr(s.mmsi) && isStrOrNull(s.name) && (s.type === 'petrolier' || s.type === 'passagers')
-  && numbersIn(s, ['lat', 'lon', 'distanceNm']);
+  && isNum(s.distanceNm);
 
 export function isMaritimeSnapshot(v: unknown): v is MaritimeSnapshot {
   if (!isRecord(v) || !isStrOrNull(v.at) || !isStrOrNull(v.lastMessageAt) || !numbersIn(v, ['vessels', 'frenchFlag', 'typedShare'])

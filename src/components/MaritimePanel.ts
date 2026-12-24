@@ -24,7 +24,7 @@ export interface MaritimeLiveSource {
   connection(): { status: AisConnectionStatus; lastMessageAt: number | null };
 }
 
-/** Base de la Marine nationale, trafic vivant des eaux françaises (10 min), état du WebSocket du relais. */
+/** Base de la Marine nationale, trafic vivant des eaux françaises (20 min), état de la lecture AIS. */
 const LIVE_AIS: MaritimeLiveSource = {
   navy: () => getMilitaryShips(),
   traffic: () => getAllLiveTraffic(10 * 60_000, true),

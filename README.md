@@ -171,7 +171,7 @@ Optional, for fuller coverage (all have a free tier):
 - [Météo-France API](https://portail-api.meteofrance.fr) for weather vigilance and radar
 - A Postgres database ([Neon](https://neon.tech)) for press ingestion and history
 - [Upstash](https://upstash.com) Redis for the shared cache
-- [AISstream.io](https://aisstream.io), [NASA FIRMS](https://firms.modaps.eosdis.nasa.gov/api), [TomTom](https://developer.tomtom.com), [OpenSky](https://opensky-network.org), SNCF, Copernicus, GIE, Cloudflare Radar
+- [Open Waters AIS](https://openwaters.io/ais/), [NASA FIRMS](https://firms.modaps.eosdis.nasa.gov/api), [TomTom](https://developer.tomtom.com), [OpenSky](https://opensky-network.org), SNCF, Copernicus, GIE, Cloudflare Radar
 - [Groq](https://console.groq.com) for LLM arbitration and the brief, or [Ollama](https://ollama.com) running locally for client-side summaries
 
 ### Installation
@@ -249,7 +249,7 @@ Copy `.env.example` to `.env.local` for local dev. In production the variables l
 | Road traffic | [TomTom](https://developer.tomtom.com), Bison Futé |
 | Civil air traffic | [OpenSky Network](https://opensky-network.org) |
 | Military flights, GNSS | adsb.lol |
-| Maritime traffic | [AISstream.io](https://aisstream.io) |
+| Maritime traffic | [Open Waters AIS](https://openwaters.io/ais/) |
 | Cyber | CERT-FR and other public threat feeds |
 | Health | [Santé publique France](https://www.santepubliquefrance.fr), Sentinelles, DGS, ANSM, FINESS |
 | Demonstrations | Démosphère, GDELT, press, prefectures |

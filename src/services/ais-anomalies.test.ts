@@ -50,20 +50,16 @@ describe('anomalies AIS : Marine nationale jamais retenue', () => {
     expect(detectAisAnomalies([tanker, provence, warship])).toEqual([]);
   });
 
-  it('témoins : un civil à risque élevé muet 25 min et un rendez-vous entre civils restent signalés, en gravité moyenne', () => {
+  it('rendez-vous entre civils : signalé si les deux positions sont du même moment, jamais à 15 min d\'écart', () => {
     const tanker = ship('412000001', { name: 'PETROLIER', riskLevel: 'high' });
     const cargo = ship('636000001', { name: 'CARGO', lat: 46.505 });
-    const rendezvous = detectAisAnomalies([tanker, cargo]);
-    expect(rendezvous.map((a) => [a.type, a.severity])).toEqual([['rendezvous', 'medium']]);
-    vi.setSystemTime(T0 + 25 * MIN);
-    const silence = detectAisAnomalies([cargo]);
-    expect(silence.map((a) => [a.type, a.severity, a.mmsis])).toEqual([['radio_silence', 'medium', ['412000001']]]);
+    expect(detectAisAnomalies([tanker, { ...cargo, lastSeen: T0 - 15 * MIN }])).toEqual([]);
+    expect(detectAisAnomalies([tanker, cargo]).map((a) => [a.type, a.severity])).toEqual([['rendezvous', 'medium']]);
   });
 
-  it('bâtiment militaire étranger (type 35, pavillon non français) à risque élevé : toujours suivi', () => {
-    const foreign = ship('244000001', { name: 'FOREIGN NAVY', shipType: 35, riskLevel: 'high' });
-    expect(detectAisAnomalies([foreign])).toEqual([]);
-    vi.setSystemTime(T0 + 25 * MIN);
-    expect(detectAisAnomalies([]).map((a) => a.type)).toEqual(['radio_silence']);
+  it('navire à risque élevé qui disparaît : jamais un signal (trou de réception)', () => {
+    expect(detectAisAnomalies([ship('412000001', { riskLevel: 'critical' })])).toEqual([]);
+    vi.setSystemTime(T0 + 45 * MIN);
+    expect(detectAisAnomalies([])).toEqual([]);
   });
 });

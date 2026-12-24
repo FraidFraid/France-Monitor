@@ -298,9 +298,9 @@ describe('/api/sovereignty/cables-watch', () => {
     expect(frozen.errors).toEqual(['flux AIS interrompu : lot 1 sur 3 muet depuis 6 min (Manche, Atlantique, golfe du Lion, Corse, Dunkerque-Calais)']);
   });
   it('relais muet depuis toujours (aucun message) : 200, non évalué, aucune alerte, aucun compte de navires', async () => {
-    stubRelay(relayBody(T0, [], null, ['AIS : clé aisstream absente (AISSTREAM_API_KEY)']));
+    stubRelay(relayBody(T0, [], null, ['AIS : relevé non configuré']));
     const { status, body } = await callHandler<CablesWatchResponse>(handler);
-    expect([status, body.evaluated, body.alerts, body.slowVessels, body.errors]).toEqual([200, false, [], null, ['AIS : clé aisstream absente (AISSTREAM_API_KEY)']]);
+    expect([status, body.evaluated, body.alerts, body.slowVessels, body.errors]).toEqual([200, false, [], null, ['AIS : relevé non configuré']]);
   });
   it('relais jamais joint : 502 non mis en cache, panne nommée, aucun compte de navires', async () => {
     stubRelay(respond('erreur', 502));

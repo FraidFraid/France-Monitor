@@ -24,7 +24,7 @@ export interface MaritimeVeilleInput {
   open: (sectionId: string, byDefault: boolean) => boolean;
 }
 
-const AIS_URL = 'https://aisstream.io';
+const AIS_URL = 'https://openwaters.io/ais/';
 const SNAPSHOT_DOWN = 'instantané AIS du relais';
 const MAX_SENSITIVE = 5;
 const PARTIAL_OUTAGE = /^flux AIS partiel/i;
@@ -173,7 +173,7 @@ function sensitiveSection(input: MaritimeVeilleInput): FicheSection {
   const list = [...s.sensitive.list].sort((a, b) => a.distanceNm - b.distanceNm);
   const rows = list.slice(0, MAX_SENSITIVE).map((v) => listRow({
     text: v.name ?? `MMSI ${v.mmsi}`, value: formatNm(v.distanceNm),
-    note: `${v.type === 'petrolier' ? 'pétrolier' : 'navire à passagers'} · ${coordText(v.lat, v.lon)}`,
+    note: `${v.type === 'petrolier' ? 'pétrolier' : 'navire à passagers'}`,
   })).join('');
   const html = kvRow(`Pétroliers à moins de 12${NBSP}milles des côtes`, valueHtml(frNumber(s.sensitive.tankers, 0)))
     + kvRow(`Navires à passagers à moins de 12${NBSP}milles`, valueHtml(frNumber(s.sensitive.passenger, 0)))
@@ -193,7 +193,7 @@ export function maritimeMethodSection(input: MaritimeVeilleInput): FicheSection 
   const late = s ? aisLate(s, now) : false;
   const outages = partialOutages(s?.errors ?? []);
   const state = (text: string): string => (s ? text : error !== null ? 'source indisponible' : 'chargement…');
-  const html = kvRow('Positions', `${sourceLinkHtml('AIS (aisstream, relais du projet)', AIS_URL)} · ${escapeHtml(state(`dernier message de ${clockOf(s?.lastMessageAt, now)}${late ? ' (en retard)' : ''}`))}`)
+  const html = kvRow('Positions', `${sourceLinkHtml('AIS (Open Waters)', AIS_URL)} · ${escapeHtml(state(`dernier message de ${clockOf(s?.lastMessageAt, now)}${late ? ' (en retard)' : ''}`))}`)
     + kvRow('Synthèse', escapeHtml(state(`instantané de ${clockOf(s?.at, now)}, relu toutes les 2 minutes`)))
     + note('Périmètre : eaux côtières couvertes par les récepteurs AIS (métropole, Corse ; Royaume-Uni, Espagne et Seine en amont de Rouen exclus) ; '
       + 'les navires sans AIS ou hors de portée sont invisibles. Pavillon français : MMSI 226 à 228.')
@@ -209,6 +209,6 @@ export function maritimeMethodSection(input: MaritimeVeilleInput): FicheSection 
     + readErrors((s?.errors ?? []).filter((e) => !PARTIAL_OUTAGE.test(e)));
   return {
     id: 'method', title: 'Méthode et sources', collapsible: true, open: open('method', false), tone: 'reference', html,
-    summary: escapeHtml(s === null && error !== null ? 'AIS (aisstream, relais) · indisponible' : 'AIS (aisstream, relais)'),
+    summary: escapeHtml(s === null && error !== null ? 'AIS (Open Waters) · indisponible' : 'AIS (Open Waters)'),
   };
 }

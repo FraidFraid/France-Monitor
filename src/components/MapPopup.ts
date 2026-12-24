@@ -416,7 +416,7 @@ export class MapPopup {
           <span class="wm-field-value wm-mono">${ship.lat.toFixed(4)}°N, ${ship.lon.toFixed(4)}°E</span>
         </div>
       </div>
-      <div class="wm-popup-footer">Marine nationale · aisstream.io via le relais</div>
+      <div class="wm-popup-footer">Marine nationale · Open Waters AIS</div>
     `;
   }
 

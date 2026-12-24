@@ -3,92 +3,32 @@ import { createServer } from 'http';
 import { join } from 'path';
 import { fileURLToPath } from 'url';
 import { parseEnv } from 'util';
-import WebSocket, { WebSocketServer } from 'ws';
 
 import { boundStatics, createAisTracker, slowVesselsResponse, snapshotResponse } from './api/_lib/ais-snapshot.js';
 import { kvReadJson, kvWriteJson } from './api/_lib/kv-history.js';
+import { AIS_ZONES, freshMessages, vesselsUrl } from './src/services/open-waters.js';
 
-// Relais AIS (VM : fm-relay.service, 127.0.0.1:8090 ; Caddy sert /relay* en retirant le préfixe).
-// - WebSocket « / » : rediffuse tel quel le flux aisstream.io aux cartes des navigateurs (inchangé).
-// - GET /snapshot : instantané maritime du panneau (spec 2026-10-03 panneaux trafic § 2.5) calculé sur les
-//   messages reçus ; en production le flux amont reste ouvert même sans navigateur connecté (`keepUpstream`),
-//   sinon l'instantané serait vide la plupart du temps.
-// - GET /slow-vessels : navires lents des eaux françaises (moins de 2 nœuds, vitesse connue) pour la veille des câbles du
-//   serveur (spec 2026-10-04 souveraineté § 2.2) ; mêmes positions que le WebSocket déjà rediffusé, cache de 30 s.
+// Relevé AIS du serveur (VM : fm-relay.service, 127.0.0.1:8090 ; Caddy sert /relay* en retirant le préfixe).
+// Depuis le 24/12/2026 : zones de métropole lues toutes les 2 min chez Open Waters AIS, à la place du flux d'aisstream.io (muet depuis
+// le 23/12, fermé le 31/12). Plus aucun WebSocket : la carte lit le service directement (src/services/ais-connection.ts), car AISHub,
+// d'où vient la majorité des positions, interdit de les retransmettre.
+// - GET /snapshot : comptes maritimes du panneau (spec 2026-10-03 panneaux trafic § 2.5), sans position des navires sensibles.
+// - GET /slow-vessels : navires lents pour la veille des câbles (spec 2026-10-04 souveraineté § 2.2) ; réservé au serveur.
 // - GET /health : santé du processus (script de déploiement).
 
 const DEFAULT_RELAY_PORT = 8090;
-const DEFAULT_AISSTREAM_URL = 'wss://stream.aisstream.io/v0/stream';
-/**
- * Connexion ouverte mais sans aucun message de navire (24/12/2026) : le flux est resté muet des heures sans que rien ne le relance.
- * Passé ce délai, la connexion est coupée puis rouverte ; l'attente entre deux essais double jusqu'à MAX_SILENT_RETRY_MS.
- */
-const SILENT_MS = 5 * 60_000;
-const MAX_SILENT_RETRY_MS = 30 * 60_000;
-const CIRCUIT_BREAKER_THRESHOLD = 5;
-const CIRCUIT_BREAKER_COOLDOWN_MS = 5 * 60_000;
-const MAX_BOUNDING_BOXES_PER_SUBSCRIPTION = 5;
+/** Le service demande un nom, une version et une adresse où joindre l'auteur ; refus sans cela à partir du 01/02/2027. */
+const USER_AGENT = 'france-monitor/1.0 (https://www.francemonitor.com)';
+const POLL_MS = 2 * 60_000;
+/** Écart entre deux zones : 3 lectures par minute au plus en moyenne, le service en admet 20. */
+const ZONE_GAP_MS = 2_000;
+const FETCH_TIMEOUT_MS = 30_000;
 const SNAPSHOT_CACHE_MS = 30_000;
 const STATICS_KEY = 'ais:statics';
 const STATICS_SAVE_MS = 30 * 60_000;
 const STATICS_KEEP_SEC = 7 * 86_400;
 const PRUNE_MS = 60_000;
 const SHUTDOWN_SAVE_TIMEOUT_MS = 5_000;
-/** Zone de chaque boîte, dans l'ordre de `BoundingBoxes` ; `metro` : boîte qui alimente l'instantané (eaux françaises métropolitaines). */
-export const BOX_COVERAGE = [
-  { label: 'Manche', metro: true }, { label: 'Atlantique', metro: true }, { label: 'golfe du Lion', metro: true }, { label: 'Corse', metro: true },
-  { label: 'Dunkerque-Calais', metro: true }, { label: 'Gironde', metro: true }, { label: 'Antilles', metro: false }, { label: 'Guyane', metro: false },
-  { label: 'La Réunion', metro: false }, { label: 'Mayotte', metro: false }, { label: 'Saint-Pierre-et-Miquelon', metro: false },
-  { label: 'Wallis-et-Futuna', metro: false }, { label: 'Polynésie', metro: false }, { label: 'Nouvelle-Calédonie', metro: false },
-];
-const SUBSCRIPTION = {
-  APIKey: '',
-  BoundingBoxes: [
-    // Manche française / Pas-de-Calais, recentré pour exclure Rotterdam-Amsterdam
-    [[48.2, -6.0], [50.9, 2.4]],
-    // Atlantique français + golfe de Gascogne
-    [[42.0, -10.5], [48.9, -0.8]],
-    // Golfe du Lion + façade méditerranéenne française continentale
-    [[41.0, 1.8], [44.8, 8.2]],
-    // Corse + Méditerranée proche
-    [[41.0, 7.8], [43.8, 10.2]],
-    // Dunkerque et Calais (hors de la boîte Manche, relevé du 03/10/2026)
-    [[50.9, 1.0], [51.4, 2.6]],
-    // Gironde : Bordeaux, Pauillac, Le Verdon (hors de la boîte Atlantique)
-    [[44.5, -1.3], [45.4, -0.4]],
-    // Antilles françaises
-    [[14.0, -62.5], [19.5, -58.0]],
-    // Guyane française
-    [[2.0, -54.8], [6.0, -51.4]],
-    // La Réunion
-    [[-21.6, 55.0], [-20.6, 56.1]],
-    // Mayotte
-    [[-13.2, 44.7], [-12.4, 45.6]],
-    // Saint-Pierre-et-Miquelon
-    [[46.6, -56.8], [47.4, -55.8]],
-    // Wallis-et-Futuna
-    [[-14.6, -178.6], [-13.0, -175.8]],
-    // Polynésie française : zone large autour des principaux archipels
-    [[-28.5, -155.5], [-7.0, -133.0]],
-    // Nouvelle-Calédonie
-    [[-23.8, 157.5], [-17.6, 173.0]],
-  ],
-  FilterMessageTypes: ['PositionReport', 'ShipStaticData', 'StandardClassBPositionReport'],
-};
-
-export function chunkArray(items, size) {
-  const chunks = [];
-  for (let i = 0; i < items.length; i += size) {
-    chunks.push(items.slice(i, i + size));
-  }
-  return chunks;
-}
-
-/** Lots d'abonnement (5 boîtes au plus par lot). */
-export function subscriptionChunks(apiKey = '') {
-  return chunkArray(SUBSCRIPTION.BoundingBoxes, MAX_BOUNDING_BOXES_PER_SUBSCRIPTION)
-    .map((boxes) => ({ ...SUBSCRIPTION, APIKey: apiKey, BoundingBoxes: boxes }));
-}
 
 // Utilisation de global pour survivre aux rechargements HMR de Vite
 let relayInstance = global.__aisRelayInstance || null;
@@ -120,18 +60,12 @@ function sendJson(res, statusCode, payload, extraHeaders = {}) {
   res.end(JSON.stringify(payload));
 }
 
-/** Origines de navigateur admises sur le WebSocket : le site, et le poste de développement. */
+/** Sites admis à lire /snapshot depuis un navigateur : le site, et le poste de développement. */
 const DEFAULT_ALLOWED_ORIGINS = ['https://www.francemonitor.com', 'https://francemonitor.com'];
 const LOCAL_ORIGIN_RE = /^https?:\/\/(localhost|127\.0\.0\.1|\[::1\])(:\d+)?$/;
-/** Plafonds du WebSocket public : connexions au total et par adresse, taille d'un message entrant, file d'attente par client. */
-const MAX_WS_CLIENTS = 300;
-const MAX_WS_CLIENTS_PER_IP = 8;
-const MAX_WS_INBOUND_BYTES = 4096;
-const MAX_WS_BUFFERED_BYTES = 2 * 1024 * 1024;
-
 /**
- * Origine admise ? Un navigateur envoie toujours Origin : un site tiers est refusé (il consommerait le flux payé par la clé
- * du projet). Sans en-tête Origin (sonde, script, test), la connexion passe : les plafonds s'appliquent quand même.
+ * Origine admise ? Un navigateur envoie toujours Origin : un site tiers est refusé (positions réservées à
+ * l'affichage sur France Monitor). Sans en-tête Origin (même site, sonde, test), la demande passe.
  * @param {string | undefined} origin
  * @param {string[]} allowed
  */
@@ -140,20 +74,24 @@ export function isRelayOriginAllowed(origin, allowed = DEFAULT_ALLOWED_ORIGINS) 
   return allowed.includes(origin) || LOCAL_ORIGIN_RE.test(origin);
 }
 
-/** Adresse du client : cf-connecting-ip derrière Cloudflare (seule valeur non choisie par le visiteur), sinon celle du socket. */
-function relayClientIp(req) {
-  const cf = req.headers['cf-connecting-ip'];
-  const value = Array.isArray(cf) ? cf[0] : cf;
-  return (typeof value === 'string' && /^[0-9a-fA-F:.]{3,45}$/.test(value.trim()) ? value.trim() : req.socket?.remoteAddress) || 'unknown';
-}
-
 export function getRelayHttpBaseUrl() {
   return `http://127.0.0.1:${process.env.RELAY_PORT || DEFAULT_RELAY_PORT}`;
 }
 
+/** Demande arrivée par Internet : Caddy et Cloudflare ajoutent toujours l'un de ces en-têtes, l'API locale jamais. */
+function fromOutside(req) {
+  return Boolean(req.headers['x-forwarded-for'] || req.headers['cf-connecting-ip']);
+}
+
+/** Comptes publics : les navires sensibles gardent leur nom et leur distance aux côtes, pas leur position (conditions d'AISHub). */
+export function publicSnapshot(body) {
+  const list = body.sensitive.list.map((v) => ({ mmsi: v.mmsi, name: v.name, type: v.type, distanceNm: v.distanceNm }));
+  return { ...body, sensitive: { ...body.sensitive, list } };
+}
+
 /**
- * Démarre le relais. Options : port, aisApiKey, upstreamUrl, mode, keepUpstream (flux amont ouvert même sans
- * navigateur ; vrai en production, ou AIS_RELAY_KEEP_UPSTREAM=1), tracker (suivi injecté par les tests).
+ * Démarre le relevé. Options : port, host, mode, poll (lecture du service ; vrai en production), fetchImpl, userAgent, pollMs,
+ * zoneGapMs et tracker (tests).
  */
 export function startRelayServer(options = {}) {
   if (relayInstance) return relayInstance;
@@ -161,345 +99,123 @@ export function startRelayServer(options = {}) {
   loadRelayEnv(options.mode);
 
   const relayPort = Number(options.port ?? (process.env.RELAY_PORT || DEFAULT_RELAY_PORT));
-  // Boucle locale par défaut : Caddy (prod) et le navigateur du poste (dev) sont sur la même machine. RELAY_HOST pour un
-  // hébergement qui exige 0.0.0.0.
+  // Boucle locale par défaut : Caddy (prod) et le navigateur du poste (dev) sont sur la même machine.
   const relayHost = options.host ?? process.env.RELAY_HOST ?? '127.0.0.1';
-  const allowedOrigins = [
-    ...DEFAULT_ALLOWED_ORIGINS,
-    ...String(process.env.AIS_RELAY_ALLOWED_ORIGINS ?? '').split(',').map((o) => o.trim()).filter(Boolean),
-  ];
-  /** @type {Map<string, number>} connexions ouvertes par adresse */
-  const clientsPerIp = new Map();
-  const aisApiKey = options.aisApiKey ?? process.env.AISSTREAM_API_KEY ?? process.env.VITE_AISSTREAM_KEY ?? '';
-  const upstreamUrl = options.upstreamUrl ?? process.env.AISSTREAM_UPSTREAM_URL ?? DEFAULT_AISSTREAM_URL;
-  const silentMs = options.silentMs ?? SILENT_MS;
-  const keepUpstream = options.keepUpstream ?? process.env.AIS_RELAY_KEEP_UPSTREAM === '1';
+  const poll = options.poll ?? false;
+  const fetchImpl = options.fetchImpl ?? ((...args) => fetch(...args));
+  const userAgent = options.userAgent ?? process.env.OPEN_WATERS_USER_AGENT ?? USER_AGENT;
+  const pollMs = options.pollMs ?? POLL_MS;
+  const zoneGapMs = options.zoneGapMs ?? ZONE_GAP_MS;
   const tracker = options.tracker ?? createAisTracker();
-  const chunks = subscriptionChunks(aisApiKey);
+  /** @type {Map<string, string>} dernière date lue par navire */
+  const known = new Map();
+  /** État de chaque zone : dernière lecture réussie ou non, position la plus récente. */
+  const states = AIS_ZONES.filter((z) => z.metro).map((zone, index) => ({ zone, index, ok: false, newest: null, error: null }));
   let snapshotCache = null;
   let slowCache = null;
-
-  const server = createServer(async (req, res) => {
-    const url = new URL(req.url || '/', `http://${req.headers.host || '127.0.0.1'}`);
-
-    if (req.method === 'GET' && url.pathname === '/health') {
-      sendJson(res, 200, {
-        ok: true,
-        ais: Boolean(aisApiKey),
-        upstreamUrl,
-      }, { 'Cache-Control': 'no-store' });
-      return;
-    }
-
-    if (req.method === 'GET' && url.pathname === '/snapshot') {
-      const now = Date.now();
-      if (!snapshotCache || now - snapshotCache.at > SNAPSHOT_CACHE_MS) {
-        const upstreamOpen = upstreamStates.some((s) => s.upstream?.readyState === WebSocket.OPEN);
-        snapshotCache = { at: now, body: snapshotResponse(tracker, now, { hasKey: Boolean(aisApiKey), upstreamOpen, upstreams: upstreamLots(now) }) };
-      }
-      sendJson(res, 200, snapshotCache.body, { 'Cache-Control': 'public, max-age=30', 'Access-Control-Allow-Origin': '*' });
-      return;
-    }
-
-    if (req.method === 'GET' && url.pathname === '/slow-vessels') {
-      const now = Date.now();
-      if (!slowCache || now - slowCache.at > SNAPSHOT_CACHE_MS) {
-        const upstreamOpen = upstreamStates.some((s) => s.upstream?.readyState === WebSocket.OPEN);
-        slowCache = { at: now, body: slowVesselsResponse(tracker, now, { hasKey: Boolean(aisApiKey), upstreamOpen, upstreams: upstreamLots(now) }) };
-      }
-      sendJson(res, 200, slowCache.body, { 'Cache-Control': 'public, max-age=30', 'Access-Control-Allow-Origin': '*' });
-      return;
-    }
-
-    sendJson(res, 404, { error: 'Not found' }, { 'Cache-Control': 'no-store' });
-  });
-
-  /** État de chaque connexion amont pour `snapshotResponse` et `slowVesselsResponse` : ouverte, dernier message (ou ouverture), zones et boîtes couvertes. */
-  const upstreamLots = () => upstreamStates.map((state) => {
-    const boxes = chunkStart(state.index);
-    const covered = BOX_COVERAGE.slice(boxes, boxes + state.subscription.BoundingBoxes.length);
-    return {
-      index: state.index,
-      open: state.upstream?.readyState === WebSocket.OPEN,
-      lastAt: state.lastMessageAt ?? state.openedAt,
-      labels: covered.map((c) => c.label),
-      metro: covered.some((c) => c.metro),
-      boxes: covered.map((c, i) => ({ label: c.label, metro: c.metro, box: state.subscription.BoundingBoxes[i] })),
-    };
-  });
-  const chunkStart = (index) => index * MAX_BOUNDING_BOXES_PER_SUBSCRIPTION;
-
-  const wsServer = new WebSocketServer({
-    server,
-    maxPayload: MAX_WS_INBOUND_BYTES,
-    verifyClient: ({ origin, req }, done) => {
-      if (!isRelayOriginAllowed(origin, allowedOrigins)) return done(false, 403, 'Origin not allowed');
-      if (wsServer.clients.size >= MAX_WS_CLIENTS) return done(false, 503, 'Too many connections');
-      if ((clientsPerIp.get(relayClientIp(req)) ?? 0) >= MAX_WS_CLIENTS_PER_IP) return done(false, 429, 'Too many connections');
-      return done(true);
-    },
-  });
-  const upstreamStates = chunks.map((chunk, index) => ({
-    index,
-    subscription: chunk,
-    upstream: null,
-    reconnectTimer: null,
-    reconnectDelayMs: 2000,
-    consecutiveFailures: 0,
-    circuitBreakerUntil: 0,
-    lastUpstreamError: null,
-    pingInterval: null,
-    msgCount: 0,
-    openedAt: null,
-    lastMessageAt: null,
-    silentTimer: null,
-    silentRetries: 0,
-  }));
-  let usingExternalRelay = false;
+  let closed = false;
+  let pollTimer = null;
   let staticsTimer = null;
   let pruneTimer = null;
 
-  const hasDownstreamClients = () => {
-    for (const client of wsServer.clients) {
-      if (client.readyState === WebSocket.OPEN || client.readyState === WebSocket.CONNECTING) {
-        return true;
-      }
+  /** État des zones au format de `upstreamErrors` et `relayZones` (api/_lib/ais-snapshot.js). */
+  const upstreamLots = () => states.map((s) => ({
+    index: s.index, open: s.ok, lastAt: s.newest, labels: [s.zone.label], metro: true, boxes: [{ label: s.zone.label, metro: true, box: s.zone.box }],
+  }));
+  const sourceState = () => ({ hasKey: true, upstreamOpen: states.some((s) => s.ok), ...(poll ? { upstreams: upstreamLots() } : {}) });
+
+  const server = createServer((req, res) => {
+    const url = new URL(req.url || '/', 'http://127.0.0.1');
+    const now = Date.now();
+    const origin = req.headers.origin;
+    res.setHeader('Vary', 'Origin');
+    if (origin && isRelayOriginAllowed(origin)) res.setHeader('Access-Control-Allow-Origin', origin);
+    if (!isRelayOriginAllowed(origin)) {
+      sendJson(res, 403, { error: 'Forbidden' }, { 'Cache-Control': 'no-store' });
+      return;
     }
-    return false;
+    if (req.method === 'GET' && url.pathname === '/health') {
+      sendJson(res, 200, { ok: true, ais: states.some((s) => s.ok), source: 'openwaters.io' }, { 'Cache-Control': 'no-store' });
+      return;
+    }
+    if (req.method === 'GET' && url.pathname === '/snapshot') {
+      if (!snapshotCache || now - snapshotCache.at > SNAPSHOT_CACHE_MS) {
+        snapshotCache = { at: now, body: publicSnapshot(snapshotResponse(tracker, now, sourceState())) };
+      }
+      sendJson(res, 200, snapshotCache.body, { 'Cache-Control': 'public, max-age=30' });
+      return;
+    }
+    if (req.method === 'GET' && url.pathname === '/slow-vessels' && !fromOutside(req)) {
+      if (!slowCache || now - slowCache.at > SNAPSHOT_CACHE_MS) slowCache = { at: now, body: slowVesselsResponse(tracker, now, sourceState()) };
+      sendJson(res, 200, slowCache.body, { 'Cache-Control': 'no-store' });
+      return;
+    }
+    sendJson(res, 404, { error: 'Not found' }, { 'Cache-Control': 'no-store' });
+  });
+
+  /** Lit une zone ; un échec garde la dernière position connue et sera nommé par `upstreamErrors`. Rend l'attente demandée (ms). */
+  const readZone = async (state) => {
+    let wait = 0;
+    let error = null;
+    try {
+      const r = await fetchImpl(vesselsUrl(state.zone.box), { headers: { 'User-Agent': userAgent }, signal: AbortSignal.timeout(FETCH_TIMEOUT_MS) });
+      if (r.status === 429) wait = Math.min(15 * 60_000, Math.max(60_000, Number(r.headers.get('retry-after')) * 1000 || 0));
+      if (!r.ok) throw new Error(`HTTP ${r.status}`);
+      const body = await r.json();
+      const { messages, newest } = freshMessages(body, known);
+      if (body.truncated) console.warn(`[AIS] ⚠️ ${state.zone.label} : liste tronquée par le service`);
+      messages.forEach((m) => tracker.ingest(m));
+      state.newest = newest ?? state.newest;
+    } catch (err) {
+      error = err instanceof Error ? err.message : String(err);
+    }
+    // Journal aux changements d'état seulement.
+    if (error !== null && error !== state.error) console.error(`[AIS] ❌ ${state.zone.label} : lecture en échec (${error})`);
+    if (error === null && !state.ok) console.log(`[AIS] ✅ ${state.zone.label} : lue`);
+    state.ok = error === null;
+    state.error = error;
+    return wait;
   };
 
-  /** Le flux amont est voulu : instantané serveur (production) ou au moins un navigateur connecté. */
-  const wantUpstream = () => keepUpstream || hasDownstreamClients();
-
-  const clearReconnectTimer = (state) => {
-    if (!state.reconnectTimer) return;
-    clearTimeout(state.reconnectTimer);
-    state.reconnectTimer = null;
+  const pause = (ms) => new Promise((resolve) => { pollTimer = setTimeout(resolve, ms); });
+  const pollLoop = async () => {
+    while (!closed) {
+      const started = Date.now();
+      let wait = 0;
+      for (const state of states) {
+        if (closed) return;
+        wait = await readZone(state);
+        // Trop de demandes : on s'arrête là et on attend ce que le service demande.
+        if (wait > 0) break;
+        if (closed) return;
+        await pause(zoneGapMs);
+      }
+      if (closed) return;
+      await pause(Math.max(wait, pollMs - (Date.now() - started)));
+    }
   };
 
-  const clearAllReconnectTimers = () => {
-    upstreamStates.forEach(clearReconnectTimer);
-  };
-
-  let closed = false;
   const closeLocalRelay = () => {
     closed = true;
-    clearAllReconnectTimers();
-    if (staticsTimer) clearInterval(staticsTimer);
-    if (pruneTimer) clearInterval(pruneTimer);
-    for (const state of upstreamStates) {
-      if (state.pingInterval) clearInterval(state.pingInterval);
-      state.pingInterval = null;
-      try {
-        state.upstream?.close();
-      } catch {}
-      state.upstream = null;
-    }
-    try {
-      wsServer.close();
-    } catch {}
+    clearTimeout(pollTimer);
+    clearInterval(staticsTimer);
+    clearInterval(pruneTimer);
     try {
       server.close();
     } catch {}
   };
 
-  let errorHandled = false;
-  const handleListenError = (err) => {
-    if (errorHandled) return;
-    errorHandled = true;
-
-    if (err?.code === 'EADDRINUSE') {
-      usingExternalRelay = true;
-      console.log(`[AIS Relay] ♻️  Port ${relayPort} occupé : Réutilisation du relay en arrière-plan (clé: ${aisApiKey ? 'OK' : 'Manquante'})`);
-      closeLocalRelay();
-      relayInstance = {
-        port: relayPort,
-        external: true,
-        server: null,
-        wsServer: null,
-        close() {
-          relayInstance = null;
-          global.__aisRelayInstance = null;
-        },
-      };
-      global.__aisRelayInstance = relayInstance;
-      return;
-    }
-
-    console.error('[AIS Relay] ❌ Échec démarrage relay:', err);
+  server.on('error', (err) => {
     closeLocalRelay();
-    throw err;
-  };
-
-  const scheduleReconnect = (state) => {
-    if (closed || state.reconnectTimer || !aisApiKey) return;
-    if (!wantUpstream()) return;
-
-    const now = Date.now();
-    if (state.circuitBreakerUntil > now) {
-      const waitMs = state.circuitBreakerUntil - now;
-      state.reconnectTimer = setTimeout(() => {
-        state.reconnectTimer = null;
-        connectUpstream(state);
-      }, waitMs);
-      console.warn(`[AIS Relay] ⏸️ Circuit breaker actif flux #${state.index + 1} : nouvelle tentative dans ${waitMs}ms`);
-      return;
+    if (err?.code !== 'EADDRINUSE') {
+      console.error('[AIS] ❌ Échec du démarrage :', err);
+      throw err;
     }
-
-    state.reconnectTimer = setTimeout(() => {
-      state.reconnectTimer = null;
-      connectUpstream(state);
-    }, state.reconnectDelayMs);
-    state.reconnectDelayMs = Math.min(state.reconnectDelayMs * 2, 30_000);
-  };
-
-  const broadcast = (payload) => {
-    wsServer.clients.forEach((client) => {
-      if (client.readyState !== WebSocket.OPEN) return;
-      // Client qui ne lit plus : sa file grossirait sans fin en mémoire, on coupe.
-      if (client.bufferedAmount > MAX_WS_BUFFERED_BYTES) {
-        client.terminate();
-        return;
-      }
-      client.send(payload);
-    });
-  };
-
-  const connectUpstream = (state) => {
-    if (closed || !aisApiKey) return;
-    if (!wantUpstream()) return;
-    if (state.upstream && (state.upstream.readyState === WebSocket.OPEN || state.upstream.readyState === WebSocket.CONNECTING)) {
-      return;
-    }
-
-    state.upstream = new WebSocket(upstreamUrl);
-    const socket = state.upstream;
-    const watchSilence = () => {
-      clearTimeout(state.silentTimer);
-      state.silentTimer = setTimeout(() => {
-        state.silentRetries++;
-        state.reconnectDelayMs = Math.min(silentMs * 2 ** (state.silentRetries - 1), MAX_SILENT_RETRY_MS);
-        console.warn(`[AIS Relay] 🔇 Flux #${state.index + 1} muet depuis ${Math.round(silentMs / 60_000)} min : connexion relancée`);
-        socket.terminate();
-      }, silentMs);
-      state.silentTimer.unref?.();
-    };
-
-    state.upstream.on('open', () => {
-      state.reconnectDelayMs = 2000;
-      state.consecutiveFailures = 0;
-      state.circuitBreakerUntil = 0;
-      state.lastUpstreamError = null;
-      state.openedAt = Date.now();
-      state.lastMessageAt = null;
-      watchSilence();
-      console.log(`[AIS Relay] ✅ Connecté à ${upstreamUrl} : souscription #${state.index + 1}/${upstreamStates.length} envoyée (${state.subscription.BoundingBoxes.length} bbox)`);
-      state.upstream?.send(JSON.stringify(state.subscription));
-
-      // Keep connection alive
-      state.pingInterval = setInterval(() => {
-        if (state.upstream?.readyState === WebSocket.OPEN) {
-          state.upstream.ping();
-        }
-      }, 30000); // 30s ping
-    });
-
-    state.upstream.on('message', (data) => {
-      state.msgCount++;
-      if (state.msgCount === 1 || state.msgCount % 500 === 0) {
-        console.log(`[AIS Relay] 📡 Flux #${state.index + 1} message #${state.msgCount} reçu, ${wsServer.clients.size} client(s) connecté(s)`);
-      }
-      const text = data.toString();
-      // Message du fournisseur (refus, avis) : écrit au journal, jamais compté comme un navire.
-      if (!text.includes('"MessageType"')) {
-        console.warn(`[AIS Relay] ⚠️ Flux #${state.index + 1}, message du fournisseur : ${(aisApiKey ? text.replaceAll(aisApiKey, '***') : text).slice(0, 300)}`);
-        return;
-      }
-      state.lastMessageAt = Date.now();
-      state.silentRetries = 0;
-      watchSilence();
-      tracker.ingest(text);
-      broadcast(text);
-    });
-
-    state.upstream.on('error', (err) => {
-      state.lastUpstreamError = err instanceof Error ? err.message : String(err);
-      console.error(`[AIS Relay] ❌ Erreur upstream flux #${state.index + 1}:`, state.lastUpstreamError);
-      state.upstream?.close();
-    });
-
-    state.upstream.on('close', (code, reason) => {
-      if (state.pingInterval) clearInterval(state.pingInterval);
-      clearTimeout(state.silentTimer);
-      state.pingInterval = null;
-      state.upstream = null;
-
-      const reasonText = Buffer.isBuffer(reason) ? reason.toString('utf8') : String(reason || '');
-      if (code !== 1000) {
-        state.consecutiveFailures++;
-      }
-      if (state.consecutiveFailures >= CIRCUIT_BREAKER_THRESHOLD) {
-        state.circuitBreakerUntil = Date.now() + CIRCUIT_BREAKER_COOLDOWN_MS;
-      }
-
-      if (!wantUpstream()) {
-        console.warn(`[AIS Relay] ⚠️ Upstream flux #${state.index + 1} déconnecté (code ${code}) : aucun client local, pause des reconnexions`);
-        return;
-      }
-
-      const extra = [
-        state.lastUpstreamError ? `erreur=${state.lastUpstreamError}` : '',
-        reasonText ? `reason=${reasonText}` : '',
-        state.consecutiveFailures > 1 ? `échecs=${state.consecutiveFailures}` : '',
-      ].filter(Boolean).join(' · ');
-
-      console.warn(
-        `[AIS Relay] ⚠️ Upstream flux #${state.index + 1} déconnecté (code ${code}) : reconnexion dans ${state.reconnectDelayMs}ms${extra ? ` · ${extra}` : ''}`,
-      );
-      scheduleReconnect(state);
-    });
-  };
-
-  wsServer.on('connection', (client, req) => {
-    const url = new URL(req.url || '/', `http://${req.headers.host || '127.0.0.1'}`);
-    if (url.pathname !== '/') {
-      client.close(1008, 'Unsupported WS path');
-      return;
-    }
-
-    const clientIp = relayClientIp(req);
-    clientsPerIp.set(clientIp, (clientsPerIp.get(clientIp) ?? 0) + 1);
-    client.on('close', () => {
-      const left = (clientsPerIp.get(clientIp) ?? 1) - 1;
-      if (left > 0) clientsPerIp.set(clientIp, left);
-      else clientsPerIp.delete(clientIp);
-    });
-    // Un message entrant trop gros ferme la connexion (maxPayload) : sans écouteur, l'erreur ferait tomber le process.
-    client.on('error', () => {});
-
-    if (!aisApiKey) {
-      client.send(JSON.stringify({
-        MessageType: 'Error',
-        Error: 'Missing AISSTREAM_API_KEY/VITE_AISSTREAM_KEY in environment',
-      }));
-      return;
-    }
-
-    client.on('close', () => {
-      if (wantUpstream()) return;
-      clearAllReconnectTimers();
-      for (const state of upstreamStates) {
-        if (state.upstream && (state.upstream.readyState === WebSocket.OPEN || state.upstream.readyState === WebSocket.CONNECTING)) {
-          state.upstream.close(1000, 'No downstream clients');
-        }
-      }
-    });
-
-    upstreamStates.forEach(connectUpstream);
+    // Poste de développement : un relevé tourne déjà.
+    console.log(`[AIS] ♻️  Port ${relayPort} occupé : relevé déjà en marche réutilisé`);
+    relayInstance = { port: relayPort, external: true, server: null, close() { relayInstance = null; global.__aisRelayInstance = null; } };
+    global.__aisRelayInstance = relayInstance;
   });
-
-  server.on('error', handleListenError);
-  wsServer.on('error', handleListenError);
 
   /**
    * Sauvegarde la mémoire MMSI (navires vus dans les eaux françaises depuis 7 jours, champs minimaux, bornée à 900 Ko).
@@ -510,38 +226,37 @@ export function startRelayServer(options = {}) {
     const ko = `${Math.round(bytes / 1024)} Ko`;
     const result = await kvWriteJson(STATICS_KEY, list, STATICS_KEEP_SEC);
     if (!result.ok) {
-      console.error(`[AIS Relay] ❌ Sauvegarde de la mémoire MMSI (${reason}) échouée : ${list.length} navires, ${ko} : ${result.error}`);
+      console.error(`[AIS] ❌ Sauvegarde de la mémoire MMSI (${reason}) échouée : ${list.length} navires, ${ko} : ${result.error}`);
     } else if (!result.persisted) {
-      console.warn(`[AIS Relay] ⚠️ Mémoire MMSI (${reason}) gardée en mémoire seulement : Redis non configuré (${list.length} navires, ${ko})`);
+      console.warn(`[AIS] ⚠️ Mémoire MMSI (${reason}) gardée en mémoire seulement : Redis non configuré (${list.length} navires, ${ko})`);
     } else {
-      console.log(`[AIS Relay] 💾 Mémoire MMSI sauvée (${reason}) : ${list.length} navires, ${ko}${trimmed ? `, ${trimmed} plus anciens retirés` : ''}`);
+      console.log(`[AIS] 💾 Mémoire MMSI sauvée (${reason}) : ${list.length} navires, ${ko}${trimmed ? `, ${trimmed} plus anciens retirés` : ''}`);
     }
     return { ...result, count: list.length, bytes, trimmed };
   };
 
   server.listen(relayPort, relayHost, () => {
-    if (usingExternalRelay || closed) return;
-    console.log(`[AIS Relay] 🚀 Nouveau relay démarré et à l’écoute sur le port ${relayPort} (clé: ${aisApiKey ? 'OK' : 'Manquante'})`);
+    if (closed) return;
+    console.log(`[AIS] 🚀 Relevé démarré sur le port ${relayPort}`);
     // Élagage des suivis sur minuteur (sans appel HTTP, les tables ne seraient plus bornées).
     pruneTimer = setInterval(() => tracker.prune(Date.now()), PRUNE_MS);
     pruneTimer.unref?.();
-    if (!keepUpstream) return;
-    // Mémoire MMSI gardée d'un redémarrage à l'autre (les données statiques n'arrivent que toutes les 6 min).
+    if (!poll) return;
+    // Mémoire MMSI gardée d'un redémarrage à l'autre.
     kvReadJson(STATICS_KEY).then(({ value, failed }) => {
-      if (failed) console.error('[AIS Relay] ❌ Relecture de la mémoire MMSI impossible (Redis en panne) : démarrage sans mémoire');
+      if (failed) console.error('[AIS] ❌ Relecture de la mémoire MMSI impossible (Redis en panne) : démarrage sans mémoire');
       else tracker.importStatics(value, Date.now());
-    }, (err) => console.error('[AIS Relay] ❌ Relecture de la mémoire MMSI échouée :', err instanceof Error ? err.message : String(err)));
+    }, (err) => console.error('[AIS] ❌ Relecture de la mémoire MMSI échouée :', err instanceof Error ? err.message : String(err)));
     staticsTimer = setInterval(() => {
       void saveStatics();
     }, STATICS_SAVE_MS);
     staticsTimer.unref?.();
-    upstreamStates.forEach(connectUpstream);
+    void pollLoop();
   });
 
   relayInstance = {
     port: relayPort,
     server,
-    wsServer,
     tracker,
     saveStatics,
     close() {
@@ -558,15 +273,14 @@ export function startRelayServer(options = {}) {
 const isEntryPoint = process.argv[1] === fileURLToPath(import.meta.url);
 
 if (isEntryPoint) {
-  // Production (VM) : flux amont toujours ouvert pour l'instantané /snapshot.
-  const relay = startRelayServer({ keepUpstream: true });
-  console.log(`Relais AIS démarré sur ${getRelayHttpBaseUrl()} (WS sur même port)`);
+  const relay = startRelayServer({ poll: true });
+  console.log(`Relais AIS démarré sur ${getRelayHttpBaseUrl()}`);
   // Arrêt propre (systemd) : la mémoire MMSI apprise depuis la dernière sauvegarde n'est pas perdue.
   process.once('SIGTERM', () => {
     // Délai de 5 s : si l'écriture Redis se bloque, on journalise et on sort quand même (systemd n'a pas à tuer le relais).
     const timeout = new Promise((resolve) => {
       setTimeout(() => {
-        console.error('[AIS Relay] ❌ Sauvegarde de la mémoire MMSI (arrêt) sans réponse après 5 s : arrêt sans attendre');
+        console.error('[AIS] ❌ Sauvegarde de la mémoire MMSI (arrêt) sans réponse après 5 s : arrêt sans attendre');
         resolve(null);
       }, SHUTDOWN_SAVE_TIMEOUT_MS).unref?.();
     });

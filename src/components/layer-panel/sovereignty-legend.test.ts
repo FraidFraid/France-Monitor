@@ -52,7 +52,7 @@ describe('légendes de base : sources réellement appelées, jamais « temps ré
     expect([DEFENSE_LEGEND.id, CONNECTIVITY_LEGEND.id, CYBER_LEGEND.id]).toEqual(['military', 'subseaCables', 'cyber']);
     expect([DEFENSE_LEGEND.title, CONNECTIVITY_LEGEND.title, CYBER_LEGEND.title]).toEqual(['Défense', 'Connectivité', 'Vigilance cyber']);
     expect(DEFENSE_LEGEND.source?.label).toContain('Données adsb.lol, ODbL 1.0');
-    expect(DEFENSE_LEGEND.source?.label).toContain('AIS : aisstream.io via le relais');
+    expect(DEFENSE_LEGEND.source?.label).toContain('AIS : Open Waters AIS');
     expect(CONNECTIVITY_LEGEND.source?.label).toContain('© les contributeurs d’OpenStreetMap, ODbL 1.0');
     expect(CONNECTIVITY_LEGEND.source?.label).toContain('Shom (CC BY-SA)');
     expect(CONNECTIVITY_LEGEND.source?.url).toBe('https://www.data.gouv.fr/datasets/conduites-et-cables-sous-marins-repertories-par-le-shom/');

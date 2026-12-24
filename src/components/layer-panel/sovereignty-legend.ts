@@ -87,7 +87,7 @@ export const DEFENSE_LEGEND: LegendCategory = {
   columns: 2,
   splitIndex: 5,
   items: [...DEFENSE_ITEMS],
-  source: { label: 'Données adsb.lol, ODbL 1.0 · AIS : aisstream.io via le relais · sites : liste interne', url: 'https://www.adsb.lol' },
+  source: { label: 'Données adsb.lol, ODbL 1.0 · AIS : Open Waters AIS, ODbL 1.0, et contributeurs d’AISHub · sites : liste interne', url: 'https://www.adsb.lol' },
   refresh: { label: `Collecte du serveur toutes les 2${NBSP}min` },
   notes: [...DEFENSE_NOTES],
 };
@@ -120,7 +120,7 @@ export const CONNECTIVITY_LEGEND: LegendCategory = {
   id: 'subseaCables',
   title: 'Connectivité',
   items: [...CONNECTIVITY_ITEMS],
-  source: { label: 'Câbles : Shom (CC BY-SA), © les contributeurs d’OpenStreetMap, ODbL 1.0 · AIS : aisstream.io via le relais', url: 'https://www.data.gouv.fr/datasets/conduites-et-cables-sous-marins-repertories-par-le-shom/' },
+  source: { label: 'Câbles : Shom (CC BY-SA), © les contributeurs d’OpenStreetMap, ODbL 1.0 · AIS : Open Waters AIS, ODbL 1.0, et contributeurs d’AISHub', url: 'https://www.data.gouv.fr/datasets/conduites-et-cables-sous-marins-repertories-par-le-shom/' },
   refresh: { label: `Veille du serveur toutes les 5${NBSP}min` },
   notes: ['Tracés du Shom (CC BY-SA) et d’OpenStreetMap, précision non garantie ; câbles électriques non retenus.', PROXIMITY_NOTE, LICENCES_NOTE],
 };
