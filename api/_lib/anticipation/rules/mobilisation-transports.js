@@ -1,4 +1,4 @@
-// api/_lib/anticipation/rules/mobilisation-transports.js : règle 1 (v1), rassemblements × transports, même département et même demi-journée.
+// api/_lib/anticipation/rules/mobilisation-transports.js : règle 1 (v2, 24/12/2026 : jour de la grève lu dans le titre, heurts comptés), rassemblements × transports, même département et même demi-journée.
 // Texte fixé par gabarit, aucun mot ni chiffre produit par une IA. Les seuils sont ceux écrits dans la méthode.
 import { DEPT_NAMES } from '../../../_shared/departments.js';
 import { arreteBascule, cleanSignals, evidenceOf, firstDept, inDept, inPlace, newFactVerdict, ofPlace, placeSuffix, rallyPlace, span } from './common.js';
@@ -43,10 +43,10 @@ const participants = (/** @type {Signal} */ s) => {
 /** @type {import('./index.js').CrossRule} */
 const rule = {
   id: RULE_ID,
-  version: 1,
+  version: 2,
   title: 'Foule bloquée ou débordements en fin de cortège',
   domains: ['social', 'transport'],
-  arrivalTest: "Un nouvel événement de presse de sécurité ou social avec violences, ou une nouvelle perturbation de transport, non cité à l'ouverture, est relevé dans le département pendant la demi-journée annoncée.",
+  arrivalTest: "Des heurts en marge d'une manifestation, un nouvel événement de presse grave de sécurité ou social, ou une nouvelle perturbation de transport, non cité à l'ouverture, est relevé dans le département pendant la demi-journée annoncée.",
   evaluate(signals, ctx) {
     const all = cleanSignals(signals);
     const rallies = all.filter((s) => RALLY.has(s.kind) && span(s));
@@ -80,7 +80,7 @@ const rule = {
         const precedentDay = ctx.precedent(RULE_ID, dept);
         out.push({
           ruleId: RULE_ID,
-          ruleVersion: 1,
+          ruleVersion: 2,
           zone: { dept: [dept], communes: [...new Set(sr.flatMap((s) => (Array.isArray(s.communes) ? s.communes : [])))] },
           window: { from: new Date(slot.from).toISOString(), to: new Date(slot.to).toISOString() },
           title: rule.title,
@@ -111,6 +111,7 @@ const rule = {
     const dept = scenario.zone.dept[0];
     return newFactVerdict(scenario, signals, ctx, (s) => {
       if (!inDept(s, dept)) return false;
+      if (s.kind === 'heurts_manifestation') return true;
       if (TRANSPORT.has(s.kind)) return String(s.origin).startsWith('presse:');
       const sev = s.meta?.severity;
       return s.kind === 'presse' && (s.meta?.category === 'security' || s.meta?.category === 'social') && (sev === 'high' || sev === 'critical');

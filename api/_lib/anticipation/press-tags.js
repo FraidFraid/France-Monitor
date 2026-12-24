@@ -130,3 +130,43 @@ export function pressPlace(title) {
   }
   return { name: school ? `${school[1].toLowerCase()} ${school[2]}` : null, commune };
 }
+
+// ─── Grèves et heurts (24/12/2026) ───
+
+const MONTHS = ['janvier', 'fevrier', 'mars', 'avril', 'mai', 'juin', 'juillet', 'aout', 'septembre', 'octobre', 'novembre', 'decembre'];
+const WEEKDAYS = ['dimanche', 'lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi'];
+const DATE_RE = new RegExp(`\\b(\\d{1,2})(?:er)? (${MONTHS.join('|')})\\b`);
+const WEEKDAY_RE = new RegExp(`\\b(?:ce|du|des|le|de ce) (${WEEKDAYS.join('|')})\\b`);
+
+/**
+ * Jour d'une grève d'après le titre qui l'annonce : « Grève du 5 novembre », « grève TCL ce vendredi », « demain » ; à défaut, le jour de
+ * parution. Treize des vingt-six hypothèses « cortège » de novembre portaient sur la veille de la grève, jour de l'article.
+ * @param {unknown} title
+ * @param {string} publishedDay Jour de Paris de parution, AAAA-MM-JJ.
+ * @returns {string} AAAA-MM-JJ
+ */
+export function strikeDay(title, publishedDay) {
+  const t = plain(title), noon = Date.parse(`${publishedDay}T12:00:00Z`);
+  const shift = (/** @type {number} */ n) => new Date(noon + n * 86_400_000).toISOString().slice(0, 10);
+  const date = DATE_RE.exec(t);
+  if (date) {
+    const year = new Date(noon).getUTCFullYear();
+    // L'année la plus proche de la parution : « grève du 2 janvier » lue en décembre est celle de l'année suivante.
+    const best = [year - 1, year, year + 1].map((y) => Date.UTC(y, MONTHS.indexOf(date[2]), Number(date[1]), 12)).sort((a, b) => Math.abs(a - noon) - Math.abs(b - noon))[0];
+    return new Date(best).toISOString().slice(0, 10);
+  }
+  if (/\bdemain\b/.test(t)) return shift(1);
+  const day = WEEKDAY_RE.exec(t);
+  return day ? shift((WEEKDAYS.indexOf(day[1]) - new Date(noon).getUTCDay() + 7) % 7) : publishedDay;
+}
+
+const CLASH_RE = /\b(affrontements?|heurts|lacrymo\w*|echauffourees?|debordements?|casseurs|tirs? de mortiers?|jets? de projectiles|violences en marge|tensions entre manifestants)\b/;
+const MARCH_RE = /\b(manifest\w*|corteges?|mobilisations?|greve|gilets jaunes|rassemblements?)\b/;
+/** Heurts craints ou à prévenir : rien ne s'est produit. */
+const FEARED_RE = /\b(craintes?|crain\w*|risques?|redout\w*|prevenir|eviter|sans (heurts?|debordements?|incidents?)|aucun (heurt|debordement|incident))\b/;
+
+/** Heurts constatés en marge d'une manifestation, d'après un titre. */
+export function isClash(/** @type {unknown} */ title) {
+  const t = plain(title);
+  return CLASH_RE.test(t) && MARCH_RE.test(t) && !FEARED_RE.test(t) && pressTags(title, null).nature === 'fait';
+}

@@ -188,12 +188,26 @@ function routes(road, days, now) {
 const fold = (/** @type {string} */ s) => s.replace(/[’']/g, "'").toLowerCase();
 const REGION_DEPTS = Object.fromEntries(Object.entries(REGION_NAMES).map(([code, name]) => [fold(name), Object.keys(DEP_TO_REGION).filter((d) => DEP_TO_REGION[/** @type {keyof typeof DEP_TO_REGION} */ (d)] === code)]));
 
+/** Trains touchés dans une région et un jour, à partir desquels la grève est annoncée. */
+const STRIKE_MIN_TRAINS = 5;
+
 /** Travaux et pannes SNCF : placés seulement quand le titre nomme les jours ; sinon rendus à part, sans date. @param {any} rail @param {string[]} days @param {number} now */
 function trains(rail, days, now) {
   /** @type {Factor[]} */
   const factors = [];
   /** @type {Array<{ scope: string, title: string, trains: number, source: string }>} */
   const undated = [];
+  // Grèves en cours : un avis par train, réunis par région (la SNCF ne donne pas plus précis). Un ou deux trains ne font pas une grève.
+  /** @type {Map<string, any[]>} */
+  const strikes = new Map();
+  for (const s of list(rail?.situations)) if (/mouvement social|\bgr[eè]ve/.test(fold(`${s.title ?? ''} ${s.cause ?? ''}`)) && ms(s.end) > now) strikes.set(String(s.scope ?? ''), [...(strikes.get(String(s.scope ?? '')) ?? []), s]);
+  for (const [scope, notices] of strikes) {
+    const dept = REGION_DEPTS[fold(scope)] ?? [];
+    for (const day of dept.length ? days : []) {
+      const n = notices.filter((s) => parisDay(ms(s.start)) <= day && parisDay(ms(s.end)) >= day).reduce((sum, s) => sum + (s.trains || 1), 0);
+      if (n >= STRIKE_MIN_TRAINS) factors.push({ id: `trains:greve:${fold(scope)}:${day}`, domain: 'trains', dept, days: [day], level: null, title: `Grève à la SNCF : ${n} trains touchés`, detail: `région ${scope}`, source: 'SNCF', wide: true });
+    }
+  }
   for (const s of list(rail?.situations)) {
     if ((s.causeKind !== 'travaux' && s.causeKind !== 'panne-installation') || !(ms(s.end) > now) || parisDay(ms(s.end)) <= days[0]) continue;
     const spans = datesInTitle(s.title, now);

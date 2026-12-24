@@ -1,7 +1,7 @@
 // api/_lib/anticipation/signals.js : normalisation des relevés du site en signaux datés et attribués (spec anticipation § 6, 04/11/2026).
 // Fonction pure : aucune lecture, aucune horloge (l'heure est passée en argument). Un relevé absent ou trop ancien ne produit aucun
 // signal et son nom entre dans `unknown` : la règle tourne sans lui, elle ne lève jamais.
-import { pressPlace, pressTags } from './press-tags.js';
+import { isClash, pressPlace, pressTags, strikeDay } from './press-tags.js';
 import { departementAt } from '../geo-fr.js';
 import { normalizeDepartmentCode } from '../../_shared/departments.js';
 import { deptsOfRailScope } from './rail-hubs.js';
@@ -27,7 +27,8 @@ export const MAX_AGE_MS = Object.freeze({
 export const RELEVE_MAX_AGE_MS = Object.freeze({ protests: 2 * H });
 
 const SOCIAL_RE = /grève|mouvement social|préavis/i;
-const OPERATOR_RE = /\b(SNCF|RATP|TCL|RTM|Tisséo|TBM|Ilévia|Star|Tan)\b/i;
+/** « Star » et « Tan » en capitale initiale seulement : « une star en grève » n'est pas le réseau de Rennes. */
+const OPERATOR_RE = /\b(?:SNCF|RATP|TCL|RTM|TBM|[Tt]isséo|TISSÉO|[Ii]lévia|ILÉVIA|Star|STAR|Tan|TAN)\b/;
 /** Phénomènes de vigilance (id Météo-France → nom court porté par `ref`). */
 const PHENOMENA = Object.freeze({ 1: 'vent', 2: 'pluie_inondation', 3: 'orages', 4: 'crues', 5: 'neige_verglas', 6: 'canicule', 7: 'grand_froid', 9: 'vagues_submersion' });
 const LEVEL_OF_COLOR = Object.freeze({ 2: 'jaune', 3: 'orange', 4: 'rouge' });
@@ -295,10 +296,14 @@ function fromNews(/** @type {any[]} */ news, /** @type {number} */ now, /** @typ
       if (!origin) continue;
       const rank = /** @type {Record<string, number>} */ (SEVERITY_RANK)[n.severity] ?? -1;
       const cur = events.get(origin);
-      if (!cur) events.set(origin, { origin, first: n, best: n, bestRank: rank, social: false });
+      if (!cur) events.set(origin, { origin, first: n, best: n, bestRank: rank, social: false, clash: null });
       else if (rank > cur.bestRank) { cur.best = n; cur.bestRank = rank; }
       const e = events.get(origin);
-      if (n.category === 'social' && SOCIAL_RE.test(String(n.title ?? '')) && OPERATOR_RE.test(String(n.title ?? ''))) e.social = e.social || n;
+      if (n.category === 'social' && SOCIAL_RE.test(String(n.title ?? '')) && OPERATOR_RE.test(String(n.title ?? ''))) {
+        // L'article qui parle de la grève, de préférence situé : ni le lieu ni la date d'un autre article de l'événement.
+        if (!e.social || (typeof e.social.lat !== 'number' && typeof n.lat === 'number')) e.social = n;
+      }
+      if (isClash(n.title) && typeof n.lat === 'number' && (!e.clash || t < ms(e.clash.publishedAt))) e.clash = n;
     } catch (err) { errors.push(`Presse: ${n?.id}: ${errMsg(err)}`); }
   }
   const level = { medium: 'jaune', high: 'orange', critical: 'rouge' };
@@ -320,7 +325,17 @@ function fromNews(/** @type {any[]} */ news, /** @type {number} */ now, /** @typ
       if (place) Object.assign(meta, { place });
       const common = { domain: /** @type {const} */ ('press'), source: String(n.feedName ?? 'presse'), origin: e.origin, dept, communes: commune ? [commune] : [], publishedAt: iso(t), readAt: iso(now), ref: String(n.link ?? e.origin), key: e.origin, meta };
       out.push(mk({ ...common, kind: 'presse', level: /** @type {Record<string, string>} */ (level)[e.best.severity] ?? null }));
-      if (e.social) out.push(mk({ ...common, domain: 'transport', kind: 'mouvement_social_transport', meta: { ...meta, category: e.social.category ?? null } }));
+      if (e.social) {
+        const day = strikeDay(e.social.title, parisDay(ms(e.social.publishedAt))), from = parisMidnight(day);
+        const title = String(e.social.title ?? ''), at = deptOfPoint(e.social.lat, e.social.lon);
+        out.push(mk({ ...common, domain: 'transport', kind: 'mouvement_social_transport', dept: pressTags(title, at[0]).placeDoubt ? [] : at, window: { from: iso(from), to: iso(parisMidnight(parisDay(from + 26 * H))) },
+          publishedAt: iso(ms(e.social.publishedAt)), meta: { ...meta, title, category: e.social.category ?? null } }));
+      }
+      // Heurts : un signal à part. Fondus dans l'événement « Grève du 5 novembre », déjà cité, ceux de Bordeaux et de Lyon ne comptaient pas.
+      if (e.clash) {
+        const at = deptOfPoint(e.clash.lat, e.clash.lon), title = String(e.clash.title ?? '');
+        if (at.length && !pressTags(title, at[0]).placeDoubt) out.push(mk({ ...common, kind: 'heurts_manifestation', dept: at, publishedAt: iso(ms(e.clash.publishedAt)), meta: { eventId: meta.eventId, title } }));
+      }
     } catch (err) { errors.push(`Presse: ${e.origin}: ${errMsg(err)}`); }
   }
   return out;

@@ -24,7 +24,7 @@ const rule = {
   version: 1,
   title: 'Routes bloquées et trains supprimés par la neige ou le verglas',
   domains: ['weather', 'transport'],
-  arrivalTest: "Un blocage dû à la neige ou au verglas (route coupée, automobilistes bloqués, transports scolaires suspendus) est relevé par la presse dans le département, ou une perturbation ferroviaire y est relevée par la SNCF, pendant la fenêtre de la vigilance ; un blocage publié jusqu'à 24 h après compte encore.",
+  arrivalTest: "Un blocage dû à la neige ou au verglas (route coupée, automobilistes bloqués, transports scolaires suspendus) est relevé par la presse dans le département pendant la fenêtre de la vigilance ; un blocage publié jusqu'à 24 h après compte encore.",
   reportDelayMs: REPORT_DELAY_MS,
   evaluate(signals, ctx) {
     const all = cleanSignals(signals);
