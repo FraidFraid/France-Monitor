@@ -118,6 +118,13 @@ export function historySnapshotReady(coverage: ScoreCoverage, sinceLoadMs: numbe
   return coverage.read >= coverage.total || sinceLoadMs >= HISTORY_GRACE_MS;
 }
 
+/** Articles de moins de 24 h exigés pour dire « presse lue » : un jour normal en compte 2 000 à 3 000 (la page en charge 1 000). */
+export const MIN_PRESS_ITEMS = 100;
+/** Presse lue pour de bon (24/12/2026) : un seul article, ou un vieux cache du navigateur, comptait comme une lecture complète. */
+export function pressRead(items: ReadonlyArray<{ pubDate: Date }>, now: number): boolean {
+  return items.filter((i) => now - new Date(i.pubDate).getTime() < 86_400_000).length >= MIN_PRESS_ITEMS;
+}
+
 /** Attente maximale d'une source en retard avant d'afficher la note à l'écran. */
 export const SCORE_WAIT_MS = 20_000;
 /**

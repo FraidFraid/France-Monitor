@@ -1,7 +1,7 @@
 // score-ready.test.ts : la note n'est montrée qu'une fois ses sources lues, ou après 20 s en nommant ce qui manque (24/12/2026).
 import { describe, expect, it } from 'vitest';
 import { coverageText } from '../components/fiche/france.ts';
-import { SCORE_WAIT_MS, scoreCoverageOf, scoreReady } from './situation-history.ts';
+import { MIN_PRESS_ITEMS, SCORE_WAIT_MS, pressRead, scoreCoverageOf, scoreReady } from './situation-history.ts';
 
 describe('note affichée', () => {
   it('attend les sources, 20 s au plus', () => {
@@ -9,6 +9,13 @@ describe('note affichée', () => {
     expect(scoreReady(partial, 3000)).toBe(false);
     expect(scoreReady(partial, SCORE_WAIT_MS)).toBe(true);
     expect(scoreReady(scoreCoverageOf({ presse: true }), 0)).toBe(true);
+  });
+  it('presse lue : assez d’articles, et du jour', () => {
+    const now = Date.parse('2026-12-24T12:00:00Z');
+    const items = (n: number, h: number) => Array.from({ length: n }, () => ({ pubDate: new Date(now - h * 3_600_000) }));
+    expect(pressRead(items(MIN_PRESS_ITEMS, 5), now)).toBe(true);
+    expect(pressRead(items(28, 5), now)).toBe(false);
+    expect(pressRead(items(1000, 30), now)).toBe(false);
   });
   it('dit quand la veille des câbles est muette', () => {
     expect(coverageText({ read: 14, total: 15, missing: ['cables'] }, true, 'fr')).toContain('navires près des câbles sous-marins');

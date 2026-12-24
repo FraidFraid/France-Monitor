@@ -279,7 +279,7 @@ import type { AnticipationController } from './components/anticipation/anticipat
 import { resolvedSituationsFromHistory } from './services/situation-brief.ts';
 import type { SituationHistoryPanel } from './components/SituationHistoryPanel.ts';
 import { scoreHabit, type ScoreRecord } from './services/score-context.ts';
-import { getHistory, isRecorderPage, pushHistorySnapshot, scoreCoverageOf, scoreReady } from './services/situation-history.ts';
+import { getHistory, isRecorderPage, pushHistorySnapshot, pressRead, scoreCoverageOf, scoreReady } from './services/situation-history.ts';
 import type { AlertMonitor } from './components/AlertMonitor.ts';
 import { UpdateNotification } from './components/UpdateNotification.ts';
 import type { NuclearState, NuclearUnavailability, InfrastructurePoint, ScoreCoverage } from './types/index.ts';
@@ -9319,7 +9319,7 @@ export class App {
   private scoreCoverage(env: EnvironmentInputs): ScoreCoverage {
     const sov = this.sovereigntyInputs();
     return scoreCoverageOf({
-      presse: this.newsItems.length > 0,
+      presse: pressRead(this.newsItems, Date.now()),
       isnr: this.currentISNRData !== null,
       ecowatt: this.currentEcowattResponse !== null,
       vigilance: env.environmentAvailable.vigilance,
