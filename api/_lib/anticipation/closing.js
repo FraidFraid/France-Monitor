@@ -40,13 +40,14 @@ function mergeSignals(...lists) {
  * @param {{ signalsBetween?: (from: string, to: string) => Promise<Signal[]> }|null|undefined} registry
  * @param {Scenario} scenario
  * @param {Signal[]} current
+ * @param {number} [delayMs] Délai laissé aux faits publiés après la fenêtre (reportDelayMs de la règle).
  * @returns {Promise<Signal[]>}
  */
-export async function collectWindowSignals(registry, scenario, current) {
+export async function collectWindowSignals(registry, scenario, current, delayMs = 0) {
   /** @type {Signal[]} */
   let archived = [];
   try {
-    if (registry?.signalsBetween && scenario?.window) archived = await registry.signalsBetween(scenario.window.from, scenario.window.to);
+    if (registry?.signalsBetween && scenario?.window) archived = await registry.signalsBetween(scenario.window.from, new Date(Date.parse(scenario.window.to) + delayMs).toISOString());
   } catch {
     archived = []; // archive illisible : on juge avec l'instantané, sans lever
   }
@@ -62,6 +63,11 @@ export async function collectWindowSignals(registry, scenario, current) {
  */
 export function asAnnounced(s) {
   return s.basis ? { ...s, window: s.basis.window, chain: s.basis.chain } : s;
+}
+
+/** Fenêtre annoncée terminée depuis 2 h : seul le verdict est attendu, l'hypothèse n'est plus servie ni révisée. */
+export function windowOver(/** @type {Scenario} */ s, /** @type {number} */ now) {
+  return Date.parse(asAnnounced(s).window?.to ?? '') + CLOSE_AFTER_MS < now;
 }
 
 /** Part de la fenêtre sans relevé à partir de laquelle « pas arrivé » ne peut plus être dit. */
@@ -116,13 +122,16 @@ export async function closeDue(open, signals, rules, now, opts = {}) {
     /** @type {'arrive'|'pas_arrive'|'indecidable'|null} */
     let verdict = null;
     let failure = '';
+    const delay = rule?.reportDelayMs ?? 0;
     if (rule) {
       try {
-        verdict = rule.arrived(judged, await collectWindowSignals(opts.registry, judged, signals), { now, unknown: await unreadDuring(opts.registry, judged, unknown) });
+        verdict = rule.arrived(judged, await collectWindowSignals(opts.registry, judged, signals, delay), { now, unknown: await unreadDuring(opts.registry, judged, unknown) });
       } catch (e) {
         failure = ` (règle en erreur : ${errMsg(e)})`;
       }
     }
+    // Rien pour l'instant, mais la presse a encore du temps : le verdict attend (le scénario n'est plus affiché, voir windowOver).
+    if (verdict === null && !failure && now <= to + delay + CLOSE_AFTER_MS) continue;
     /** @type {'arrive'|'pas_arrive'|'indecidable'|'expire'} */
     const status = verdict ?? (to + EXPIRE_AFTER_MS < now ? 'expire' : 'indecidable');
     const note = `${NOTES[status]}${failure}`;

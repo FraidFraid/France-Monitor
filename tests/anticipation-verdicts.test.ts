@@ -5,7 +5,7 @@ import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 // @ts-expect-error module JS sans déclaration
-import { closeDue } from '../api/_lib/anticipation/closing.js';
+import { closeDue, windowOver } from '../api/_lib/anticipation/closing.js';
 // @ts-expect-error module JS sans déclaration
 import { evaluate } from '../api/_lib/anticipation/engine.js';
 // @ts-expect-error module JS sans déclaration
@@ -68,7 +68,7 @@ describe('preuves figées à l’ouverture', () => {
     const v = vigilance('2026-11-17T06:00:00.000Z', '2026-11-17T17:00:00.000Z');
     const old = flood('avant', '2026-11-17T07:00:00.000Z');
     await tick(reg, crue, [v, old], T('2026-11-17T08:00:00Z'));
-    await tick(reg, crue, [old], T('2026-11-17T19:05:00Z'));
+    await tick(reg, crue, [old], T('2026-11-18T19:05:00Z'));
     expect(all(reg)[0]?.status).toBe('pas_arrive');
   });
   it('lycées : un incident nouveau pendant les cours confirme malgré la révision', async () => {
@@ -109,13 +109,20 @@ describe('fenêtre jugée telle qu’annoncée', () => {
     await tick(reg, crue, [vigilance('2026-11-17T15:00:00.000Z', '2026-11-18T23:00:00.000Z')], T('2026-11-17T15:05:00Z'));
     expect(all(reg)).toHaveLength(1);
     expect(all(reg)[0]?.window).toEqual({ from: '2026-11-17T08:00:00.000Z', to: '2026-11-18T23:00:00.000Z' }); // affichage : prolongée, début gardé
-    await tick(reg, crue, [vigilance('2026-11-18T00:00:00.000Z', '2026-11-18T23:00:00.000Z')], T('2026-11-18T01:05:00Z'));
-    const first = all(reg)[0];
-    expect(first?.status).toBe('pas_arrive');
-    expect(first?.window.to).toBe('2026-11-17T23:00:00.000Z');
+    // Deux heures après la fin annoncée : la prolongation ouvre la suite, la première attend encore la presse et n'est plus révisée.
     await tick(reg, crue, [vigilance('2026-11-17T22:00:00.000Z', '2026-11-18T23:00:00.000Z')], T('2026-11-18T01:10:00Z'));
-    const next = all(reg).filter((s) => s.status === 'ouvert');
-    expect(next.map((s) => s.window)).toEqual([{ from: '2026-11-17T23:00:00.000Z', to: '2026-11-18T23:00:00.000Z' }]);
+    expect(all(reg).map((s) => [s.status, windowOver(s, T('2026-11-18T01:10:00Z'))])).toEqual([['ouvert', true], ['ouvert', false]]);
+    expect(all(reg)[1]?.window).toEqual({ from: '2026-11-17T23:00:00.000Z', to: '2026-11-18T23:00:00.000Z' });
+    await tick(reg, crue, [], T('2026-11-19T01:05:00Z'));
+    expect(all(reg)[0]).toMatchObject({ status: 'pas_arrive', window: { to: '2026-11-17T23:00:00.000Z' } });
+  });
+  it('dégâts publiés 14 h après la fin de la vigilance : arrivé (Pas-de-Calais, 19/11/2026) ; 30 h après : trop tard', async () => {
+    for (const [published, status] of [['2026-11-18T07:00:00.000Z', 'arrive'], ['2026-11-18T23:00:00.000Z', 'pas_arrive']] as const) {
+      const reg = await openRegistry({ dir: path.join(dir, status), now: T('2026-11-17T08:00:00Z') });
+      await tick(reg, crue, [vigilance('2026-11-17T09:00:00.000Z', '2026-11-17T17:00:00.000Z')], T('2026-11-17T08:00:00Z'));
+      await tick(reg, crue, [flood('tard', published)], T('2026-11-18T23:05:00Z'));
+      expect(all(reg)[0]?.status).toBe(status);
+    }
   });
 });
 
@@ -127,6 +134,8 @@ describe('verdict impossible quand la source était muette', () => {
     await tick(reg, crue, [v], T('2026-11-17T10:00:00Z'), [PRESS]);
     await tick(reg, crue, [v], T('2026-11-17T16:00:00Z'));
     await tick(reg, crue, [], T('2026-11-17T19:05:00Z'));
+    expect(all(reg)[0]?.status).toBe('ouvert'); // la presse a encore 24 h
+    await tick(reg, crue, [], T('2026-11-18T19:05:00Z'));
     expect(all(reg)[0]?.status).toBe('indecidable');
   });
   it('coupure brève : on conclut ; presse seule muette à la clôture : la fenêtre lue suffit', async () => {
@@ -134,12 +143,12 @@ describe('verdict impossible quand la source était muette', () => {
     await tick(reg, crue, [v], T('2026-11-17T08:00:00Z'));
     await tick(reg, crue, [v], T('2026-11-17T10:00:00Z'), [PRESS]);
     await tick(reg, crue, [v], T('2026-11-17T10:30:00Z'));
-    await tick(reg, crue, [], T('2026-11-17T19:05:00Z'), [PRESS]);
+    await tick(reg, crue, [], T('2026-11-18T19:05:00Z'), [PRESS]);
     expect(all(reg)[0]?.status).toBe('pas_arrive');
   });
   it('crue : la presse seule non lue suffit à ne pas conclure', () => {
     const s = { openedAt: '2026-11-17T08:00:00.000Z', zone: { dept: ['62'] }, window: v.window, chain: [] };
-    expect(crue.arrived(s, [], { now: T('2026-11-17T19:05:00Z'), unknown: [PRESS] })).toBe('indecidable');
+    expect(crue.arrived(s, [], { now: T('2026-11-18T19:05:00Z'), unknown: [PRESS] })).toBe('indecidable');
   });
 });
 

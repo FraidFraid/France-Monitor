@@ -31,6 +31,7 @@ const rule = {
   version: 1,
   title: "Saturation des transports et de l'espace public autour du stade",
   domains: ['event', 'social', 'transport'],
+  suspended: { since: '2026-12-24', reason: "8 scénarios jugés, aucun arrivé : un petit rassemblement le jour d'un match n'annonce rien. Matchs et rassemblements restent listés dans ce qui est annoncé." },
   arrivalTest: "Un nouvel événement de presse de sécurité ou social avec violences, ou une nouvelle perturbation de transport, non cité à l'ouverture, est relevé dans le département pendant la demi-journée du match.",
   evaluate(signals, ctx) {
     const all = cleanSignals(signals);

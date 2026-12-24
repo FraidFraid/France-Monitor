@@ -3,7 +3,7 @@
 // (une seule vigilance neige-verglas jaune depuis le 04/11/2026) : vérifiée par tests seulement, à rejouer sur l'archive des signaux au
 // premier épisode. Texte fixé par gabarit, aucun mot produit par une IA.
 import { DEPT_NAMES } from '../../../_shared/departments.js';
-import { cleanSignals, evidenceOf, firstDept, inDept, inPlace, span } from './common.js';
+import { cleanSignals, evidenceOf, firstDept, inDept, inPlace, span, REPORT_DELAY_MS } from './common.js';
 
 /** @typedef {import('../probability.js').Signal} Signal */
 
@@ -24,7 +24,8 @@ const rule = {
   version: 1,
   title: 'Routes bloquées et trains supprimés par la neige ou le verglas',
   domains: ['weather', 'transport'],
-  arrivalTest: "Un blocage dû à la neige ou au verglas (route coupée, automobilistes bloqués, transports scolaires suspendus) est relevé par la presse dans le département, ou une perturbation ferroviaire y est relevée par la SNCF, pendant la fenêtre de la vigilance.",
+  arrivalTest: "Un blocage dû à la neige ou au verglas (route coupée, automobilistes bloqués, transports scolaires suspendus) est relevé par la presse dans le département, ou une perturbation ferroviaire y est relevée par la SNCF, pendant la fenêtre de la vigilance ; un blocage publié jusqu'à 24 h après compte encore.",
+  reportDelayMs: REPORT_DELAY_MS,
   evaluate(signals, ctx) {
     const all = cleanSignals(signals);
     const snow = all.filter((s) => isSnow(s) && firstDept(s) && /** @type {{to: number}} */ (span(s)).to > ctx.now);
@@ -80,12 +81,12 @@ const rule = {
     const cited = new Set((scenario.chain ?? []).flatMap((c) => (Array.isArray(c.signalIds) ? c.signalIds : [])));
     const hit = cleanSignals(signals).some((s) => {
       if (!inDept(s, dept) || cited.has(s.id)) return false;
-      if (isSnowPress(s)) { const t = at(s); return Number.isFinite(t) && t >= since && t <= to; }
+      if (isSnowPress(s)) { const t = at(s); return Number.isFinite(t) && t >= since && t <= to + REPORT_DELAY_MS; }
       if (isRail(s)) { const w = span(s); return w !== null && w.from <= to && w.to >= from; }
       return false;
     });
     if (hit) return 'arrive';
-    if (now <= to) return null;
+    if (now <= to + REPORT_DELAY_MS) return null;
     const unknown = Array.isArray(ctx.unknown) ? ctx.unknown : [];
     return unknown.includes(PRESS_UNKNOWN) || unknown.includes(RAIL_UNKNOWN) ? 'indecidable' : 'pas_arrive';
   },

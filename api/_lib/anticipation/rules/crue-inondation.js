@@ -3,7 +3,7 @@
 // 12 novembre 2026, onze vigilances orange ont été publiées sans qu'aucune règle n'ouvre de scénario. Les enjeux exposés (urgences,
 // EHPAD, sites Seveso du département) sont joints à la fiche par exposure.js. Texte fixé par gabarit, aucun mot produit par une IA.
 import { DEPT_NAMES } from '../../../_shared/departments.js';
-import { cleanSignals, evidenceOf, firstDept, inDept, inPlace, knownBefore, span } from './common.js';
+import { cleanSignals, evidenceOf, firstDept, inDept, inPlace, knownBefore, REPORT_DELAY_MS, span } from './common.js';
 
 /** @typedef {import('../probability.js').Signal} Signal */
 
@@ -26,7 +26,8 @@ const rule = {
   version: 1,
   title: 'Routes coupées, évacuations et coupures de courant par inondation',
   domains: ['weather', 'transport', 'energy'],
-  arrivalTest: "Des dégâts d'inondation (route coupée, évacuation, habitations inondées) sont relevés par la presse dans le département, ou une panne d'électricité de niveau orange ou rouge y est relevée, pendant la fenêtre de la vigilance.",
+  arrivalTest: "Des dégâts d'inondation (route coupée, évacuation, habitations inondées) sont relevés par la presse dans le département, ou une panne d'électricité de niveau orange ou rouge y est relevée, pendant la fenêtre de la vigilance ; un dégât publié jusqu'à 24 h après compte encore.",
+  reportDelayMs: REPORT_DELAY_MS,
   evaluate(signals, ctx) {
     const all = cleanSignals(signals);
     const water = all.filter((s) => isWater(s) && firstDept(s) && /** @type {{to: number}} */ (span(s)).to > ctx.now);
@@ -95,12 +96,12 @@ const rule = {
     const known = knownBefore(all, since - 1);
     const hit = all.some((s) => {
       if (!inDept(s, dept) || cited.has(s.id)) return false;
-      if (isFloodPress(s) && !known.has(s.id)) { const t = at(s); return Number.isFinite(t) && t >= since && t <= to; }
+      if (isFloodPress(s) && !known.has(s.id)) { const t = at(s); return Number.isFinite(t) && t >= since && t <= to + REPORT_DELAY_MS; }
       if (isElectric(s) && (s.level === 'orange' || s.level === 'rouge')) { const w = span(s); return w !== null && w.from <= to && w.to >= from; }
       return false;
     });
     if (hit) return 'arrive';
-    if (now <= to) return null;
+    if (now <= to + REPORT_DELAY_MS) return null;
     const unknown = Array.isArray(ctx.unknown) ? ctx.unknown : [];
     return unknown.includes(PRESS_UNKNOWN) || unknown.includes(OUTAGES_UNKNOWN) ? 'indecidable' : 'pas_arrive';
   },

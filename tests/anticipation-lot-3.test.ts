@@ -71,8 +71,8 @@ describe('règle crue et inondation', () => {
     expect(crue.arrived(scenario, [cited], { now: NOW + 20 * H, unknown: [] })).toBeNull();
     expect(crue.arrived(scenario, [flood('p2', '2B', 'Maisons inondées à Bastia, des habitants évacués', during)], { now: NOW + 20 * H, unknown: [] })).toBeNull();
     expect(crue.arrived(scenario, [flood('p3', '2A', 'Maisons inondées, routes coupées à Porto-Vecchio', during)], { now: NOW + 20 * H, unknown: [] })).toBe('arrive');
-    expect(crue.arrived(scenario, [cited], { now: NOW + 40 * H, unknown: [] })).toBe('pas_arrive');
-    expect(crue.arrived(scenario, [], { now: NOW + 40 * H, unknown: ['Presse non lue', 'Pannes non lues'] })).toBe('indecidable');
+    expect(crue.arrived(scenario, [cited], { now: NOW + 64 * H, unknown: [] })).toBe('pas_arrive');
+    expect(crue.arrived(scenario, [], { now: NOW + 64 * H, unknown: ['Presse non lue', 'Pannes non lues'] })).toBe('indecidable');
   });
 });
 
@@ -124,7 +124,7 @@ describe('règles d’hiver', () => {
     // Arrivée : un blocage nouveau pendant la fenêtre, pas ceux cités.
     const scenario = { ...c, openedAt: new Date(NOW).toISOString() };
     expect(neige.arrived(scenario, [flood('n2', '38', 'Verglas : transports scolaires suspendus en Isère', '2026-11-05T07:00:00.000Z')], { now: NOW + 20 * H, unknown: [] })).toBe('arrive');
-    expect(neige.arrived(scenario, [], { now: NOW + 40 * H, unknown: [] })).toBe('pas_arrive');
+    expect(neige.arrived(scenario, [], { now: NOW + 64 * H, unknown: [] })).toBe('pas_arrive');
   });
   it('un paysage enneigé ou une vigilance annoncée ne sont pas un blocage', () => {
     expect(pressTags('Premières neiges sur les sommets des Pyrénées, les stations se préparent', '65').topic).toBeNull();

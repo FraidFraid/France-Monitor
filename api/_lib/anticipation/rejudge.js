@@ -25,6 +25,7 @@ export async function rejudge(events, registry, rules, now) {
     if (ev.type === 'ouverture' && !opened.has(s.id)) opened.set(s.id, s);
     last.set(s.id, s);
   }
+  const day = new Date(now).toISOString();
   const out = [];
   for (const s of last.values()) {
     const first = opened.get(s.id);
@@ -33,11 +34,13 @@ export async function rejudge(events, registry, rules, now) {
     const basis = s.basis ?? { window: first.window, chain: first.chain.map((l) => ({ ...l, text: '' })) };
     const judged = asAnnounced({ ...s, openedAt: first.openedAt, basis });
     // Relu à l'heure de la clôture d'origine ; si la fenêtre avait glissé, deux heures après la fin annoncée.
-    const at = s.closedAt && s.window.to === judged.window.to ? Date.parse(s.closedAt) : Date.parse(judged.window.to) + 2 * 3_600_000;
+    const closed = s.closedAt && s.window.to === judged.window.to ? Date.parse(s.closedAt) : Date.parse(judged.window.to) + 2 * 3_600_000;
+    const delay = rule.reportDelayMs ?? 0;
+    const at = delay ? Math.max(closed, Date.parse(judged.window.to) + delay + 2 * 3_600_000) : closed;
     const signals = await registry.signalsBetween(judged.window.from, new Date(at).toISOString());
     // Archive absente ou vide : rien à relire, le verdict rendu à l'époque est gardé.
     const status = signals.length ? rule.arrived(judged, signals, { now: at, unknown: await unreadDuring(registry, judged, []) }) ?? s.status : s.status;
-    const outcomeNote = status === s.status ? s.outcomeNote : `Rejugé le 23/12/2026 : ${LABEL[status]} (d'abord ${LABEL[s.status]}). Test : ${rule.arrivalTest}`;
+    const outcomeNote = status === s.status ? s.outcomeNote : `Rejugé le ${day.slice(8, 10)}/${day.slice(5, 7)}/${day.slice(0, 4)} : ${LABEL[status]} (d'abord ${LABEL[s.status]}). Test : ${rule.arrivalTest}`;
     out.push({ was: s.status, evidence: signals.length, scenario: { ...s, basis, window: judged.window, status, outcomeNote, revisedAt: new Date(now).toISOString() } });
   }
   return out;

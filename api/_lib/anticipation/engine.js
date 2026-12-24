@@ -2,6 +2,7 @@
 // Évalue les règles sur les signaux, applique le plancher des grilles, ouvre ou révise les scénarios (jamais de doublon : même règle,
 // même premier département, fenêtres qui se chevauchent). N'écrit rien : l'appelant enregistre `opened` et `revised` dans le registre.
 import { applyFloor, peakWordOf, WORDS, wordWhy } from './probability.js';
+import { asAnnounced, windowOver } from './closing.js';
 import { calibrate } from './calibration.js';
 import { parisDay } from '../../../src/services/paris-day.js';
 import { RULES } from './rules/index.js';
@@ -111,8 +112,9 @@ export function evaluate(signals, registry, now, rules = RULES, unknown = []) {
   const pool = new Map();
   for (const [id, s] of state) if (s.status === 'ouvert') pool.set(id, s);
   // Seuls les scénarios déjà ouverts avant ce tick peuvent être révisés ; deux demi-journées voisines restent deux scénarios.
-  const before = [...pool.values()];
-  const closed = [...state.values()].filter((s) => s.status !== 'ouvert');
+  // Fenêtre terminée, verdict attendu (presse en retard) : traité comme clos, une prolongation ouvre la suite.
+  const before = [...pool.values()].filter((s) => !windowOver(s, now));
+  const closed = [...state.values()].filter((s) => s.status !== 'ouvert' || windowOver(s, now)).map(asAnnounced);
   /** @type {Set<string>} */
   const openedIds = new Set();
   /** @type {Set<string>} */

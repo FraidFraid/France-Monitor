@@ -23,6 +23,7 @@ import neigeTransports from './neige-transports.js';
  * @property {string[]} domains
  * @property {(signals: Signal[], ctx: { now: number, precedent(ruleId: string, dept: string): string|null, citedBefore?(ruleId: string, windowFrom: number): Set<string>, unknown?: string[] }) => Candidate[]} evaluate
  * @property {(scenario: Scenario, signals: Signal[], ctx?: { now?: number, unknown?: string[] }) => 'arrive'|'pas_arrive'|'indecidable'|null} arrived
+ * @property {number} [reportDelayMs] Délai laissé après la fenêtre aux faits publiés en retard, avant de conclure « pas arrivé ».
  * @property {string} arrivalTest Phrase publique de la méthode.
  * @property {{ since: string, reason: string }} [suspended] Règle suspendue : elle n'émet plus, son bilan reste publié.
  */

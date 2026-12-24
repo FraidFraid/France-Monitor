@@ -20,7 +20,7 @@ import { footballSnapshot } from '../football-data.js';
 import { toSignals } from './signals.js';
 import { capOpen, evaluate } from './engine.js';
 import { openRegistry, previousMonth } from './registry.js';
-import { closeDue, missedCrises } from './closing.js';
+import { closeDue, missedCrises, windowOver } from './closing.js';
 import { buildAgenda } from './agenda.js';
 import { buildNote, latestNote, noteExists, parisHour, readNote, writeNote } from './note.js';
 import { blindReason } from './blind.js';
@@ -209,7 +209,7 @@ async function run(/** @type {number} */ now, /** @type {any} */ readers) {
   }
 
   // Règle d'arrêt (spec § 11) : les scénarios d'une règle en revue ne sont plus servis.
-  const served = capOpen([...registry.state().values()].filter((/** @type {any} */ s) => s.status === 'ouvert'), now, rulesInReview([...registry.state().values()], rules)).map(({ basis: _basis, ...s }) => s); // `basis` ne sert qu'au verdict
+  const served = capOpen([...registry.state().values()].filter((/** @type {any} */ s) => s.status === 'ouvert' && !windowOver(s, now)), now, rulesInReview([...registry.state().values()], rules)).map(({ basis: _basis, ...s }) => s); // `basis` ne sert qu'au verdict
   const upcoming = upcomingFromSources({
     ecowatt: inputs.ecowatt ? { official: inputs.ecowatt } : null, vigilance: inputs.vigilance,
     protests: Array.isArray(inputs.protests?.items) ? inputs.protests.items : null, floods: null, now,

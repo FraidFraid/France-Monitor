@@ -76,6 +76,12 @@ export const chainIds = (/** @type {{ chain?: Array<{ signalIds?: string[] }> }}
   new Set((Array.isArray(scenario?.chain) ? scenario.chain : []).flatMap((c) => (Array.isArray(c?.signalIds) ? c.signalIds : [])));
 
 /**
+ * Délai laissé à la presse après la fenêtre (24/12/2026), pour les règles jugées sur des dégâts. Une vigilance orange pluie-inondation dure
+ * souvent 2 à 4 h : les inondations de l'Hérault du 15/11 ont été publiées 4 à 7 h après la fin, celles du Pas-de-Calais 14 h après.
+ */
+export const REPORT_DELAY_MS = 24 * 3_600_000;
+
+/**
  * Identifiants des faits déjà publiés à l'instant `since`, d'après toutes leurs versions archivées. La date d'un événement de presse avance
  * à chaque reprise : sans cela un fait ancien, repris pendant la fenêtre, passait pour un fait nouveau (23/12/2026).
  * @param {Signal[]} signals
