@@ -3872,6 +3872,32 @@ export interface OutlookResponse {
   usual: Record<string, { days: number; since: string; depts: Record<string, number[]> }>;
 }
 
+/** Contrôle des questions du lendemain : écart quadratique moyen publié (`error`) et de l'habitude seule (`habit`), 0 : parfait. */
+export interface DailyScore {
+  cases: number;
+  events: number;
+  days: number;
+  error: number;
+  habit: number;
+  bins: Array<{ from: number; to: number; cases: number; said: number; seen: number }>;
+}
+
+/** Questions du lendemain (/api/anticipation/questions). `probs` et `habit` suivent l'ordre de `depts`. */
+export interface DailyQuestions {
+  day: string;
+  madeAt: string;
+  /** Faux : la dernière annonce porte sur un jour passé. */
+  current: boolean;
+  blind: boolean;
+  vigilanceRead: boolean;
+  depts: string[];
+  topics: Array<{ id: string; label: string; ask: string; learned: boolean; probs: number[]; habit: number[] }>;
+  /** Annonces figées la veille et jugées ; null avant la première. */
+  live: DailyScore | null;
+  /** Même modèle rejoué jour après jour sur l'historique. */
+  replay: DailyScore;
+}
+
 export interface AnticipationNote {
   day: string;
   generatedAt: string;

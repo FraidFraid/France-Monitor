@@ -41,6 +41,7 @@
             <a href="#alertes">Alertes</a>
             <a href="#anticipation">Anticipation (bêta)</a>
             <a class="sub" href="#l-echelle-a-sept-mots">L'échelle à sept mots</a>
+            <a class="sub" href="#les-chances-du-lendemain">Les chances du lendemain</a>
             <a class="sub" href="#le-recalage-sur-le-bilan">Le recalage sur le bilan</a>
             <a class="sub" href="#le-plancher-des-regles">Le plancher des règles</a>
             <a class="sub" href="#ce-qui-compte-comme-source-independante">Ce qui compte comme source indépendante</a>
@@ -139,6 +140,15 @@
           <li><strong>quasi certain</strong> : 95&nbsp;% ou plus</li>
         </ul>
         <p>Cinq mots sont attribués aujourd'hui, de « très peu probable » à « très probable ». Les deux extrêmes sont réservés.</p>
+        <h3 id="les-chances-du-lendemain">Les chances du lendemain</h3>
+        <p>Chaque soir à 18 h, l’outil pose les mêmes questions simples dans les 96 départements de métropole : la presse signalera-t-elle demain un incident dans un lycée, une inondation avec dégâts, une grève, un incendie important ? Chaque réponse est un pourcentage, figé avant les faits.</p>
+        <ul>
+          <li><strong>Ce qui est compté.</strong> Un fait est reconnu par des mots-clés dans le titre d’un article situé dans le département. Les procès, bilans, annonces et faits à l’étranger sont écartés. Des erreurs de lecture restent possibles, et un fait que la presse ne rapporte pas n’est pas compté.</li>
+          <li><strong>Ce qui sert au calcul.</strong> L’habitude récente et longue du département, l’activité des trois derniers jours dans le département et la région, celle de la France la veille, les jours de classe, le week-end, les mobilisations annoncées et la vigilance de Météo-France. Le poids de chaque indice est appris sur les jours passés par une régression logistique ; aucune IA générative n’intervient.</li>
+          <li><strong>Quand le modèle est publié.</strong> Sujet par sujet, il doit d’abord faire mieux que l’habitude récente du département, sur au moins 14 jours et 15 faits. Sinon, c’est l’habitude qui est donnée. S’il perd son avance, l’outil y revient seul.</li>
+          <li><strong>Jours sans relevé.</strong> Une journée où presque aucun article n’a été relevé n’est ni apprise ni jugée : ce n’est pas une journée calme.</li>
+          <li><strong>Le contrôle.</strong> Le <a href="/anticipation/bilan">bilan</a> compare ce qui a été annoncé à ce qui est arrivé. Le rejeu sur le passé y est présenté à part, sous ce nom.</li>
+        </ul>
         <h3 id="le-recalage-sur-le-bilan">Le recalage sur le bilan</h3>
         <p>Une règle propose un mot, puis nous regardons combien d'hypothèses comparables sont vraiment arrivées : même règle, même portée (un département ou le pays), avec ou sans signe déjà constaté. Si c'est moins que ce que le mot promet, il est abaissé. Si c'est nettement plus, il est relevé d'un cran au maximum. La fiche dit pourquoi. Il faut au moins 5 cas déjà jugés pour abaisser un mot et 10 pour le relever. Une vigilance officielle orange ou rouge n'est modifiée que par des cas du même niveau.</p>
         <h3 id="le-plancher-des-regles">Le plancher des règles</h3>

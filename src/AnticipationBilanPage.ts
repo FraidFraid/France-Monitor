@@ -5,8 +5,9 @@
 import './styles/anticipation-pages.css';
 import { siteFoot, siteHead } from './components/site-chrome.ts';
 import type { AnticipationBilan, AnticipationScenario, AnticipationWord } from './types/index.ts';
-import { fetchAnticipationBilan, fetchAnticipationNow } from './services/anticipation.ts';
+import { fetchAnticipationBilan, fetchAnticipationNow, fetchDailyQuestions } from './services/anticipation.ts';
 import { V1_WORDS, WORD_COLOR_VAR, WORD_LABEL } from './services/anticipation-words.ts';
+import { dailyScoreHtml } from './components/anticipation/chances-view.ts';
 import { scenarioPlace, wordChip } from './components/anticipation/agenda-view.ts';
 import { escapeHtml } from './components/france-intel-events.ts';
 import { DEPARTEMENT_CODES, departementName } from './components/layer-panel/health-format.ts';
@@ -103,8 +104,8 @@ export function renderAnticipationBilanPage(container: HTMLElement): void {
     <div class="anb-main"><p class="anb-hint" role="status">Chargement du bilan…</p></div></main>${siteFoot('/anticipation/bilan')}`;
   container.appendChild(page);
   const main = page.querySelector('.anb-main') as HTMLElement;
-  void fetchAnticipationBilan(month).then((b) => {
-    main.innerHTML = `${bilanHtml(b)}${deptSelect(initialDept)}${legend()}`;
+  void Promise.all([fetchAnticipationBilan(month), fetchDailyQuestions().catch(() => null)]).then(([b, q]) => {
+    main.innerHTML = `${bilanHtml(b)}${dailyScoreHtml(q)}${deptSelect(initialDept)}${legend()}`;
     const select = main.querySelector('select') as HTMLSelectElement;
     const result = main.querySelector('.anb-dept-result') as HTMLElement;
     let scenarios: Promise<readonly AnticipationScenario[]> | null = null;

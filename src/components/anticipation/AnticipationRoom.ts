@@ -3,13 +3,14 @@
 // gauche) et la fiche celle de l'État (colonne de droite), aux largeurs de ces colonnes (fix round 1, maquette exacte). Sur mobile, les
 // onglets À traiter / Carte / État montrent l'agenda, la carte, la fiche. La carte (départements colorés par mot) est pilotée par le
 // pilote à partir des rappels onFocus et onDay.
-import type { AnticipationNowResponse, AnticipationScenario, AnticipationVote, AnticipationWord, OutlookResponse } from '../../types/index.ts';
+import type { AnticipationNowResponse, AnticipationScenario, AnticipationVote, AnticipationWord, DailyQuestions, OutlookResponse } from '../../types/index.ts';
 import { readAnticipationVote, sendAnticipationFeedback } from '../../services/anticipation.ts';
 import { V1_WORDS, WORD_COLOR_VAR, WORD_LABEL } from '../../services/anticipation-words.ts';
 import { beginAnticipationVisit, recordAnticipationVisit, type AnticipationVisit } from '../../services/intel-last-visit.ts';
 import { escapeHtml } from '../france-intel-events.ts';
 import { weekdayOf } from '../layer-panel/format.ts';
 import { agendaHtml, dayLabel, visitMarks } from './agenda-view.ts';
+import { chancesHtml } from './chances-view.ts';
 import { MyPlacesPanel, mineSummaryHtml } from './my-places-panel.ts';
 import { announcedToday, outlookHtml, readOutlookDept, rememberOutlookDept } from './outlook-view.ts';
 import { BETA_TEXT, scenarioHtml, type FeedbackState } from './scenario-view.ts';
@@ -65,6 +66,8 @@ export class AnticipationRoom {
   private readonly cardBody = document.createElement('div');
   private readonly outlookEl = document.createElement('section');
   private readonly mine = new MyPlacesPanel({ onChange: () => { this.renderAgenda(); } });
+  private readonly chancesEl = document.createElement('section');
+  private questions: DailyQuestions | null = null;
   private outlook: OutlookResponse | null = null;
   private outlookState: 'loading' | 'ok' | 'failed' = 'loading';
   private dept: string = readOutlookDept(this.mine.current().places[0]?.dept);
@@ -104,9 +107,10 @@ export class AnticipationRoom {
     this.card.className = columns ? 'fm-v2-fiche anr-col anr-side' : 'anr-col anr-side';
     this.card.setAttribute('aria-label', 'Fiche de l\'hypothèse et perspectives');
     this.outlookEl.className = 'anr-out';
+    this.chancesEl.className = 'anr-out anr-chances';
     // Qui suit des lieux ouvre l'onglet dessus ; une hypothèse choisie repasse devant.
-    if (this.mine.current().places.length > 0) this.card.append(this.mine.el, this.cardBody, this.outlookEl);
-    else this.card.append(this.cardBody, this.mine.el, this.outlookEl);
+    if (this.mine.current().places.length > 0) this.card.append(this.mine.el, this.cardBody, this.chancesEl, this.outlookEl);
+    else this.card.append(this.cardBody, this.mine.el, this.chancesEl, this.outlookEl);
     this.outlookEl.addEventListener('change', (ev) => {
       if (!(ev.target instanceof HTMLSelectElement)) return;
       this.dept = ev.target.value;
@@ -191,7 +195,21 @@ export class AnticipationRoom {
     this.render();
   }
 
+  /** Questions du lendemain ; null : aucune annonce, le bloc reste vide. */
+  setQuestions(q: DailyQuestions | null): void {
+    if (q?.madeAt === this.questions?.madeAt && q?.current === this.questions?.current) return;
+    this.questions = q;
+    this.renderChances();
+  }
+
+  private renderChances(): void {
+    const html = chancesHtml(this.questions, this.dept);
+    this.chancesEl.hidden = html === '';
+    AnticipationRoom.swap(this.chancesEl, html);
+  }
+
   private renderOutlook(): void {
+    this.renderChances();
     this.outlookEl.innerHTML = outlookHtml(this.outlook, { state: this.outlookState, dept: this.dept, day: this.day });
   }
 

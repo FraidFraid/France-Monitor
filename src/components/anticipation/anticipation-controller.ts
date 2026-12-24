@@ -2,9 +2,9 @@
 // garder le chunk App sous 1 Mio. Dans l'onglet seulement : salle montée sur la carte, relève de /api/anticipation/now toutes les
 // 60 s, départements des scénarios du jour choisi colorés par mot, sur le calque des départements de la salle des pannes. Hors de
 // l'onglet : rien n'est relevé ni affiché. Les scénarios nationaux (sans département) ne colorent pas la carte.
-import type { AnticipationNowResponse, AnticipationScenario, AnticipationWord, OutlookResponse } from '../../types/index.ts';
+import type { AnticipationNowResponse, AnticipationScenario, AnticipationWord, DailyQuestions, OutlookResponse } from '../../types/index.ts';
 import { DEPARTEMENT_CENTERS } from '../../config/departement-centers.ts';
-import { fetchAnticipationNow, fetchOutlook } from '../../services/anticipation.ts';
+import { fetchAnticipationNow, fetchDailyQuestions, fetchOutlook } from '../../services/anticipation.ts';
 import { ALL_WORDS, WORD_COLOR_VAR } from '../../services/anticipation-words.ts';
 import { loadDepartementsGeojson } from '../../services/departements-geojson.ts';
 import { parisDay } from '../../services/paris-day.js';
@@ -47,6 +47,8 @@ export interface AnticipationControllerOptions<T> {
   read?: () => Promise<AnticipationNowResponse>;
   /** Lecture de /api/anticipation/outlook (défaut : fetchOutlook). */
   readOutlook?: () => Promise<OutlookResponse>;
+  /** Lecture de /api/anticipation/questions (défaut : fetchDailyQuestions). */
+  readQuestions?: () => Promise<DailyQuestions | null>;
   /** Géométrie des départements (défaut : loadDepartementsGeojson, mémorisée). */
   loadDepts?: () => Promise<GeoJSON.FeatureCollection | null>;
   /** Jeton CSS → teinte (défaut : cssColor). */
@@ -163,8 +165,13 @@ export class AnticipationController<T = unknown> {
     this.room?.setOutlook(outlook);
   }
 
+  private async refreshQuestions(): Promise<void> {
+    try { this.room?.setQuestions(await (this.opts.readQuestions ?? fetchDailyQuestions)()); } catch { /* bloc absent, nouvel essai à la relève suivante */ }
+  }
+
   private async refresh(): Promise<void> {
     void this.refreshOutlook();
+    void this.refreshQuestions();
     try {
       this.data = await this.read();
     } catch (err) {

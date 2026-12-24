@@ -29,12 +29,23 @@ export function parisAt(/** @type {string} */ day, /** @type {number} */ hour) {
 const logit = (/** @type {number} */ p) => Math.log(p / (1 - p));
 const clamp = (/** @type {number} */ p) => Math.min(0.995, Math.max(0.0005, p));
 
+/** Tables déjà rangées, par liste de faits : l'apprentissage relit la même des centaines de fois. @type {WeakMap<Fact[], Map<QuestionId, Map<string, number[]>>>} */
+const TABLES = new WeakMap();
+/** Autres départements de la même région. */
+const regionOf = (/** @type {string} */ d) => DEP_TO_REGION[/** @type {keyof typeof DEP_TO_REGION} */ (d)];
+const NEAR = new Map(DEPTS.map((d) => [d, DEPTS.filter((o) => o !== d && regionOf(o) === regionOf(d))]));
+
 /**
  * Table d'une question : pour chaque département et chaque jour, les instants des faits. @param {History} h @param {QuestionId} q
  * @returns {Map<string, number[]>}
  */
 function index(h, q) {
+  let tables = TABLES.get(h.facts);
+  if (!tables) { tables = new Map(); TABLES.set(h.facts, tables); }
+  const known = tables.get(q);
+  if (known) return known;
   const out = new Map();
+  tables.set(q, out);
   for (const f of h.facts) if (f.q === q) { const l = out.get(f.dept); if (l) l.push(f.at); else out.set(f.dept, [f.at]); }
   return out;
 }
@@ -70,12 +81,11 @@ export function features(h, q, day, start) {
   const long = habits(slots, seen, Infinity), short = habits(slots, seen, RECENT);
   const nation = (DEPTS.filter((d) => slots.get(d)?.has(0)).length + 0.2) / (DEPTS.length + 0.4);
   const active = (/** @type {string} */ d) => [0, 1, 2].reduce((n, k) => n + (slots.get(d)?.has(k) ? 1 - k / 4 : 0), 0);
-  const region = (/** @type {string} */ d) => DEP_TO_REGION[/** @type {keyof typeof DEP_TO_REGION} */ (d)];
   const calls = (h.calls.get(day) ?? []).filter((t) => t < cut).length;
   const weekend = [0, 6].includes(new Date(`${day}T12:00:00Z`).getUTCDay());
   const cards = h.vigilance.get(day) ?? {};
   return DEPTS.map((dept) => {
-    const near = DEPTS.filter((d) => d !== dept && region(d) === region(dept));
+    const near = NEAR.get(dept) ?? [];
     const water = Math.max(cards['2']?.[dept] ?? 1, cards['4']?.[dept] ?? 1) - 1;
     const storm = Math.max(...['1', '3', '5'].map((p) => cards[p]?.[dept] ?? 1)) - 1;
     const base = long.get(dept) ?? 0, recent = short.get(dept) ?? 0;
@@ -123,10 +133,16 @@ export function fit(X, y, ridge = 3, weights = undefined) {
   for (let it = 0; it < 25; it += 1) {
     const g = w.map((v, i) => ridge * (v - PRIOR[i]));
     const H = w.map((_, i) => w.map((__, j) => (i === j ? ridge : 0)));
-    for (const [k, x] of X.entries()) {
-      const c = weights ? weights[k] : 1;
-      const p = 1 / (1 + Math.exp(-x.reduce((s, v, i) => s + v * w[i], 0))), v = c * p * (1 - p);
-      for (let i = 0; i < n; i += 1) { g[i] += c * (p - y[k]) * x[i]; for (let j = 0; j <= i; j += 1) H[i][j] += v * x[i] * x[j]; }
+    for (let k = 0; k < X.length; k += 1) {
+      const x = X[k], c = weights ? weights[k] : 1;
+      let s = 0;
+      for (let i = 0; i < n; i += 1) s += x[i] * w[i];
+      const p = 1 / (1 + Math.exp(-s)), e = c * (p - y[k]), v = c * p * (1 - p);
+      for (let i = 0; i < n; i += 1) {
+        const row = H[i], vi = v * x[i];
+        g[i] += e * x[i];
+        for (let j = 0; j <= i; j += 1) row[j] += vi * x[j];
+      }
     }
     for (let i = 0; i < n; i += 1) for (let j = i + 1; j < n; j += 1) H[i][j] = H[j][i];
     const step = solve(H, g);

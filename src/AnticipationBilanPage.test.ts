@@ -9,6 +9,7 @@ const fetchNow = vi.fn<() => Promise<AnticipationNowResponse>>();
 vi.mock('./services/anticipation.ts', () => ({
   fetchAnticipationBilan: (m?: string) => fetchBilan(m),
   fetchAnticipationNow: () => fetchNow(),
+  fetchDailyQuestions: () => Promise.resolve(null),
 }));
 
 import { ATOM_FEED_URL, bilanHtml, deptSectionHtml, renderAnticipationBilanPage } from './AnticipationBilanPage.ts';

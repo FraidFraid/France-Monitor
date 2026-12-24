@@ -3,6 +3,7 @@
 // l'habitude récente du département sur le jour suivant. Il n'est publié qu'après avoir battu cette habitude ; s'il perd son avance, l'outil
 // revient seul à l'habitude. Aucun réglage par sujet : les deux réglages ont été choisis sur octobre et novembre 2026, pour tous.
 import { features, fit, outcomes, predict, PRIOR } from './daily-model.js';
+import { TOPICS } from './daily-topics.js';
 
 /** @typedef {import('./daily-model.js').History} History */
 /** @typedef {{ day: string, model: number[], habit: number[], published: number[], y: number[], used: 'modele'|'habitude' }} Judged */
@@ -30,7 +31,7 @@ export function proven(past) {
 /**
  * Rejoue un sujet sur tout l'historique, puis annonce `target`. @param {History} h @param {string} q
  * @param {string[]} days Jours consécutifs entièrement jugés, du plus ancien au plus récent. @param {string|null} target Jour à annoncer.
- * @returns {{ judged: Judged[], next: { probs: number[], used: 'modele'|'habitude', weights: number[] } | null }}
+ * @returns {{ judged: Judged[], next: { probs: number[], habit: number[], used: 'modele'|'habitude', weights: number[] } | null }}
  */
 export function learn(h, q, days, target) {
   const start = days[0];
@@ -60,5 +61,43 @@ export function learn(h, q, days, target) {
   const end = before(target), f = features(h, q, target, start);
   const used = proven(judged) ? 'modele' : 'habitude';
   const weights = train(end, target);
-  return { judged, next: { probs: f.map((r) => (used === 'modele' ? predict(weights, r.x) : r.recent)), used, weights } };
+  return { judged, next: { probs: f.map((r) => (used === 'modele' ? predict(weights, r.x) : r.recent)), habit: f.map((r) => r.recent), used, weights } };
+}
+
+/** Tranches de probabilité du contrôle public. */
+export const BIN_EDGES = Object.freeze([0, 0.02, 0.05, 0.1, 0.2, 0.35, 1.01]);
+/** @typedef {{ cases: number, events: number, days: number, error: number, habit: number, bins: Array<{ from: number, to: number, cases: number, said: number, seen: number }> }} Score
+ *  `error`, `habit` : écart quadratique moyen (0 : parfait) de ce qui a été publié, et de l'habitude seule. */
+
+/** @param {Array<{ day: string, published: number[], habit: number[], y: number[] }>} rows @returns {Score} */
+export function scoreOf(rows) {
+  const bins = BIN_EDGES.slice(0, -1).map((from, i) => ({ from, to: Math.min(1, BIN_EDGES[i + 1]), cases: 0, said: 0, seen: 0 }));
+  let cases = 0, events = 0, error = 0, habit = 0;
+  for (const r of rows) for (const [i, p] of r.published.entries()) {
+    const y = r.y[i];
+    cases += 1; events += y; error += (p - y) ** 2; habit += (r.habit[i] - y) ** 2;
+    const b = bins[BIN_EDGES.findIndex((_, k) => p < BIN_EDGES[k + 1])];
+    b.cases += 1; b.said += p; b.seen += y;
+  }
+  const n = cases || 1;
+  return { cases, events, days: new Set(rows.map((r) => r.day)).size, error: error / n, habit: habit / n,
+    bins: bins.filter((b) => b.cases > 0).map((b) => ({ ...b, said: b.said / b.cases, seen: b.seen / b.cases })) };
+}
+
+/**
+ * Tous les sujets. @param {History} h @param {string[]} days @param {string} target
+ * @returns {{ topics: Record<string, { used: 'modele'|'habitude', probs: number[], habit: number[], weights: number[], replay: Score }>, replay: Score }}
+ */
+export function runLearning(h, days, target) {
+  /** @type {Record<string, any>} */
+  const topics = {};
+  /** @type {Judged[]} */
+  const all = [];
+  for (const { id } of TOPICS) {
+    const { judged, next } = learn(h, id, days, target);
+    if (!next) continue;
+    all.push(...judged);
+    topics[id] = { ...next, replay: scoreOf(judged) };
+  }
+  return { topics, replay: scoreOf(all) };
 }

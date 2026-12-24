@@ -93,9 +93,9 @@ describe('dans la salle', () => {
     expect(readOutlookDept()).toBe('13');
     host.querySelector<HTMLElement>('.anr-out [data-day="2026-11-05"]')?.click();
     expect(room.currentDay()).toBe('2026-11-05');
-    expect(host.querySelector('.anr-out:not(.anr-places-box)')?.textContent).toContain('Ailleurs');
+    expect(host.querySelector('.anr-out:not(.anr-places-box, .anr-chances)')?.textContent).toContain('Ailleurs');
     room.setOutlook(null);
-    expect(host.querySelector('.anr-out:not(.anr-places-box)')?.textContent).toContain('Ailleurs');
+    expect(host.querySelector('.anr-out:not(.anr-places-box, .anr-chances)')?.textContent).toContain('Ailleurs');
     room.destroy();
     vi.useRealTimers();
   });

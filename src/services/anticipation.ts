@@ -9,6 +9,7 @@ import type {
   AnticipationNote,
   AnticipationNowResponse,
   AnticipationVote,
+  DailyQuestions,
   OutlookResponse,
 } from '../types/index.ts';
 import { fetchWithBreaker } from '../utils/fetch-with-breaker.ts';
@@ -55,6 +56,11 @@ export async function fetchOutlook(): Promise<OutlookResponse> {
   const body = await getJson<OutlookResponse>('outlook', 'anticipation-outlook');
   if (!body) throw new Error('perspectives : réponse vide');
   return body;
+}
+
+/** Questions du lendemain ; null avant la première annonce. */
+export async function fetchDailyQuestions(): Promise<DailyQuestions | null> {
+  return getJson<DailyQuestions>('questions', 'anticipation-questions', true);
 }
 
 /** Note de 7 h (jour AAAA-MM-JJ, sinon la plus récente) ; null si aucune n'existe. */
