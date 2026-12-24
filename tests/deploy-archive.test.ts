@@ -69,4 +69,10 @@ describe('archive de déploiement VM', () => {
     }
     expect(missing).toEqual([]);
   });
+
+  it('contient tout script d’installation de deploy/oracle (oubli du 24/12/2026 : la surveillance)', () => {
+    const archived = new Set(archivedPaths());
+    const scripts = readdirSync(path.join(ROOT, 'deploy/oracle')).filter((n) => /^install-.+\.sh$/.test(n)).map((n) => `deploy/oracle/${n}`);
+    expect(scripts.filter((s) => !archived.has(s))).toEqual([]);
+  });
 });
