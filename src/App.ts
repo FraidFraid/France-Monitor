@@ -48,7 +48,6 @@ import { cableAlertSituations, detectWildfireIncidents, militaryEmergencyAlerts 
 import {
   getDelta24h,
   getPillarDeltas24h,
-  getPreviousScoreForSmoothing,
   getSparklineSeries,
   recordStabilitySnapshot,
 } from './utils/stability-history.ts';
@@ -9139,9 +9138,9 @@ export class App {
       oilDashboard:         this.currentOilData ?? null,
       fuelTensionDashboard: this.currentFuelTensionData ?? null,
     };
-    // Lissage réservé au relevé de la VM (historique, alertes). Chez un visiteur il mêlait la note à celle calculée avant l'arrivée des
-    // sources : 88 affiché pour 85, sans rapport avec le détail écrit dessous (24/12/2026).
-    return buildFranceEngine(raw, { ...options, previousScore: this.recorderPage ? getPreviousScoreForSmoothing() : null });
+    // Aucun lissage, ni chez un visiteur ni dans le relevé de la VM (24/12/2026) : il mêlait la note à celle calculée avant l'arrivée
+    // des sources. Le relevé restait à 89 quand le site affichait 87. Les alertes ont leur propre garde (deux relevés de suite).
+    return buildFranceEngine(raw, options);
   }
 
   private pressEventSituation(e: PressAlertEvent, locale: string): DetectedSituation {

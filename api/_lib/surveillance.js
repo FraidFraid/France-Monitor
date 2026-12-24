@@ -14,7 +14,7 @@ const HOUR = 60 * MIN;
 
 /** Un passage de surveillance plus vieux que cela ne vaut plus rien : le surveillant lui-même est en panne. */
 export const STALE_MS = 45 * MIN;
-/** Écart admis entre la note vue par un visiteur et le relevé du serveur (le relevé est lissé et a jusqu'à 15 min). */
+/** Écart admis entre la note vue par un visiteur et le relevé du serveur (le relevé a jusqu'à 15 min). */
 export const VISITOR_GAP = 7;
 
 const SOURCE_NAMES = {

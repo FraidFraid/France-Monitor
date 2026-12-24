@@ -1,7 +1,6 @@
 /**
  * stability-history.ts — Historique local (7 j) de l'indice de stabilité national.
- * Ring buffer localStorage : Δ24h, deltas par pilier, sparkline, score précédent
- * pour le lissage EMA du moteur v3. Cœur pur (testé) + wrapper localStorage.
+ * Ring buffer localStorage : Δ24h, deltas par pilier, sparkline. Cœur pur (testé) + wrapper localStorage.
  */
 
 export interface StabilityPillarValues {
@@ -23,7 +22,6 @@ export const MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000;
 export const MAX_ENTRIES = 400;
 const DELTA_TARGET_MS = 24 * 60 * 60 * 1000;
 const DELTA_TOLERANCE_MS = 6 * 60 * 60 * 1000;
-const SMOOTHING_WINDOW_MS = 2 * 60 * 60 * 1000;
 const SPARKLINE_MAX_POINTS = 28;
 
 // ─── Cœur pur ────────────────────────────────────────────────────────────────
@@ -180,9 +178,4 @@ export function getPillarDeltas24h(now: number = Date.now()): StabilityPillarVal
 
 export function getSparklineSeries(now: number = Date.now()): number[] {
   return selectSparkline(loadEntries(), now);
-}
-
-/** Score le plus récent enregistré il y a ≤ 2 h — alimente le lissage EMA du moteur v3. */
-export function getPreviousScoreForSmoothing(now: number = Date.now()): number | null {
-  return findLastWithin(loadEntries(), now, SMOOTHING_WINDOW_MS)?.score ?? null;
 }

@@ -41,7 +41,7 @@ Status: beta v2, public instance, no institutional user yet. The project is main
 - Every tooltip and legend cites its source
 
 ### National level, brief and memory
-- **National stability index** (0 to 100): baseline 95 minus progressive deductions per pillar, caps tied to active situations, smoothing. Thresholds 85 / 70 / 55 map to green, yellow, orange, red. Calibration is locked by contract tests
+- **National stability index** (0 to 100): baseline 95 minus progressive deductions per pillar, caps tied to active situations, no smoothing. Thresholds 85 / 70 / 55 map to green, yellow, orange, red. Calibration is locked by contract tests
 - **Correlated situations**: a deterministic rule engine that links several sources into one explainable situation (drivers, confidence, affected zones)
 - **Shared national brief**: BLUF, prioritised judgments and watch items. Written once server-side, read by every visitor. Each judgment cites evidence (`E<id>` consolidated event, `S<n>` situation); displayed sources are derived from that evidence, never copied from the model. A deterministic fallback keeps the block alive without any LLM
 - **Server-side history**: the index is recorded every 15 minutes and situation notes are archived every 6 hours for 90 days, so everyone sees the same past

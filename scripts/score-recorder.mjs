@@ -5,7 +5,7 @@
 // /api/situation-history (api/_lib/score-history.js), une ligne JSON par relevé, 35 jours gardés.
 //
 // Playwright n'est pas une dépendance du projet : PLAYWRIGHT_MODULE désigne celui installé par deploy/oracle/install-score-recorder.sh.
-// Profil gardé d'un passage à l'autre (PROFILE_DIR) : le lissage de la note lit le relevé précédent dans le stockage de la page.
+// Profil gardé d'un passage à l'autre (PROFILE_DIR) : la page garde ses lectures en cache. La note relevée est brute, celle que voit un visiteur.
 // Notes archivées (26/10/2026) : la page remet aussi sa note de situation (window.__fmRecorderReport) ; une note par créneau de 6 h
 // (la plus couvrante), 90 jours, dans NOTES_OUT, lue par /api/situation-notes.
 //   PLAYWRIGHT_MODULE=/opt/fm-recorder/node_modules/playwright/index.mjs node scripts/score-recorder.mjs

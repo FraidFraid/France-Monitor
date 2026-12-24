@@ -64,6 +64,12 @@ describe('relevé côté navigateur (situation-history.ts)', () => {
     expect(c.length).toBeLessThanOrEqual(80);
     expect(clipAtWord('court', 80)).toBe('court');
   });
+  it('la note relevée est celle du visiteur : la page ne passe jamais de relevé précédent au moteur (89 enregistré pour 87 affiché)', () => {
+    const app = readFileSync(new URL('../src/App.ts', import.meta.url), 'utf8');
+    expect(app).toContain('return buildFranceEngine(raw, options);');
+    expect(app).not.toContain('previousScore');
+  });
+
   it('page de l\'enregistreur reconnue par ?recorder=1 seulement', () => {
     expect(isRecorderPage('?recorder=1')).toBe(true);
     expect(isRecorderPage('?view=app&recorder=1')).toBe(true);
