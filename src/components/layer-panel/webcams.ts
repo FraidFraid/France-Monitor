@@ -7,6 +7,7 @@ import {
   WEBCAM_STATUS_HEX, WEBCAM_STATUS_WORD, frDateTime, isVideoWebcam, sourceOf, webcamCounts, webcamEmbedUrl, webcamOpenUrl, webcamPlace,
   webcamThumbnailUrl,
 } from '../../services/webcams.ts';
+import { DEPARTEMENT_NAMES } from '../../config/departements.ts';
 import { escapeHtml, safeHref } from '../france-intel-events.ts';
 import { kvRow } from '../fiche/kit.ts';
 import type { FicheSection } from '../fiche/parts.ts';
@@ -61,7 +62,8 @@ export function webcamFicheHtml(w: Webcam, ds: WebcamsDataset, wallIds?: readonl
     + kvRow('Attribution', escapeHtml(w.attribution ?? 'n.d.'))
     + `<p class="wc-actions">${openLinkHtml('Ouvrir la webcam', webcamOpenUrl(w))}${wallIds ? wallToggleHtml(w, wallIds.includes(w.id)) : ''}</p>`
     + thumbnailHtml(w)
-    + (w.status !== 'ok' ? note('Le lien ne répondait pas au recensement : la webcam peut être arrêtée ou déplacée.') : '')
+    + (w.approx ? note('Placée au centre de la commune : le diffuseur ne publie pas la position exacte.') : '')
+    + (w.status === 'down' ? note('Arrêtée ou injoignable au moment du recensement.') : w.status === 'unknown' ? note('État non vérifiable : la page existe, mais rien n’y dit si la caméra tourne.') : '')
     + (webcamEmbedUrl(w) !== null ? note('Vidéo lisible sur le mur de webcams (« Ajouter au mur »). Position : site filmé ou, à défaut, centre de la commune.') : '')
     + (webcamThumbnailUrl(w) === null && !isVideoWebcam(w) ? note('Pas de vignette : seule une image directe sous licence ouverte est affichée ici ; le lien ouvre le site d’origine.') : '');
 }
@@ -97,17 +99,37 @@ function sourcesSection(ds: WebcamsDataset, open: OpenFn): FicheSection {
   };
 }
 
+/** Codes dans l'ordre de DEPARTEMENT_NAMES (Corse à la place du 20, puis l'outre-mer). */
+const DEPT_CODES: readonly string[] = [
+  ...Array.from({ length: 95 }, (_, i) => String(i + 1).padStart(2, '0')).flatMap((c) => (c === '20' ? ['2A', '2B'] : [c])), '971', '972', '973', '974', '976',
+];
+const deptLabel = (code: string): string => `${DEPARTEMENT_NAMES[DEPT_CODES.indexOf(code)] ?? 'Département'} (${code})`;
+
+/** Départements qui ont au moins une webcam active, et ceux qui n'en ont aucune. */
+function coverageSection(ds: WebcamsDataset, open: OpenFn): FicheSection {
+  const n = new Map<string, number>();
+  for (const w of ds.webcams) if (w.status === 'ok' && w.dept) n.set(w.dept, (n.get(w.dept) ?? 0) + 1);
+  const empty = DEPT_CODES.filter((d) => !n.has(d));
+  const top = [...n].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).slice(0, 10);
+  return {
+    id: 'couverture', title: 'Par département', collapsible: true, open: open('couverture', false), summary: escapeHtml(`${DEPT_CODES.length - empty.length} sur ${DEPT_CODES.length}`),
+    html: top.map(([d, c]) => listRow({ text: deptLabel(d), value: count(c, 'active') })).join('')
+      + (empty.length > 0 ? note(`Sans webcam active connue : ${empty.map(deptLabel).join(', ')}.`) : ''),
+  };
+}
+
 function methodSection(ds: WebcamsDataset, open: OpenFn): FicheSection {
   const links = ds.sources.map((s) => sourceLinkHtml(s.name, s.url)).join(' · ');
   const html = kvRow('Sources', links || 'n.d.')
     + kvRow('Recensement', escapeHtml(frDateTime(ds.generatedAt) ?? 'n.d.'))
     + note('Recensement des webcams publiques citées par OpenStreetMap (contributeurs OpenStreetMap, ODbL) et par les jeux ouverts de data.gouv.fr (Orléans Métropole, Loire-Atlantique, Anglet, Métropole de Lyon).')
+    + note('Réseaux ajoutés le 24/12/2026 : Bison Futé (routes nationales et autoroutes), inforoutes des départements, Skaping et Viewsurf (stations, plages, villes). Pour eux, l’état est celui que donne le diffuseur. Aucune caméra privée ou non publiée par son propriétaire.')
     + note('Vidéos : directs YouTube de webcams françaises choisis à la main, lus dans le lecteur officiel (youtube-nocookie) ; l’intégration est vérifiée au recensement par l’oEmbed de YouTube. Un direct qui redémarre change d’adresse : il passe alors en lien mort jusqu’à la mise à jour de la liste.')
     + note('Chaque lien est vérifié une fois au recensement par une requête limitée ; aucune image n’est enregistrée. Un site peut refuser la vérification sans être hors service.')
     + note('Les images restent la propriété de leur diffuseur : la vignette n’est affichée que pour une image directe sous licence ouverte, sinon le lien ouvre le site d’origine.')
     + note('Fichier statique, régénéré à la main (npm run build:webcams).')
     + note('Cette couche n’a aucun effet sur l’indice de stabilité, les situations ni la synthèse.');
-  return { id: 'methode', title: 'Méthode et sources', collapsible: true, open: open('methode', false), tone: 'reference', summary: 'OSM · data.gouv.fr', html };
+  return { id: 'methode', title: 'Méthode et sources', collapsible: true, open: open('methode', false), tone: 'reference', summary: count(ds.sources.length, 'source'), html };
 }
 
 /** Part des liens actifs, « 88 % » (un nombre seul comme 404 se lisait comme un code d'erreur). */
@@ -143,7 +165,7 @@ export function buildWebcamsView(input: WebcamsViewInput): LayerView {
       figure: { value: activeShare(c.ok, c.total), caption: `liens actifs · ${frNumber(c.ok, 0)} sur ${frNumber(c.total, 0)}${NBSP}webcams`, level: null },
       status: [when ? `recensement du ${when}` : 'recensement n.d.'],
     },
-    sections: [ficheSection(data, selectedId, open, wallIds), statusSection(data, open), sourcesSection(data, open), methodSection(data, open)],
+    sections: [ficheSection(data, selectedId, open, wallIds), statusSection(data, open), coverageSection(data, open), sourcesSection(data, open), methodSection(data, open)],
     bodyHtml: stale + wall || undefined,
   };
 }

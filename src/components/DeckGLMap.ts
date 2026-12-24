@@ -224,6 +224,7 @@ import {
   LYR_FLOOD_ASSETS,
   LYR_FLOOD_ZONES,
   LYR_WEBCAM_CLUSTER,
+  LYR_WEBCAM_CLUSTER_COUNT,
   SRC_FLUX,
   LYR_FLUX_LINES,
   LYR_FLUX_OTHERS,
@@ -8867,6 +8868,8 @@ export class DeckGLMap {
     for (const id of PROTEST_LAYER_IDS) this.setVis(id, vis(layers.protests ?? false));
     for (const id of CRIME_LAYER_IDS) this.setVis(id, vis(layers.crime ?? false));
     for (const id of WEBCAM_LAYER_IDS) this.setVis(id, vis(layers.webcams ?? false));
+    // Les couches de fond (sécheresse, vigilance) sont ajoutées plus tard : les webcams repassent devant pour rester lisibles et cliquables.
+    if (layers.webcams) for (const id of [LYR_WEBCAMS, LYR_WEBCAM_CLUSTER, LYR_WEBCAM_CLUSTER_COUNT]) if (this.map?.getLayer(id)) this.map.moveLayer(id);
     for (const id of EXPOSURE_LAYER_IDS) this.setVis(id, vis(layers.envBrief ?? false));
     for (const id of SEVESO_LAYER_IDS) this.setVis(id, vis(layers.seveso ?? false));
     for (const id of POLLEN_LAYER_IDS) this.setVis(id, vis(layers.pollens ?? false));

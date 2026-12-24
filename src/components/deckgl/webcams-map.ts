@@ -25,12 +25,28 @@ export function webcamTipBody(w: Webcam, ds: WebcamsDataset): string {
     + '<div class="hm-note">Clic : fiche et lien vers la webcam.</div>';
 }
 
+/** Webcams au même point : les suivantes sont écartées en spirale pour rester cliquables, de 150 m environ quand la position est celle de la
+ *  commune (`approx`), de 12 m sinon. Le fichier garde la position publiée ; seul le dessin bouge. */
+export function spreadWebcams(list: readonly Webcam[]): Array<[number, number]> {
+  const seen = new Map<string, number>();
+  return list.map((w) => {
+    const key = `${w.lat.toFixed(4)},${w.lon.toFixed(4)}`;
+    const n = seen.get(key) ?? 0;
+    seen.set(key, n + 1);
+    if (n === 0) return [w.lon, w.lat];
+    const r = (w.approx ? 150 : 12) * Math.sqrt(n) / 111_320;
+    const a = n * 2.399963;
+    return [w.lon + (r * Math.cos(a)) / Math.cos((w.lat * Math.PI) / 180), w.lat + r * Math.sin(a)];
+  });
+}
+
 export function webcamFeatures(ds: WebcamsDataset | null): GeoJSON.FeatureCollection<GeoJSON.Point> {
   if (!ds) return { type: 'FeatureCollection', features: [] };
+  const at = spreadWebcams(ds.webcams);
   return {
     type: 'FeatureCollection',
-    features: ds.webcams.map((w): GeoJSON.Feature<GeoJSON.Point> => ({
-      type: 'Feature', geometry: { type: 'Point', coordinates: [w.lon, w.lat] },
+    features: ds.webcams.map((w, i): GeoJSON.Feature<GeoJSON.Point> => ({
+      type: 'Feature', geometry: { type: 'Point', coordinates: at[i]! },
       properties: {
         id: w.id, status: w.status, color: WEBCAM_STATUS_HEX[w.status], video: isVideoWebcam(w),
         // Vidéos au-dessus des images de même état.

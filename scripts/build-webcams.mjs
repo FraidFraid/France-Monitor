@@ -15,12 +15,17 @@
 //   d. Directs YouTube de webcams françaises, liste choisie à la main (scripts/webcams-youtube.json), lus dans le lecteur officiel
 //      youtube-nocookie (intégration permise par le diffuseur, vérifiée par l'oEmbed de YouTube ; jamais de page YouTube aspirée).
 //      Avec YOUTUBE_API_KEY (YouTube Data API v3, palier gratuit, 1 unité par lot de 50), un direct arrêté est marqué « down ».
+//   e à h. Réseaux nationaux : Bison Futé, départements, Skaping, Viewsurf (scripts/webcams-networks.mjs). Compter vingt minutes : une page à la fois.
+// Une source en panne garde ses fiches de la relève précédente.
 // Vivacité : une requête limitée par webcam (GET avec Range, corps abandonné, 8 s, 8 en parallèle, hôtes entrelacés) sur imageUrl sinon
 // pageUrl. AUCUNE image n'est enregistrée. Aucun site n'est aspiré : seuls les liens présents dans ces sources ouvertes sont suivis.
 // Commune et département : geo.api.gouv.fr (commune contenant le point) ; un point qu'elle ne place dans aucune commune française
 // (pays voisin, collectivité d'outre-mer hors DROM) est écarté pour OSM et Windy.
 import { readFile, writeFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
+import { execFile } from 'node:child_process';
+import { promisify } from 'node:util';
+import { deptAt, dropRoadTwins, nearestCommune, fetchBisonFute, fetchDepartments, fetchSkaping, fetchViewsurf } from './webcams-networks.mjs';
 
 // En-tête en ASCII seulement : un caractère accentué fait rejeter la requête par certains serveurs (API Adresse : 404).
 export const USER_AGENT = 'FranceMonitor-webcams/1.0 (+https://francemonitor.com; link check only, no image stored)';
@@ -432,7 +437,7 @@ export function dedupeWebcams(list) {
       ?? kept.find((k) => k.source === w.source && distanceM(k, w) < DEDUPE_RADIUS_M
         && !(k.imageUrl && w.imageUrl && linkKey(k.imageUrl) !== linkKey(w.imageUrl))
         && !(k.streamUrl && w.streamUrl && k.streamUrl !== w.streamUrl));
-    if (dup) {
+    if (dup && !(w._shared && dup.source === w.source)) {
       if (!dup.imageUrl && w.imageUrl) dup.imageUrl = w.imageUrl;
       if (!dup.pageUrl && w.pageUrl) dup.pageUrl = w.pageUrl;
       if (!dup.name && w.name) dup.name = w.name;
@@ -526,6 +531,12 @@ async function communeAt(w, ctx) {
   }
 }
 
+/** Département lu dans les contours du dépôt, sans requête : geo.api.gouv.fr bannit une adresse après trop d'appels (25/11/2026). Outre-mer : inconnu. */
+function placeAt(w) {
+  const dept = deptAt(w.lat, w.lon);
+  return dept ? { nom: null, dept } : inAreas(w.lat, w.lon) && !(w.lat > 41 && w.lat < 52) ? null : 'hors';
+}
+
 // ─── Assemblage ───────────────────────────────────────────────────────────────────────────────────────────────────────────────
 
 export const SOURCE_META = Object.freeze({
@@ -534,6 +545,10 @@ export const SOURCE_META = Object.freeze({
   'loire-atlantique': { name: 'Département de Loire-Atlantique (data.gouv.fr)', url: `https://www.data.gouv.fr/datasets/${DATASETS.loireAtlantique}/` },
   anglet: { name: 'Commune d’Anglet (data.gouv.fr)', url: `https://www.data.gouv.fr/datasets/${DATASETS.anglet}/` },
   'grand-lyon': { name: 'Métropole de Lyon, caméras Web Criter (data.gouv.fr)', url: `https://www.data.gouv.fr/datasets/${DATASETS.lyon}/` },
+  'bison-fute': { name: 'Bison Futé : routes nationales et autoroutes', url: 'https://www.bison-fute.gouv.fr' },
+  departements: { name: 'Inforoutes des départements', url: 'https://www.inforoute-massif-central.fr' },
+  skaping: { name: 'Skaping', url: 'https://www.skaping.com' },
+  viewsurf: { name: 'Viewsurf', url: 'https://viewsurf.com' },
   windy: { name: 'Windy Webcams', license: 'Conditions Windy', url: 'https://www.windy.com/webcams' },
   youtube: { name: 'Directs YouTube (liste choisie)', license: YOUTUBE_LICENSE, url: 'https://www.youtube.com' },
 });
@@ -562,7 +577,9 @@ export async function buildWebcams(opts = {}) {
       ranOk.add(id);
       ctx.log(`${id} : ${list.length} webcams lues`);
     } catch (err) {
-      errors.push(`${id} : ${err.message}`);
+      const before = (opts.previous?.webcams ?? []).filter((w) => w.source === id);
+      if (before.length > 0) { collected.push(...before.map((w) => ({ ...w }))); ranOk.add(id); licenses[id] ??= opts.previous.sources.find((s) => s.id === id)?.license ?? null; }
+      errors.push(`${id} : ${err.message}${before.length > 0 ? ` (${before.length} fiches précédentes gardées)` : ''}`);
       ctx.log(`${id} : source en échec (${err.message})`);
     }
   };
@@ -587,6 +604,13 @@ export async function buildWebcams(opts = {}) {
     licenses['grand-lyon'] = meta.license;
     return parseLyon(await fetchJsonOnce(meta.url, {}, ctx.fetchImpl, 30_000), meta);
   });
+  if (opts.networks) {
+    // Trafikera n'envoie pas son certificat intermédiaire : Node refuse, curl le retrouve et le vérifie (la vérification reste active).
+    const secure = async (url) => (await promisify(execFile)('curl', ['-sSf', '-m', '20', '-A', USER_AGENT, url])).stdout;
+    const net = { secure, now: ctx.now, log: ctx.log, pause: opts.pause ?? (() => ctx.sleep(500)), page: opts.page ?? (async (url) => { const r = await ctx.fetchImpl(url, { headers: { 'User-Agent': USER_AGENT }, signal: AbortSignal.timeout(20_000) }); if (!r.ok) throw new Error(`HTTP ${r.status}`); return r.text(); }) };
+    const read = { 'bison-fute': fetchBisonFute, departements: fetchDepartments, skaping: fetchSkaping, viewsurf: fetchViewsurf, ...opts.networks };
+    for (const id of Object.keys(read)) await run(id, () => read[id](net, draft));
+  }
   // OSM après les jeux ouverts : en cas de doublon, la fiche du producteur (licence connue) l'emporte.
   await run('osm', () => fetchOsm(ctx));
   if (ctx.windyKey) await run('windy', () => fetchWindy(ctx.windyKey, ctx));
@@ -594,14 +618,17 @@ export async function buildWebcams(opts = {}) {
   if (ctx.youtubeListUrl) await run('youtube', () => fetchYoutube(ctx));
   if (ctx.youtubeListUrl && !ctx.youtubeKey) ctx.log('youtube : YOUTUBE_API_KEY absente, direct en cours non vérifié (seule l’intégration l’est)');
 
-  const unique = dedupeWebcams(collected);
+  // Commune exacte déjà lue lors d'une relève précédente : gardée si la webcam n'a pas bougé.
+  const known = new Map((opts.previous?.webcams ?? []).filter((w) => w.commune).map((w) => [w.id, w]));
+  for (const w of collected) { const k = known.get(w.id); if (!w.commune && k && distanceM(k, w) < 50) { w.commune = k.commune; w.dept ??= k.dept; } }
+  const unique = dropRoadTwins(dedupeWebcams(collected), distanceM);
   ctx.log(`${collected.length} lues, ${unique.length} après dédoublonnage ; communes et vérification des liens…`);
 
   // Commune et département (geo.api.gouv.fr), en parallèle modéré.
   const dropped = new Set();
   await pool(unique, 8, async (w) => {
-    if (w.commune && w.dept) return;
-    const c = await communeAt(w, ctx);
+    if ((w.commune && w.dept) || w._known) return;
+    const c = opts.localPlaces ? placeAt(w) : await communeAt(w, ctx);
     if (c === 'hors') {
       if (w._needsFrance) dropped.add(w.id);
       return;
@@ -618,6 +645,7 @@ export async function buildWebcams(opts = {}) {
   // Vivacité : imageUrl sinon pageUrl ; sans lien : inconnu.
   const checked = new Map();
   await pool(interleaveByHost(inFrance), ctx.checkConcurrency, async (w) => {
+    if (w._known) { checked.set(w.id, { ...w, checkedAt: ctx.now().toISOString() }); return; }
     if (w._preChecked) { checked.set(w.id, w); return; }
     const url = w.imageUrl ?? w.pageUrl;
     const result = url ? await checkLink(url, ctx.fetchImpl) : { status: 'unknown', httpStatus: null, contentType: null };
@@ -625,10 +653,15 @@ export async function buildWebcams(opts = {}) {
   });
 
   const webcams = inFrance.map((w) => {
-    const { _needsFrance, _preChecked, ...rest } = checked.get(w.id) ?? w;
+    const { _needsFrance, _preChecked, _known, _shared, ...rest } = checked.get(w.id) ?? w;
     void _needsFrance;
     void _preChecked;
-    if (!rest.name) rest.name = rest.commune ? `Webcam · ${rest.commune}` : 'Webcam';
+    void _known;
+    void _shared;
+    if (!rest.name) {
+      const near = rest.commune ? null : opts.localPlaces && rest.dept ? nearestCommune(rest.lat, rest.lon, rest.dept) : null;
+      rest.name = rest.commune ? `Webcam · ${rest.commune}` : near ? `Webcam près de ${near}` : 'Webcam';
+    }
     return rest;
   }).sort((a, b) => a.source.localeCompare(b.source) || a.id.localeCompare(b.id));
 
@@ -648,11 +681,13 @@ export function serializeDataset(ds) {
 }
 
 async function main() {
+  const out = fileURLToPath(new URL('../public/data/webcams.json', import.meta.url));
+  const previous = JSON.parse(await readFile(out, 'utf8').catch(() => 'null'));
   const { dataset, errors } = await buildWebcams({
+    networks: {}, localPlaces: true, previous,
     windyKey: process.env.WINDY_WEBCAMS_KEY || null, youtubeKey: process.env.YOUTUBE_API_KEY || null,
   });
   if (dataset.webcams.length === 0) throw new Error(`aucune webcam recensée (${errors.join(' ; ')}) : fichier non écrit`);
-  const out = fileURLToPath(new URL('../public/data/webcams.json', import.meta.url));
   const text = serializeDataset(dataset);
   await writeFile(out, text);
   const by = (k) => dataset.webcams.filter((w) => w.status === k).length;

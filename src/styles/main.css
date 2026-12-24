@@ -8666,3 +8666,7 @@ a.fiche-source, button.fiche-source { color: var(--text-accent); }
 @media (min-width: 700px) and (max-width: 1100px) {
   #app.ui-v2:not([data-v2-fiche="open"]) .fm-v2-fiche.anr-side { display: flex; }
 }
+
+/* Fiche webcam : les attributions sont longues, le libellé garde sa colonne et la valeur passe à la ligne (24/12/2026). */
+#app .webcams-panel-modal .fmk .fmk-kv { grid-template-columns: auto minmax(0, 1fr); }
+#app .webcams-panel-modal .fmk .fmk-kv-v { text-align: right; overflow-wrap: anywhere; }

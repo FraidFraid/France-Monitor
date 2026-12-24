@@ -3556,6 +3556,8 @@ export interface Webcam {
   checkedAt: string | null;
   /** Image directe vivante ET licence de réutilisation. */
   countable: boolean;
+  /** Placée au centre de sa commune : le diffuseur ne publie pas la position. */
+  approx?: true;
 }
 
 export interface WebcamsDataset {
