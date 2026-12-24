@@ -1,0 +1,29 @@
+[Unit]
+Description=France Monitor - surveillance de l'application par elle-meme (scripts/surveillance.mjs), lue par /api/surveillance
+Documentation=https://github.com/FraidFraid/France-Monitor/blob/main/docs/deployment-oracle.md
+After=network-online.target fm-api.service
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=fm
+Group=fm
+WorkingDirectory=/srv/francemonitor/current
+# Meme navigateur que l'enregistreur de la note (deploy/oracle/install-score-recorder.sh). Aucun secret : lecture seule des services.
+Environment=PLAYWRIGHT_MODULE=/opt/fm-recorder/node_modules/playwright/index.mjs
+Environment=PLAYWRIGHT_BROWSERS_PATH=/opt/fm-recorder/browsers
+Environment=HOME=/tmp
+ExecStart=/usr/bin/node scripts/surveillance.mjs
+TimeoutStartSec=5min
+MemoryMax=1200M
+
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+ReadWritePaths=/var/lib/francemonitor/data
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictSUIDSGID=true
+LockPersonality=true

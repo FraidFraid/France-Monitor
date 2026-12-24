@@ -144,6 +144,8 @@ export interface FicheScore {
   /** « Facteur principal » déjà échappé ; null si aucun pilier ne pèse. */
   factor: string | null;
   cap: number | null;
+  /** Points retirés par le choc du moment, déjà formatés ; null si aucun. Sans cette ligne, le détail n'égalait plus la note (24/12/2026). */
+  shock?: string | null;
   /** Où se situe la note par rapport aux 30 derniers jours (services/score-context.ts) ; absente : historique trop court ou pas lu. */
   habit?: string | null;
 }
@@ -233,6 +235,7 @@ function renderScoreHead(model: FicheModel, score: FicheScore | 'pending' | 'par
     + `<div class="fmk-fresh"><span>${fresh ? `${fresh} · ` : ''}${t(lang, '24 h : ', '24 h: ')}${escapeHtml(score.delta24h)}</span>${score.sparkline}</div>`
     + `<div class="fmk-sub fmk-eyebrow">${t(lang, `Ce qui retire des points (base ${score.baseline})`, `What takes points off (baseline ${score.baseline})`)}</div>`
     + `<div class="fmk-meters fmk-meters--pillars">${pillars}</div>`
+    + (score.shock ? `<p class="fmk-factor fmk-shock"><span class="fmk-muted">${t(lang, 'Pic soudain (alertes, météo, énergie) :', 'Sudden spike (alerts, weather, energy):')}</span> ${escapeHtml(score.shock)}</p>` : '')
     + (score.factor ? `<p class="fmk-factor"><span class="fmk-muted">${t(lang, 'Facteur principal :', 'Main factor:')}</span> ${score.factor}</p>` : '')
     + (score.cap !== null
       ? `<p class="fmk-callout">${t(lang, `Plafonné à <b>${score.cap}</b> tant qu’une situation corrélée est active.`, `Capped at <b>${score.cap}</b> while a correlated situation is active.`)}</p>`

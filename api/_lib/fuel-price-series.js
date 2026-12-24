@@ -146,6 +146,9 @@ function buildDailyExportUrl(host, startDate = getHistoryStartDate()) {
   return `${host}${DAILY_DATASET_EXPORT_PATH}?${params.toString()}`;
 }
 
+/** Le ministère met parfois plus d'une minute à produire trois mois de prix. */
+const DOWNLOAD_TIMEOUT_MS = 120_000;
+
 async function fetchTextWithFallback(urls) {
   let lastError = null;
 
@@ -153,7 +156,7 @@ async function fetchTextWithFallback(urls) {
     try {
       const response = await fetch(url, {
         method: 'GET',
-        signal: AbortSignal.timeout(30_000),
+        signal: AbortSignal.timeout(DOWNLOAD_TIMEOUT_MS),
       });
 
       if (!response.ok) {
@@ -161,7 +164,8 @@ async function fetchTextWithFallback(urls) {
         continue;
       }
 
-      return response.text();
+      // await ici : sans lui, un délai dépassé pendant la lecture sortait du try et le second serveur n'était jamais essayé (24/12/2026).
+      return await response.text();
     } catch (error) {
       lastError = error;
     }

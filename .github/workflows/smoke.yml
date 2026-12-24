@@ -165,6 +165,23 @@ jobs:
             exit 1
           fi
 
+      - name: Vérifier que la surveillance tourne et lister ses pannes
+        if: always()
+        # La VM se contrôle toutes les 15 min (scripts/surveillance.mjs) ; ce pas vérifie de l'extérieur que le surveillant vit.
+        run: |
+          set -u
+          body=$(curl -s --max-time 30 "$SITE/api/surveillance") || body='{}'
+          status=$(echo "$body" | jq -r '.status // "absent"' 2>/dev/null) || status="absent"
+          { echo "### Surveillance : $status"; echo "$body" | jq -r '.open[]? | "- \(.label) : \(.detail) (depuis \(.openedAt))"'; } >> "${GITHUB_STEP_SUMMARY:-/dev/null}"
+          if [ "$status" = "absent" ] || [ "$status" = "unknown" ]; then
+            echo "::error::la surveillance de la VM ne tourne plus (statut $status)"
+            exit 1
+          fi
+          if [ "$status" = "bad" ]; then
+            echo "$body" | jq -r '.open[] | select(.state == "bad") | "::error::\(.label) : \(.detail)"'
+            exit 1
+          fi
+
       - name: Vérifier le worker radar (VM) /health
         if: always()
         run: |

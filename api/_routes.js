@@ -97,6 +97,7 @@ export const ROUTES = {
   '/api/sovereignty/military': () => import('./_handlers/sovereignty/military.js'),
   '/api/sovereignty/sanctions': () => import('./_handlers/sovereignty/sanctions.js'),
   '/api/sovereignty/vigipirate': () => import('./_handlers/sovereignty/vigipirate.js'),
+  '/api/surveillance': () => import('./_handlers/surveillance.js'),
   '/api/traffic/air-overview': () => import('./_handlers/traffic/air-overview.js'),
   '/api/traffic/air': () => import('./_handlers/traffic/air.js'),
   '/api/traffic/flow': () => import('./_handlers/traffic/flow.js'),

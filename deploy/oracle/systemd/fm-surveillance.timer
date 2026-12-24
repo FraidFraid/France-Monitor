@@ -1,0 +1,11 @@
+[Unit]
+Description=France Monitor - surveillance toutes les 15 minutes, entre deux releves de la note
+Documentation=https://github.com/FraidFraid/France-Monitor/blob/main/docs/deployment-oracle.md
+
+[Timer]
+# Releve de la note a :02, :17, :32, :47 (3 a 5 min) : jamais deux navigateurs en meme temps sur une VM de 3 Go.
+OnCalendar=*-*-* *:9/15:00
+AccuracySec=30s
+
+[Install]
+WantedBy=timers.target

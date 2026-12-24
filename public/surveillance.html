@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="fr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#0a0a0f" />
+    <title>État du service - France Monitor</title>
+    <meta name="description" content="Pannes en cours et passées de France Monitor, relevées toutes les quinze minutes." />
+    <link rel="canonical" href="https://www.francemonitor.com/surveillance.html" />
+    <link rel="icon" href="/icon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="/pages.css" />
+    <style>section { margin-bottom: 2.75rem; } section h2 { margin-top: 0; }</style>
+  </head>
+  <body>
+    <header class="site-head">
+      <a class="brand" href="/" aria-label="Accueil France Monitor"><img src="/icon.svg" alt="" width="26" height="26" /><span>France<b>Monitor</b></span></a>
+      <nav class="site-nav" aria-label="Pages du site">
+        <a href="/about">À propos</a>
+        <a href="/methodology">Méthode</a>
+        <a href="/sources-quality">Sources et qualité</a>
+        <a href="/docs">Documentation</a>
+      </nav>
+      <a class="open-map" href="/?view=app">Ouvrir la carte</a>
+    </header>
+    <main>
+      <header class="intro">
+        <h1 id="titre">État du service</h1>
+        <p id="resume">Lecture en cours…</p>
+      </header>
+      <article class="text">
+        <section><h2>En ce moment</h2><dl id="controles"></dl></section>
+        <section><h2>Pannes des 30 derniers jours</h2><dl id="passees"></dl></section>
+        <p>France Monitor se contrôle toutes les quinze minutes : la note affichée est relue à l’écran comme par un visiteur et comparée à son détail. Une panne est annoncée au deuxième contrôle en défaut de suite.</p>
+      </article>
+    </main>
+    <footer class="site-foot">
+      <nav aria-label="Pied de page">
+        <a href="/">Accueil</a>
+        <a href="/about">À propos</a>
+        <a href="/methodology">Méthode</a>
+        <a href="/sources-quality">Sources et qualité</a>
+        <a href="/docs">Documentation</a>
+        <a href="/anticipation/note">Note du jour</a>
+        <a href="/anticipation/bilan">Bilan public</a>
+        <a href="/legal">Mentions légales</a>
+        <a href="/contact">Contact</a>
+        <a href="/surveillance.html">État du service</a>
+      </nav>
+    </footer>
+    <script>
+      (function () {
+        var $ = function (id) { return document.getElementById(id); };
+        var when = function (iso) { return new Date(iso).toLocaleString('fr-FR', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' }); };
+        // Texte posé avec textContent : rien de ce que renvoie le serveur n'est interprété.
+        var row = function (box, label, detail) {
+          var d = document.createElement('div'), t = document.createElement('dt'), v = document.createElement('dd');
+          t.textContent = label; v.textContent = detail; d.append(t, v); box.append(d);
+        };
+        var WORDS = { ok: 'Bon', warn: 'À surveiller', bad: 'En panne' };
+        var load = function () {
+          fetch('/api/surveillance', { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (s) {
+            $('controles').textContent = ''; $('passees').textContent = '';
+            $('titre').textContent = { ok: 'Tout fonctionne', warn: 'Fonctionne, avec des points à surveiller', bad: s.checks.some(function (c) { return c.state === 'bad' && (c.id === 'site' || c.id.indexOf('note') === 0 || c.id.indexOf('visiteur') === 0); }) ? 'Panne en cours' : 'Une partie est en panne' }[s.status] || 'État inconnu';
+            $('resume').textContent = s.checkedAt ? 'Dernier contrôle le ' + when(s.checkedAt) + '.' : 'Aucun contrôle pour le moment.';
+            if (s.status === 'unknown') $('resume').textContent += ' Le contrôle automatique est arrêté : l’état réel n’est pas connu.';
+            var since = {}; s.open.forEach(function (i) { since[i.id] = i.openedAt; });
+            var rank = { bad: 0, warn: 1, ok: 2 };
+            s.checks.slice().sort(function (a, b) { return rank[a.state] - rank[b.state]; }).forEach(function (c) {
+              row($('controles'), c.label, WORDS[c.state] + ', ' + c.detail + (since[c.id] ? ', depuis le ' + when(since[c.id]) : '') + '.');
+            });
+            s.closed.forEach(function (i) { row($('passees'), i.label, 'Du ' + when(i.openedAt) + ' au ' + when(i.closedAt) + ' : ' + i.detail + '.'); });
+            if (!s.closed.length) row($('passees'), 'Aucune', 'Relevé commencé le 24 décembre 2026.');
+          }).catch(function () {
+            $('titre').textContent = 'État inconnu'; $('resume').textContent = 'Le serveur ne répond pas.';
+          });
+        };
+        load(); setInterval(load, 60000);
+      })();
+    </script>
+  </body>
+</html>

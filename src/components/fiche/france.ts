@@ -391,7 +391,7 @@ function franceScore(input: FranceFicheInput): FicheScore {
     value: snapshot.score, level, baseline: bd.baseline, delta24h: formatDelta(input.score.habit?.delta24h ?? input.score.delta24h),
     habit: input.score.habit ? habitText(input.score.habit, snapshot.score, lang) : null,
     sparkline: renderSparkline(input.score.series, level, lang), pillars,
-    factor: dominantFactorText(bd, lang), cap: bd.situationCap,
+    factor: dominantFactorText(bd, lang), cap: bd.situationCap, shock: bd.shockExtra > 0 ? formatDeduction(bd.shockExtra, lang) : null,
   };
 }
 
