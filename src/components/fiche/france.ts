@@ -3,6 +3,7 @@
 // kit fmk (situations, note de situation, changements depuis la visite, indicateurs, preuves et sources) ;
 // plus de volet « Pourquoi ce niveau ? » (spec 2026-10-01).
 
+import { habitText, type ScoreHabit } from '../../services/score-context.ts';
 import { levelAssessable } from '../../services/situation-history.ts';
 import type { FranceCountrySnapshot, IntelEventsState, ScoreCoverage, StructuredBrief } from '../../types/index.ts';
 import type { ArchivedNoteSummary } from '../../services/situation-notes.ts';
@@ -63,7 +64,7 @@ export interface FranceFicheInput {
   changeTimes: ReadonlyMap<string, number>;
   /** Passages de niveau des couches suivies (« Vigilance météo : orange → vert ») ; la désescalade se consigne, elle ne s'efface pas. */
   layerChanges?: readonly LayerLevelChange[];
-  score: { delta24h: number | null; pillarDeltas: StabilityPillarValues | null; series: number[] };
+  score: { delta24h: number | null; pillarDeltas: StabilityPillarValues | null; series: number[]; habit?: ScoreHabit | null };
   /** Heure de réception et niveau national au moment de la note ; null tant qu'aucune note n'est arrivée. */
   briefMeta: { at: number; level: VigilanceLevel } | null;
   freshness: string;
@@ -86,13 +87,13 @@ export interface FranceFicheInput {
   now: number;
 }
 
-/** Noms lisibles des 14 sources de l'indice (clés de scoreCoverageOf). */
+/** Noms lisibles des sources de l'indice (clés de scoreCoverageOf, plus la veille des câbles). */
 const COVERAGE_LABELS: Readonly<Record<string, readonly [string, string]>> = {
   presse: ['presse', 'press'], isnr: ['indice ISNR', 'ISNR index'], ecowatt: ['Écowatt', 'Écowatt'],
   vigilance: ['vigilance météo', 'weather warnings'], crues: ['crues', 'floods'], feux: ['feux', 'fires'],
   trains: ['trains', 'trains'], routes: ['routes', 'roads'], telecom: ['télécoms', 'telecoms'], cyber: ['cyber', 'cyber'],
   militaire: ['vols militaires', 'military flights'], finance: ['finance', 'finance'], carburants: ['carburants', 'fuel'],
-  petrole: ['pétrole', 'oil'],
+  petrole: ['pétrole', 'oil'], cables: ['navires près des câbles sous-marins', 'ships near subsea cables'],
 };
 
 /**
@@ -387,7 +388,8 @@ function franceScore(input: FranceFicheInput): FicheScore {
     return [{ label: t(lang, ui.fr, ui.en), value: p.value, level: pillarLevel(p.value), delta: formatDelta(delta), deduction: formatDeduction(p.deduction, lang) }];
   });
   return {
-    value: snapshot.score, level, baseline: bd.baseline, delta24h: formatDelta(input.score.delta24h),
+    value: snapshot.score, level, baseline: bd.baseline, delta24h: formatDelta(input.score.habit?.delta24h ?? input.score.delta24h),
+    habit: input.score.habit ? habitText(input.score.habit, snapshot.score, lang) : null,
     sparkline: renderSparkline(input.score.series, level, lang), pillars,
     factor: dominantFactorText(bd, lang), cap: bd.situationCap,
   };

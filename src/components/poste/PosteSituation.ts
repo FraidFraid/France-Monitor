@@ -20,6 +20,7 @@ import type { StabilityPillarValues } from '../../utils/stability-history.ts';
 import type { BriefSourceSituation } from '../../services/situation-brief.ts';
 import type { DepartementIndex } from '../../services/departement-lookup.ts';
 import type { VisitBaseline } from '../../services/intel-last-visit.ts';
+import type { ScoreHabit } from '../../services/score-context.ts';
 import { levelAssessable } from '../../services/situation-history.ts';
 import { scoreLevel, type VigilanceLevel } from '../../services/vigilance.ts';
 import { SPECIFIC_THEMES, type SpecificThemeId, type ThemeId } from '../../services/themes.ts';
@@ -81,7 +82,7 @@ export interface PosteData {
   upcoming?: readonly UpcomingItem[] | null;
   /** Notes de situation archivées par la VM : section « Notes archivées » de la fiche France ; absente : pas encore lues. */
   archivedNotes?: readonly ArchivedNoteSummary[] | null;
-  score: { delta24h: number | null; pillarDeltas: StabilityPillarValues | null; series: number[] };
+  score: { delta24h: number | null; pillarDeltas: StabilityPillarValues | null; series: number[]; habit?: ScoreHabit | null };
   /**
    * Couches critiques chargées. Avant, l'indice national est calculé sur des données absentes :
    * aucun niveau national ni de thème n'est affiché (jamais un « vert » qui rassurerait à tort).

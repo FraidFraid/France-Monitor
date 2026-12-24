@@ -102,8 +102,8 @@
           <li><strong>Bruit ambiant atténué.</strong> Jusqu'à 15 points de pression, un pilier ne compte qu'au quart : la rumeur de fond d'un pays normal ne fait pas baisser l'indice.</li>
           <li><strong>Aggravation renforcée.</strong> Entre 15 et 40 points, la pression compte plein ; au-delà de 40, elle compte 1,2 fois : une vraie crise se voit nettement.</li>
           <li><strong>Choc soudain.</strong> Un pic brutal (vague d'alertes météo, Écowatt rouge, titres critiques) retire un supplément au-delà de 50 points.</li>
-          <li><strong>Lissage.</strong> Chaque nouvel indice est la moyenne du calcul du moment et de l'indice précédent, pour éviter les oscillations. Le lissage est désactivé dès que l'écart dépasse 15 points, pour ne jamais masquer une rupture.</li>
-          <li><strong>Plafonds de cohérence.</strong> L'indice ne peut pas afficher « calme » à côté d'une situation grave : une situation critique le plafonne à 55, deux situations élevées à 65, une situation élevée à 78.</li>
+          <li><strong>Lissage.</strong> L'indice affiché est celui du moment, sans lissage : il correspond au détail écrit dessous. L'historique et les alertes, eux, font la moyenne avec le relevé précédent pour éviter les oscillations, sauf quand l'écart dépasse 15 points, pour ne jamais masquer une rupture.</li>
+          <li><strong>Plafonds de cohérence.</strong> L'indice ne peut pas afficher « calme » à côté d'une situation grave : une situation critique le plafonne à 55, deux situations élevées à 65, une situation élevée à 78. Depuis le 24/12/2026, la vigilance cyber n'entre plus dans ce plafond : deux failles de logiciels publiées la même semaine suffisaient à bloquer l'indice à 78. Elle compte toujours dans le pilier Sécurité.</li>
           <li><strong>Situations hors indice.</strong> Les avis de sûreté nucléaire (ASNR) sont affichés comme situations mais n'entrent pas dans l'indice : leur gravité relève de l'échelle INES et de l'autorité de sûreté.</li>
         </ul>
         <p>Le détail du calcul (indice, piliers, plafond appliqué) est consultable dans l'application, sous « Pourquoi ce niveau ? ». La calibration est verrouillée par des scénarios de référence testés automatiquement : une modification de la formule qui changerait le niveau de ces scénarios est refusée.</p>
@@ -217,7 +217,8 @@
           <li>La fraîcheur et la qualité dépendent des fournisseurs de données.</li>
           <li>Certains signaux sont inférentiels ou agrégés et demandent une validation humaine avant toute conclusion.</li>
           <li>La présence d'un point, d'une alerte ou d'un article ne vaut pas confirmation indépendante d'un fait.</li>
-          <li>Une source muette ou indisponible ne pèse pas sur l'indice : un domaine non couvert à un instant donné peut donc faire paraître la situation plus calme qu'elle n'est. L'état de chaque source est visible dans l'application.</li>
+          <li>Une source muette n'est pas comptée comme calme : sa composante est retirée de la moyenne de son pilier, et l'indice nomme les sources qui manquent. L'indice est alors moins sûr, pas meilleur. Exception : si la veille des câbles sous-marins est muette, le pilier Défense ne repose plus que sur les aéronefs et la précision GPS.</li>
+          <li>L'indice mesure ce que ces sources voient : réseaux, transports, énergie, cyber, presse, météo, finance. La sécheresse, la santé et la qualité de l'air sont suivies dans l'application mais n'entrent pas dans l'indice.</li>
           <li>Les poids et seuils de l'indice sont des choix de conception documentés ci-dessus, pas des normes. Ils n'ont pas encore été confrontés à un historique de crises passées.</li>
         </ul>
         <h2 id="principe-d-usage">Principe d'usage</h2>

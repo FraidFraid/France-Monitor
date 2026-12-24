@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { WebSocketServer } from 'ws';
 import { UPSTREAM_SILENT_MS, createAisTracker, relayZones, slowVesselsResponse } from '../api/_lib/ais-snapshot.js';
 import { __setKvClientForTests } from '../api/_lib/kv-history.js';
 import { BOX_COVERAGE, getRelayHttpBaseUrl, startRelayServer, subscriptionChunks } from '../ais-relay.js';
@@ -24,6 +25,27 @@ describe('abonnement aisstream', () => {
     expect(chunks[0].BoundingBoxes[4]).toEqual([[50.9, 1.0], [51.4, 2.6]]);
     expect(chunks[1].BoundingBoxes[0]).toEqual([[44.5, -1.3], [45.4, -0.4]]);
     expect(chunks.every((c) => c.APIKey === 'cle' && c.FilterMessageTypes.length === 3)).toBe(true);
+  });
+});
+
+describe('flux ouvert mais muet (24/12/2026)', () => {
+  it('avis du fournisseur jamais compté comme un navire, connexion relancée après le silence', async () => {
+    __setKvClientForTests({ get: async () => null, set: async () => {} });
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const upstream = new WebSocketServer({ port: 0 });
+    let connections = 0;
+    upstream.on('connection', (ws) => { connections++; ws.on('message', () => ws.send('{"error":"cle-secrete refusée"}')); });
+    await new Promise<void>((resolve) => upstream.once('listening', resolve));
+    const { port } = upstream.address() as { port: number };
+    relay = startRelayServer({ port: 0, aisApiKey: 'cle-secrete', upstreamUrl: `ws://127.0.0.1:${port}`, keepUpstream: true, silentMs: 80, tracker: createAisTracker() }) as Relay;
+    await vi.waitFor(() => expect(connections).toBeGreaterThan(3), { timeout: 3000 });
+    const said = warn.mock.calls.flat().join('\n');
+    expect(said).toContain('message du fournisseur : {"error":"*** refusée"}');
+    expect(said).not.toContain('cle-secrete');
+    const address = relay.server.address() as { port: number };
+    expect((await (await fetch(`http://127.0.0.1:${address.port}/snapshot`)).json() as { lastMessageAt: string | null }).lastMessageAt).toBeNull();
+    relay.close(); relay = null;
+    upstream.close();
   });
 });
 

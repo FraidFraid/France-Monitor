@@ -118,6 +118,16 @@ export function historySnapshotReady(coverage: ScoreCoverage, sinceLoadMs: numbe
   return coverage.read >= coverage.total || sinceLoadMs >= HISTORY_GRACE_MS;
 }
 
+/** Attente maximale d'une source en retard avant d'afficher la note à l'écran. */
+export const SCORE_WAIT_MS = 20_000;
+/**
+ * Note montrée au visiteur (24/12/2026) : attendre toutes les sources, 20 s au plus. Une source pas encore lue compte pour zéro, et la
+ * page affichait 90 pendant quelques secondes un jour à 85 ; passé ce délai, la note s'affiche et nomme ce qui manque.
+ */
+export function scoreReady(coverage: ScoreCoverage, sinceLoadMs: number): boolean {
+  return coverage.read >= coverage.total || sinceLoadMs >= SCORE_WAIT_MS;
+}
+
 /** Page ouverte par l'enregistreur de la VM (scripts/score-recorder.mjs) : le relevé lui est remis, pas envoyé au serveur. */
 export function isRecorderPage(search: string): boolean {
   return new URLSearchParams(search).get('recorder') === '1';

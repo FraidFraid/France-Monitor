@@ -70,6 +70,11 @@ import type { VigilanceLevel } from './vigilance.ts';
  * Exported so App.ts can type its local variable.
  */
 export interface FranceRawData {
+  /**
+   * Sources de l'indice non lues ou en retard (clés de scoreCoverageOf). La composante qui en dépend est retirée de la moyenne de son
+   * pilier (24/12/2026) : comptée zéro, une panne de source faisait monter la note. Absent : toutes lues.
+   */
+  unread?: ReadonlySet<string>;
   newsItems: NewsItem[];
   isnrData: ISNRData | null;
   /**
@@ -238,7 +243,9 @@ function energyStressPressure(raw: FranceRawData): number {
   );
 }
 
-function averageWeighted(parts: Array<{ value: number; weight: number }>): number {
+/** Moyenne des composantes lues ; `null` = source non lue, son poids est retiré. */
+function averageWeighted(all: Array<{ value: number | null; weight: number }>): number {
+  const parts = all.filter((p): p is { value: number; weight: number } => p.value !== null);
   const totalWeight = parts.reduce((sum, part) => sum + part.weight, 0);
   if (totalWeight <= 0) return 0;
   const weighted = parts.reduce((sum, part) => sum + (part.value * part.weight), 0);
@@ -320,14 +327,19 @@ function computeFranceRiskPillars(
   const isnrInfra = avgDim(scores, 'infra');
   const cyberScore = cyberPressureOf(raw, nowMs).score;
 
+  // Une composante est retirée quand aucune de ses sources ne donne de pression et qu'il en manque au moins une : ce qui a été lu et qui
+  // alerte reste compté.
+  const read = (value: number, ...sources: string[]): number | null =>
+    value === 0 && sources.some((s) => raw.unread?.has(s)) || sources.every((s) => raw.unread?.has(s)) ? null : value;
+
   // Continuité : énergie + transport + télécom + pannes + météo
   // (transport n'apparaît PLUS dans social pour éviter le double-comptage)
   const continuity = averageWeighted([
-    { value: ecowattPressure(raw, nowMs), weight: 25 },
-    { value: fuelPressure(raw), weight: 20 },
-    { value: telecomPressure(signals), weight: 15 },
-    { value: transportPressure(signals), weight: 25 },
-    { value: Math.max(weatherPressure(signals), isnrInfra), weight: 15 },
+    { value: read(ecowattPressure(raw, nowMs), 'ecowatt'), weight: 25 },
+    { value: read(fuelPressure(raw), 'carburants', 'petrole'), weight: 20 },
+    { value: read(telecomPressure(signals), 'telecom'), weight: 15 },
+    { value: read(transportPressure(signals), 'trains', 'routes'), weight: 25 },
+    { value: read(Math.max(weatherPressure(signals), isnrInfra), 'vigilance', 'crues'), weight: 15 },
   ]);
 
   // Défense : aéronefs visibles en ADS-B, navires lents sur un câble, précision GNSS dégradée
@@ -335,18 +347,18 @@ function computeFranceRiskPillars(
 
   // Sécurité : cyber + headlines critiques + bleed défense
   const security = averageWeighted([
-    { value: cyberScore, weight: 45 },
-    { value: defense, weight: 30 },
-    { value: headlinePressure(signals), weight: 25 },
+    { value: read(cyberScore, 'cyber'), weight: 45 },
+    { value: read(defense, 'militaire'), weight: 30 },
+    { value: read(headlinePressure(signals), 'presse'), weight: 25 },
   ]);
 
   // Signal : pression informationnelle multi-source
   // (remplace l'ancien "social" déconnecté + ancien "information")
   const signal = averageWeighted([
-    { value: isnrSocial, weight: 30 },
-    { value: signalPressure(signals), weight: 40 },
-    { value: financeComponent(signals.financeLevel).pillar, weight: 15 },
-    { value: clamp(scaleCount(signals.fireDetections, 15, 50)), weight: 15 },
+    { value: read(isnrSocial, 'isnr'), weight: 30 },
+    { value: read(signalPressure(signals), 'presse'), weight: 40 },
+    { value: read(financeComponent(signals.financeLevel).pillar, 'finance'), weight: 15 },
+    { value: read(clamp(scaleCount(signals.fireDetections, 15, 50)), 'feux'), weight: 15 },
   ]);
 
   // Choc : pic soudain (poids réduit dans le score final : 15% au lieu de 25%)
@@ -745,9 +757,10 @@ export function computeFranceScoreBreakdown(
  * Situations sans effet sur le score : jamais comptées dans le plafond (une high plafonnerait sinon à 78). ASNR (spec 2026-10-13) ;
  * SOCIAL_ESCALATION (décision du 26/10/2026, rejeu du 12 au 25/10) : fondée sur l'ISNR des 1 000 derniers articles, elle se
  * déclenchait à tort un soir calme (12/10, plafond 78) et pas les jours de crise, que SOCIAL_MOBILISATION et SECURITY_UNREST captent ;
- * elle reste affichée, à titre d'information.
+ * elle reste affichée, à titre d'information. CYBER_PRESSURE (24/12/2026) : deux failles de logiciels publiées la même semaine bloquaient la
+ * note du pays à 78 pile, un relevé sur trois du 19/11 au 24/12 ; la cyber pèse déjà 45 % du pilier Sécurité, sans plafond en plus.
  */
-export const SCORE_NEUTRAL_SITUATIONS: ReadonlySet<SituationType> = new Set<SituationType>(['ASNR_CRISIS', 'NUCLEAR_INCIDENT', 'SOCIAL_ESCALATION']);
+export const SCORE_NEUTRAL_SITUATIONS: ReadonlySet<SituationType> = new Set<SituationType>(['ASNR_CRISIS', 'NUCLEAR_INCIDENT', 'SOCIAL_ESCALATION', 'CYBER_PRESSURE']);
 
 /** Situations passées au score : les types neutres sont écartés. */
 export function situationsForScore<T extends { type: SituationType }>(situations: readonly T[]): T[] {

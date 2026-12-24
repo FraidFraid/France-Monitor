@@ -144,6 +144,8 @@ export interface FicheScore {
   /** « Facteur principal » déjà échappé ; null si aucun pilier ne pèse. */
   factor: string | null;
   cap: number | null;
+  /** Où se situe la note par rapport aux 30 derniers jours (services/score-context.ts) ; absente : historique trop court ou pas lu. */
+  habit?: string | null;
 }
 
 export interface FicheModel {
@@ -227,6 +229,7 @@ function renderScoreHead(model: FicheModel, score: FicheScore | 'pending' | 'par
     + `<div class="fmk-scale" role="img" aria-label="${escapeHtml(scaleLabel)}">`
     + `<div class="fmk-scale-zones">${zones}</div><span class="fmk-scale-marker" style="left:${marker}%"></span>`
     + `<div class="fmk-scale-ticks fmk-num" aria-hidden="true">${ticks}</div></div>`
+    + (score.habit ? `<p class="fmk-factor">${escapeHtml(score.habit)}</p>` : '')
     + `<div class="fmk-fresh"><span>${fresh ? `${fresh} · ` : ''}${t(lang, '24 h : ', '24 h: ')}${escapeHtml(score.delta24h)}</span>${score.sparkline}</div>`
     + `<div class="fmk-sub fmk-eyebrow">${t(lang, `Ce qui retire des points (base ${score.baseline})`, `What takes points off (baseline ${score.baseline})`)}</div>`
     + `<div class="fmk-meters fmk-meters--pillars">${pillars}</div>`

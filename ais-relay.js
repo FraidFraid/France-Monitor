@@ -19,6 +19,12 @@ import { kvReadJson, kvWriteJson } from './api/_lib/kv-history.js';
 
 const DEFAULT_RELAY_PORT = 8090;
 const DEFAULT_AISSTREAM_URL = 'wss://stream.aisstream.io/v0/stream';
+/**
+ * Connexion ouverte mais sans aucun message de navire (24/12/2026) : le flux est resté muet des heures sans que rien ne le relance.
+ * Passé ce délai, la connexion est coupée puis rouverte ; l'attente entre deux essais double jusqu'à MAX_SILENT_RETRY_MS.
+ */
+const SILENT_MS = 5 * 60_000;
+const MAX_SILENT_RETRY_MS = 30 * 60_000;
 const CIRCUIT_BREAKER_THRESHOLD = 5;
 const CIRCUIT_BREAKER_COOLDOWN_MS = 5 * 60_000;
 const MAX_BOUNDING_BOXES_PER_SUBSCRIPTION = 5;
@@ -166,6 +172,7 @@ export function startRelayServer(options = {}) {
   const clientsPerIp = new Map();
   const aisApiKey = options.aisApiKey ?? process.env.AISSTREAM_API_KEY ?? process.env.VITE_AISSTREAM_KEY ?? '';
   const upstreamUrl = options.upstreamUrl ?? process.env.AISSTREAM_UPSTREAM_URL ?? DEFAULT_AISSTREAM_URL;
+  const silentMs = options.silentMs ?? SILENT_MS;
   const keepUpstream = options.keepUpstream ?? process.env.AIS_RELAY_KEEP_UPSTREAM === '1';
   const tracker = options.tracker ?? createAisTracker();
   const chunks = subscriptionChunks(aisApiKey);
@@ -245,6 +252,8 @@ export function startRelayServer(options = {}) {
     msgCount: 0,
     openedAt: null,
     lastMessageAt: null,
+    silentTimer: null,
+    silentRetries: 0,
   }));
   let usingExternalRelay = false;
   let staticsTimer = null;
@@ -364,6 +373,17 @@ export function startRelayServer(options = {}) {
     }
 
     state.upstream = new WebSocket(upstreamUrl);
+    const socket = state.upstream;
+    const watchSilence = () => {
+      clearTimeout(state.silentTimer);
+      state.silentTimer = setTimeout(() => {
+        state.silentRetries++;
+        state.reconnectDelayMs = Math.min(silentMs * 2 ** (state.silentRetries - 1), MAX_SILENT_RETRY_MS);
+        console.warn(`[AIS Relay] 🔇 Flux #${state.index + 1} muet depuis ${Math.round(silentMs / 60_000)} min : connexion relancée`);
+        socket.terminate();
+      }, silentMs);
+      state.silentTimer.unref?.();
+    };
 
     state.upstream.on('open', () => {
       state.reconnectDelayMs = 2000;
@@ -372,6 +392,7 @@ export function startRelayServer(options = {}) {
       state.lastUpstreamError = null;
       state.openedAt = Date.now();
       state.lastMessageAt = null;
+      watchSilence();
       console.log(`[AIS Relay] ✅ Connecté à ${upstreamUrl} : souscription #${state.index + 1}/${upstreamStates.length} envoyée (${state.subscription.BoundingBoxes.length} bbox)`);
       state.upstream?.send(JSON.stringify(state.subscription));
 
@@ -388,8 +409,15 @@ export function startRelayServer(options = {}) {
       if (state.msgCount === 1 || state.msgCount % 500 === 0) {
         console.log(`[AIS Relay] 📡 Flux #${state.index + 1} message #${state.msgCount} reçu, ${wsServer.clients.size} client(s) connecté(s)`);
       }
-      state.lastMessageAt = Date.now();
       const text = data.toString();
+      // Message du fournisseur (refus, avis) : écrit au journal, jamais compté comme un navire.
+      if (!text.includes('"MessageType"')) {
+        console.warn(`[AIS Relay] ⚠️ Flux #${state.index + 1}, message du fournisseur : ${(aisApiKey ? text.replaceAll(aisApiKey, '***') : text).slice(0, 300)}`);
+        return;
+      }
+      state.lastMessageAt = Date.now();
+      state.silentRetries = 0;
+      watchSilence();
       tracker.ingest(text);
       broadcast(text);
     });
@@ -402,6 +430,7 @@ export function startRelayServer(options = {}) {
 
     state.upstream.on('close', (code, reason) => {
       if (state.pingInterval) clearInterval(state.pingInterval);
+      clearTimeout(state.silentTimer);
       state.pingInterval = null;
       state.upstream = null;
 

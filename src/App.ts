@@ -278,7 +278,8 @@ import type { OutagesNowController } from './components/outages-room/outages-now
 import type { AnticipationController } from './components/anticipation/anticipation-controller.ts';
 import { resolvedSituationsFromHistory } from './services/situation-brief.ts';
 import type { SituationHistoryPanel } from './components/SituationHistoryPanel.ts';
-import { getHistory, isRecorderPage, pushHistorySnapshot, scoreCoverageOf } from './services/situation-history.ts';
+import { scoreHabit, type ScoreRecord } from './services/score-context.ts';
+import { getHistory, isRecorderPage, pushHistorySnapshot, scoreCoverageOf, scoreReady } from './services/situation-history.ts';
 import type { AlertMonitor } from './components/AlertMonitor.ts';
 import { UpdateNotification } from './components/UpdateNotification.ts';
 import type { NuclearState, NuclearUnavailability, InfrastructurePoint, ScoreCoverage } from './types/index.ts';
@@ -8635,6 +8636,8 @@ export class App {
     this.registerPausableInterval(tick, 2 * 60_000);
   }
 
+  private scoreRecords: readonly ScoreRecord[] = [];
+
   /** Lecture du pétrole et des carburants, jamais deux à la fois (le gardien et la relève peuvent se croiser). */
   private oilLoading: Promise<void> | null = null;
   private loadOilOnce(): Promise<void> {
@@ -9113,6 +9116,7 @@ export class App {
   ): FranceCountrySnapshot {
     const sov = this.sovereigntyInputs();
     const raw: FranceRawData = {
+      unread:               new Set(this.shownCoverage(env).missing),
       newsItems:            this.newsItems,
       isnrData:             this.currentISNRData,
       eventPressure:        this.currentEventPressure,
@@ -9135,7 +9139,9 @@ export class App {
       oilDashboard:         this.currentOilData ?? null,
       fuelTensionDashboard: this.currentFuelTensionData ?? null,
     };
-    return buildFranceEngine(raw, { ...options, previousScore: getPreviousScoreForSmoothing() });
+    // Lissage réservé au relevé de la VM (historique, alertes). Chez un visiteur il mêlait la note à celle calculée avant l'arrivée des
+    // sources : 88 affiché pour 85, sans rapport avec le détail écrit dessous (24/12/2026).
+    return buildFranceEngine(raw, { ...options, previousScore: this.recorderPage ? getPreviousScoreForSmoothing() : null });
   }
 
   private pressEventSituation(e: PressAlertEvent, locale: string): DetectedSituation {
@@ -9328,6 +9334,16 @@ export class App {
       carburants: (this.currentFuelTensionData ?? null) !== null,
       petrole: (this.currentOilData ?? null) !== null,
     });
+  }
+
+  /**
+   * Couverture affichée : la veille des câbles sous-marins en plus. Flux des navires muet, la Défense tombait à 0 sans que rien ne le
+   * dise (24/12/2026). Hors de scoreCoverage : une panne de ce flux ne doit pas retarder les relevés de la VM.
+   */
+  private shownCoverage(env: EnvironmentInputs): ScoreCoverage {
+    const base = this.scoreCoverage(env);
+    const cables = this.sovereigntyInputs().sovereigntyAvailable.cables;
+    return { read: base.read + (cables ? 1 : 0), total: base.total + 1, missing: cables ? base.missing : [...base.missing, 'cables'] };
   }
 
   private refreshFranceIntelPanel(): void {
@@ -9799,6 +9815,8 @@ export class App {
       if (document.hidden) return; // skip tick while tab is hidden
       void this.loadFranceIntelEvents().then((loaded) => this.deliverV2Events(loaded?.state ?? null));
     }, V2_EVENTS_REFRESH_MS);
+    // Relevés de la VM sur 30 jours : situent la note par rapport à l'habitude (services/score-context.ts).
+    void getHistory(30).then((r) => { this.scoreRecords = r.data.slots.filter((s) => 'axes' in s) as ScoreRecord[]; this.repaintPoste(); }).catch(() => { /* phrase absente */ });
     void getHistory(7)
       .then((result) => poste.setResolved(resolvedSituationsFromHistory(result.data.slots, Date.now())))
       .catch(() => {
@@ -9832,7 +9850,7 @@ export class App {
       commodities: this.currentCommodityData,
       outagesLevel: this.outagesNowLevel(),
       sources: this.statusPanel?.getSources() ?? [],
-      coverage: this.scoreCoverage(env),
+      coverage: this.shownCoverage(env),
       archivedNotes: this.archivedNotes,
       upcoming: upcomingFromSources({
         ecowatt: this.currentEcowattResponse, vigilance: this.currentVigilance?.vigilance.data ?? null,
@@ -9840,9 +9858,9 @@ export class App {
       }),
       infra: { result: this.currentNetworkBarometer, nuclear: this.currentNuclearState, eolien: this.currentEolienLive },
       health: this.healthNationalNow(now),
-      score: { delta24h: getDelta24h(), pillarDeltas: getPillarDeltas24h(), series: getSparklineSeries() },
+      score: { delta24h: getDelta24h(), pillarDeltas: getPillarDeltas24h(), series: getSparklineSeries(), habit: scoreHabit(this.scoreRecords, snapshot.score, now) },
       // Revue : pas de niveau national avant les couches critiques (jamais un vert par défaut).
-      ready: this.v2IntelStarted,
+      ready: this.v2IntelStarted && scoreReady(this.scoreCoverage(env), performance.now()),
       lang,
       now,
     });
