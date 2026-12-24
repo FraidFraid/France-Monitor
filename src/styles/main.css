@@ -7644,6 +7644,7 @@ a.fiche-source, button.fiche-source { color: var(--text-accent); }
   }
   #app.ui-v2 .sidebar { width: 100%; max-height: 45vh; }
   #app.ui-v2 .app-bottom-links { display: none; }
+  #app.ui-v2 .right-sidebar { bottom: 52px; } /* la dernière ligne du panneau reste au-dessus des onglets */
   #app.ui-v2 .sb-fresh { margin-left: 0; }
 }
 

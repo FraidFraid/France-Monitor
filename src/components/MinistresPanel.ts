@@ -8,6 +8,7 @@ import { GOUVERNEMENT, getMinistersForCategories, type Minister } from '../confi
 import {
   fetchMinisterAgenda,
   fetchMinisterOpenData,
+  fetchMinisterPhoto,
   getFullMinisterProfile,
   getMinistersForCategoriesLive,
   prewarmGovernmentProfiles,
@@ -79,13 +80,13 @@ export class MinistresPanel {
   private _formatVerificationStatus(minister: Minister): string | null {
     switch (minister.verificationStatus) {
       case 'official-live':
-        return 'Source officielle live';
+        return 'Source officielle';
       case 'official-directory':
-        return 'Source officielle annuaire';
+        return 'Annuaire officiel';
       case 'official-static':
-        return 'Source officielle statique';
+        return 'Source officielle, relevée à la main';
       case 'fallback-static':
-        return 'Fallback statique';
+        return 'Liste de secours, relevée à la main';
       default:
         return null;
     }
@@ -128,7 +129,46 @@ export class MinistresPanel {
       });
       this.bodyEl.appendChild(more);
     }
+    this.bodyEl.appendChild(this._sourceNote());
+  }
 
+  /** D'où vient la liste, et de quand : liste complète de l'annuaire, ou liste de secours nommée comme telle. */
+  private _sourceNote(): HTMLElement {
+    const note = document.createElement('div');
+    note.className = 'ministers-source-note';
+    note.style.cssText = 'color:var(--text-muted);font-size:10px;line-height:1.5;padding:8px 2px 4px;';
+    const live = (this.liveMinisters ?? []).filter((m) => m.verificationStatus === 'official-directory');
+    if (live.length === 0) {
+      note.textContent = this.liveEnabled && this.liveMinisters
+        ? 'Annuaire officiel injoignable : liste de secours, partielle.'
+        : 'Lecture de l’annuaire officiel…';
+      return note;
+    }
+    const latest = live.map((m) => m.sourceUpdatedAt ?? '').sort().at(-1);
+    const date = latest ? new Date(latest).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' }) : null;
+    const count = this.currentCategories.length === 0 ? `${live.length} membres du Gouvernement. ` : '';
+    note.textContent = `${count}Source : annuaire officiel de l’administration (service-public.gouv.fr)${date ? `, dernière fiche modifiée le ${date}` : ''}.`;
+    return note;
+  }
+
+  /** Photo demandée seulement quand la vignette devient visible : 36 fiches ne partent pas d'un coup. */
+  private _lazyPhoto(card: HTMLElement, avatar: HTMLElement, minister: Minister): void {
+    if (typeof IntersectionObserver === 'undefined') return;
+    const observer = new IntersectionObserver((entries) => {
+      if (!entries.some((entry) => entry.isIntersecting)) return;
+      observer.disconnect();
+      void fetchMinisterPhoto(minister).then((url) => {
+        if (!url || !card.isConnected) return;
+        const initials = avatar.textContent ?? '';
+        const img = document.createElement('img');
+        img.alt = '';
+        img.style.cssText = 'width:100%;height:100%;object-fit:cover;';
+        img.onload = () => avatar.replaceChildren(img);
+        img.onerror = () => { avatar.textContent = initials; };
+        img.src = url;
+      });
+    });
+    observer.observe(card);
   }
 
   private _getDisplayedMinisters(): Minister[] {
@@ -174,6 +214,7 @@ export class MinistresPanel {
     } else {
       avatar.style.cssText += 'font-size:12px;color:var(--text-muted);font-weight:700;';
       avatar.textContent = minister.prenom[0] + minister.nom[0];
+      if (this.liveEnabled) this._lazyPhoto(card, avatar, minister);
     }
 
     const info = document.createElement('div');
@@ -338,7 +379,7 @@ export class MinistresPanel {
           href(minister.agendaUrl) ? `<div style="margin-bottom:8px;"><span style="color:var(--text-muted);font-size:10px;">Agenda : </span><a href="${href(minister.agendaUrl)}" target="_blank" rel="noopener noreferrer" style="color:var(--text-primary);font-size:11px;">Agenda officiel</a></div>` : '',
           href(minister.servicePublicUrl) ? `<div style="margin-bottom:8px;"><span style="color:var(--text-muted);font-size:10px;">Annuaire : </span><a href="${href(minister.servicePublicUrl)}" target="_blank" rel="noopener noreferrer" style="color:var(--text-primary);font-size:11px;">Service-Public</a></div>` : '',
           (source.sourceLabel || sourceHref) ? `<div style="margin-bottom:8px;"><span style="color:var(--text-muted);font-size:10px;">Source : </span>${sourceHref ? `<a href="${sourceHref}" target="_blank" rel="noopener noreferrer" style="color:var(--text-primary);font-size:11px;">${esc(source.sourceLabel ?? 'Source officielle')}</a>` : `<span style="color:var(--text-primary);font-size:11px;">${esc(source.sourceLabel)}</span>`}${source.sourceUpdatedAt ? `<span style="color:var(--text-muted);font-size:10px;"> · MAJ ${esc(new Date(source.sourceUpdatedAt).toLocaleDateString('fr-FR'))}</span>` : ''}</div>` : '',
-          this._formatVerificationStatus(minister) ? `<div style="margin-bottom:8px;"><span style="color:var(--text-muted);font-size:10px;">Vérification : </span><span style="color:var(--text-primary);font-size:11px;">${esc(this._formatVerificationStatus(minister))}</span>${minister.identityConfidence ? `<span style="color:var(--text-muted);font-size:10px;"> · confiance ${esc(minister.identityConfidence)}</span>` : ''}</div>` : '',
+          this._formatVerificationStatus(minister) ? `<div style="margin-bottom:8px;"><span style="color:var(--text-muted);font-size:10px;">Vérification : </span><span style="color:var(--text-primary);font-size:11px;">${esc(this._formatVerificationStatus(minister))}</span></div>` : '',
           handle ? `<div><span style="color:var(--text-muted);font-size:10px;">Twitter/X : </span><a href="https://twitter.com/${handle}" target="_blank" rel="noopener noreferrer" style="color:var(--text-primary);font-size:11px;">@${handle}</a></div>` : '',
         ].filter(Boolean);
         contentEl.innerHTML = contactRows.length > 0

@@ -148,6 +148,8 @@ async function fetchOfficialProfileMeta(minister: Minister): Promise<Partial<Min
       identityConfidence?: Minister['identityConfidence'];
       sourceChain?: Minister['sourceChain'];
     };
+    // Page officielle illisible : la fiche de l'annuaire garde sa source et son statut.
+    if (data.verificationStatus === 'fallback-static') return {};
     return {
       photoUrl: data.photoUrl,
       bioShort: data.bioShort,
@@ -211,10 +213,6 @@ function portfoliosFromTitle(title: string): string[] {
   if (normalized.includes('numerique')) extra.add('numérique');
   if (normalized.includes('intelligence artificielle')) extra.add('ia');
   return Array.from(extra);
-}
-
-function fallbackById(id: string): Minister | undefined {
-  return GOUVERNEMENT.find((minister) => minister.id === id);
 }
 
 function mergeMinister(base: Minister, override: Partial<MinisterEnriched>): MinisterEnriched {
@@ -366,68 +364,22 @@ async function fetchPrimeMinisterOverride(): Promise<Partial<MinisterEnriched>> 
   }
 }
 
+/** Composition en cours (annuaire officiel, lue par le serveur). En panne : liste de secours, dite comme telle. */
 async function fetchGovernmentComposition(): Promise<MinisterEnriched[]> {
-  if (governmentCache && Date.now() - governmentCache.ts < TTL_GOVERNMENT) {
-    return governmentCache.data;
-  }
-
-  if (governmentPromise) {
-    return governmentPromise;
-  }
+  if (governmentCache && Date.now() - governmentCache.ts < TTL_GOVERNMENT) return governmentCache.data;
+  if (governmentPromise) return governmentPromise;
 
   governmentPromise = (async () => {
-    const res = await fetch('/api/ministers/composition');
-    if (!res.ok) return GOUVERNEMENT.map((minister) => toFallbackMinister({ ...minister }));
-    const live = await res.json() as Array<Partial<MinisterEnriched>>;
+    // `v=2` : l'ancienne réponse vide peut rester 18 h dans le cache de Cloudflare.
+    const res = await fetch('/api/ministers/composition?v=2');
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const live = await res.json() as unknown;
+    if (!Array.isArray(live) || live.length === 0) throw new Error('liste vide');
+    const members = (live as MinisterEnriched[]).map(fromDirectory);
     const president = GOUVERNEMENT.find((minister) => minister.isPresident);
-    const seed = live.length > 0 ? live : GOUVERNEMENT.map((minister) => toFallbackMinister({ ...minister }));
-    const merged = seed.map((minister) => {
-      const normalizedId = typeof minister.id === 'string' ? minister.id : slugifyId(minister.titre ?? '');
-      const fallback =
-        fallbackById(normalizedId) ??
-        GOUVERNEMENT.find((item) => normalizeText(item.titre) === normalizeText(minister.titre ?? ''));
-
-      const base: Minister = fallback ?? {
-        id: normalizedId,
-        prenom: minister.prenom ?? '',
-        nom: minister.nom ?? '',
-        titre: minister.titre ?? '',
-        titreShort: minister.titreShort ?? minister.titre ?? '',
-        isPM: minister.isPM,
-        isPresident: minister.isPresident,
-        categories: categoriesFromTitle(minister.titre ?? ''),
-        portefeuilles: portfoliosFromTitle(minister.titre ?? ''),
-      };
-
-      return finalizeOfficialMinister(mergeMinister(base, {
-        ...minister,
-        id: base.id,
-        categories: base.categories,
-        portefeuilles: base.portefeuilles,
-      }));
-    });
-
-    const withPhotos = await Promise.all(merged.map(async (minister) => {
-      const [officialMeta, wk] = await Promise.all([
-        fetchOfficialProfileMeta(minister),
-        enrichMinisterFromWikidata(minister),
-      ]);
-      return finalizeOfficialMinister({
-        ...minister,
-        ...officialMeta,
-        ...wk,
-        photoUrl: officialMeta.photoUrl ?? wk.photoUrl ?? minister.photoUrl,
-      });
-    }));
-
-    const deduped = withPhotos.filter((minister, index, array) =>
-      array.findIndex((item) => item.id === minister.id) === index
-    );
-    const result = president && !deduped.some((minister) => minister.id === president.id)
-      ? [president, ...deduped]
-      : deduped;
+    const result = president ? [{ ...president }, ...members] : members;
     governmentCache = { data: result, ts: Date.now() };
-    return result.map(finalizeOfficialMinister);
+    return result;
   })()
     .catch(() => GOUVERNEMENT.map((minister) => toFallbackMinister({ ...minister })))
     .finally(() => {
@@ -435,6 +387,21 @@ async function fetchGovernmentComposition(): Promise<MinisterEnriched[]> {
     });
 
   return governmentPromise;
+}
+
+/**
+ * Fiche de l'annuaire, complétée par la nôtre (compte X, agenda, domaines) seulement si c'est la même PERSONNE : au
+ * remaniement, un nouveau titulaire n'hérite de rien de son prédécesseur.
+ */
+export function fromDirectory(member: MinisterEnriched): MinisterEnriched {
+  const own = GOUVERNEMENT.find((item) => slugifyId(`${item.prenom} ${item.nom}`) === slugifyId(`${member.prenom} ${member.nom}`));
+  return finalizeOfficialMinister({
+    ...own,
+    ...member,
+    id: own?.id ?? member.id,
+    categories: Array.from(new Set([...(own?.categories ?? []), ...categoriesFromTitle(member.titreShort)])),
+    portefeuilles: own?.portefeuilles ?? portfoliosFromTitle(member.titre),
+  });
 }
 
 export async function resolveMinister(minister: Minister): Promise<MinisterEnriched> {
@@ -462,11 +429,6 @@ export async function resolveMinister(minister: Minister): Promise<MinisterEnric
 
 export async function getMinistersForCategoriesLive(categories: EventCategory[]): Promise<Minister[]> {
   const liveGovernment = await fetchGovernmentComposition();
-  const pmIndex = liveGovernment.findIndex((minister) => minister.isPM);
-  if (pmIndex !== -1) {
-    liveGovernment[pmIndex] = mergeMinister(liveGovernment[pmIndex], await fetchPrimeMinisterOverride());
-  }
-
   if (categories.length === 0) return liveGovernment;
 
   const seen = new Set<string>();
@@ -504,6 +466,12 @@ export async function getFullMinisterProfile(minister: Minister): Promise<Minist
 
   profilePromiseCache.set(minister.id, promise);
   return promise;
+}
+
+/** Photo d'une vignette (Wikimedia Commons), ou null. Une à deux requêtes, gardées 24 h par le cache public. */
+export async function fetchMinisterPhoto(minister: Minister): Promise<string | null> {
+  if (minister.photoUrl) return minister.photoUrl;
+  return (await enrichMinisterFromWikidata(minister)).photoUrl ?? null;
 }
 
 export function prewarmMinisterProfile(minister: Minister): void {

@@ -1,9 +1,7 @@
 /**
- * government.ts — Métadonnées et fallback du gouvernement français.
- * Source de secours : décret JORF du 12 octobre 2025 (composition du Gouvernement)
- * + données officielles Élysée / Service-Public.
- * La composition live est résolue dynamiquement dans src/services/ministers.ts.
- * Dernier contrôle : 2026-03-25
+ * government.ts : compléments et liste de secours du Gouvernement (Président compris).
+ * La composition en cours vient de l'annuaire officiel (api/_lib/government-directory.js, route
+ * /api/ministers/composition) ; cette liste partielle ne sert que s'il ne répond pas.
  */
 
 import type { EventCategory } from '../types/index.ts';

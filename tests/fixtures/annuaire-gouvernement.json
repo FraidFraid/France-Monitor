@@ -1,0 +1,365 @@
+{
+ "total_count": 40,
+ "results": [
+  {
+   "id": "0c78ef90-614a-4fcb-b7af-449f6c66f6b6",
+   "nom": "Ministère des Transports",
+   "affectation_personne": "[{\"personne\": {\"nom\": \"TABAROT\", \"prenom\": \"Philippe\", \"civilite\": \"M.\", \"grade\": \"\", \"texte_reference\": [{\"libelle\": \"JORF n°0234 du 5 octobre 2025 Texte n° 70\", \"valeur\": \"https://www.legifrance.gouv.fr/jorf/id/JORFTEXT000052355163\"}], \"adresse_courriel\": []}, \"fonction\": \"Ministre\", \"telephone\": \"\"}]",
+   "site_internet": "[{\"libelle\": \"\", \"valeur\": \"https://www.ecologie.gouv.fr/\"}]",
+   "telephone": "[{\"valeur\": \"01 40 81 21 22\", \"description\": \"\"}]",
+   "url_service_public": "https://lannuaire.service-public.gouv.fr/gouvernement/0c78ef90-614a-4fcb-b7af-449f6c66f6b6",
+   "date_modification_datetime": "2026-01-05T01:56:59+00:00"
+  },
+  {
+   "id": "d24d1af2-c506-4b10-82e8-ab92b8e959d2",
+   "nom": "Ministère des Armées et des Anciens combattants",
+   "affectation_personne": "[{\"personne\": {\"nom\": \"VAUTRIN\", \"prenom\": \"Catherine\", \"civilite\": \"Mme\", \"grade\": \"\", \"texte_reference\": [{\"libelle\": \"JORF n°0304 du 24 décembre 2024\", \"valeur\": \"https://www.legifrance.gouv.fr/jorf/id/JORFTEXT000050822328\"}], \"adresse_courriel\": []}, \"fonction\": \"Ministre\", \"telephone\": \"\"}]",
+   "site_internet": "[{\"libelle\": \"\", \"valeur\": \"https://www.defense.gouv.fr/\"}, {\"libelle\": \"\", \"valeur\": \"https://www.onac-vg.fr/\"}]",
+   "telephone": "[{\"valeur\": \"01 80 50 14 00\", \"description\": \"\"}]",
+   "url_service_public": "https://lannuaire.service-public.gouv.fr/gouvernement/d24d1af2-c506-4b10-82e8-ab92b8e959d2",
+   "date_modification_datetime": "2025-11-02T00:51:45+00:00"
+  },
+  {
+   "id": "d2d5b079-abd0-441a-8abc-cea5a569c15c",
+   "nom": "Ministère des petites et moyennes Entreprises, du Commerce, de l'Artisanat, du Tourisme et du Pouvoir d'achat",
+   "affectation_personne": "[{\"personne\": {\"nom\": \"PAPIN\", \"prenom\": \"Serge\", \"civilite\": \"M.\", \"grade\": \"\", \"texte_reference\": [{\"libelle\": \"JORF n°0241 du 13 octobre 2025\", \"valeur\": \"https://www.legifrance.gouv.fr/jorf/id/JORFTEXT000052382035\"}], \"adresse_courriel\": []}, \"fonction\": \"Ministre\", \"telephone\": \"\"}]",
+   "site_internet": "[{\"libelle\": \"\", \"valeur\": \"https://www.economie.gouv.fr/\"}]",
+   "telephone": "[{\"valeur\": \"01 40 04 04 04\", \"description\": \"\"}]",
+   "url_service_public": "https://lannuaire.service-public.gouv.fr/gouvernement/d2d5b079-abd0-441a-8abc-cea5a569c15c",
+   "date_modification_datetime": "2025-11-02T15:37:14+00:00"
+  },
+  {
+   "id": "f43cbfee-3a8b-409f-9e31-ff0222b2a994",
+   "nom": "Ministre délégué auprès du Premier ministre, chargé des relations avec le Parlement",
+   "affectation_personne": "[{\"personne\": {\"nom\": \"PANIFOUS\", \"prenom\": \"Laurent\", \"civilite\": \"M.\", \"grade\": \"\", \"texte_reference\": [{\"libelle\": \"JORF n°0241 du 13 octobre 2025\", \"valeur\": \"https://www.legifrance.gouv.fr/jorf/id/JORFTEXT000052382035\"}], \"adresse_courriel\": []}, \"fonction\": \"Ministre délégué\", \"telephone\": \"\"}]",
+   "site_internet": "[{\"libelle\": \"\", \"valeur\": \"https://www.info.gouv.fr\"}]",
+   "telephone": "[{\"valeur\": \"01 42 75 80 00\", \"description\": \"\"}]",
+   "url_service_public": "https://lannuaire.service-public.gouv.fr/gouvernement/f43cbfee-3a8b-409f-9e31-ff0222b2a994",
+   "date_modification_datetime": "2025-12-03T16:37:42+00:00"
+  },
+  {
+   "id": "0dd547d8-44fb-4af8-8768-dc8a95614f0d",
+   "nom": "Ministère des Outre-mer",
+   "affectation_personne": "[{\"personne\": {\"nom\": \"MOUTCHOU\", \"prenom\": \"Naïma\", \"civilite\": \"Mme\", \"grade\": \"\", \"texte_reference\": [{\"libelle\": \"JORF n°0241 du 13 octobre 2025 Texte n° 1\", \"valeur\": \"https://www.legifrance.gouv.fr/jorf/id/JORFTEXT000052382035\"}], \"adresse_courriel\": []}, \"fonction\": \"Ministre\", \"telephone\": \"\"}]",
+   "site_internet": "[{\"libelle\": \"\", \"valeur\": \"https://www.outre-mer.gouv.fr/\"}]",
+   "telephone": "[{\"valeur\": \"01 53 69 20 00\", \"description\": \"\"}]",
+   "url_service_public": "https://lannuaire.service-public.gouv.fr/gouvernement/0dd547d8-44fb-4af8-8768-dc8a95614f0d",
+   "date_modification_datetime": "2025-11-02T15:23:53+00:00"
+  },
+  {
+   "id": "2753cc90-cb34-4bc6-a422-ec24497abbbf",
+   "nom": "Ministre délégué auprès du ministre de l’Europe et des Affaires étrangères, chargé de l'Europe",
+   "affectation_personne": "[{\"personne\": {\"nom\": \"HADDAD\", \"prenom\": \"Benjamin\", \"civilite\": \"M.\", \"grade\": \"\", \"texte_reference\": [{\"libelle\": \"JORF n°0241 du 13 octobre 2025\", \"valeur\": \"https://www.legifrance.gouv.fr/jorf/id/JORFTEXT000052382035\"}], \"adresse_courriel\": []}, \"fonction\": \"Ministre délégué\", \"telephone\": \"\"}]",
+   "site_internet": "[{\"libelle\": \"\", \"valeur\": \"https://www.diplomatie.gouv.fr/fr/\"}]",
+   "telephone": "[{\"valeur\": \"01 43 17 53 53\", \"description\": \"\"}]",
+   "url_service_public": "https://lannuaire.service-public.gouv.fr/gouvernement/2753cc90-cb34-4bc6-a422-ec24497abbbf",
+   "date_modification_datetime": "2026-04-14T08:56:29+00:00"
+  },
+  {
+   "id": "2fd089d2-669f-4a91-80b2-b345db391349",
+   "nom": "Ministère des Sports, de la Jeunesse et de la Vie associative",
+   "affectation_personne": "[{\"personne\": {\"nom\": \"FERRARI\", \"prenom\": \"Marina\", \"civilite\": \"Mme\", \"grade\": \"\", \"texte_reference\": [{\"libelle\": \"JORF n°0241 du 13 octobre 2025 Texte n° 1\", \"valeur\": \"https://www.legifrance.gouv.fr/jorf/id/JORFTEXT000052382035\"}], \"adresse_courriel\": []}, \"fonction\": \"Ministre\", \"telephone\": \"\"}]",
+   "site_internet": "[{\"libelle\": \"\", \"valeur\": \"https://www.sports.gouv.fr/\"}]",
+   "telephone": "[{\"valeur\": \"01 40 45 90 00\", \"description\": \"\"}]",
+   "url_service_public": "https://lannuaire.service-public.gouv.fr/gouvernement/2fd089d2-669f-4a91-80b2-b345db391349",
+   "date_modification_datetime": "2025-11-03T02:03:33+00:00"
+  },
+  {
+   "id": "45e488a2-c977-487f-b62f-19b4d6504d9c",
+   "nom": "Ministère de l’Agriculture, de l'Agro-alimentaire et de la Souveraineté alimentaire",
+   "affectation_personne": "[{\"personne\": {\"nom\": \"GENEVARD\", \"prenom\": \"Annie\", \"civilite\": \"Mme\", \"grade\": \"\", \"texte_reference\": [{\"libelle\": \"JORF n°0304 du 24 décembre 2024\", \"valeur\": \"https://www.legifrance.gouv.fr/jorf/id/JORFTEXT000050822328\"}], \"adresse_courriel\": []}, \"fonction\": \"Ministre\", \"telephone\": \"\"}]",
+   "site_internet": "[{\"libelle\": \"\", \"valeur\": \"https://agriculture.gouv.fr\"}]",
+   "telephone": "[{\"valeur\": \"01 49 55 49 55\", \"description\": \"\"}]",
+   "url_service_public": "https://lannuaire.service-public.gouv.fr/gouvernement/45e488a2-c977-487f-b62f-19b4d6504d9c",
+   "date_modification_datetime": "2026-12-03T15:44:28+00:00"
+  },
+  {
+   "id": "7a23cdde-0ca4-4d09-b47d-465f270efcd1",
+   "nom": "Ministre déléguée auprés de la Ministre de la transition écologique, de la biodiversité et des négociations internationales sur le climat et la nature, chargée de la Mer et de la Pêche",
+   "affectation_personne": "[{\"personne\": {\"nom\": \"CHABAUD\", \"prenom\": \"Catherine\", \"civilite\": \"Mme\", \"grade\": \"\", \"texte_reference\": [{\"libelle\": \"JORF n°0241 du 13 octobre 2025\", \"valeur\": \"https://www.legifrance.gouv.fr/jorf/id/JORFTEXT000052382035\"}], \"adresse_courriel\": []}, \"fonction\": \"Ministre déléguée\", \"telephone\": \"\"}]",
+   "site_internet": "[{\"libelle\": \"\", \"valeur\": \"https://www.ecologie.gouv.fr/\"}]",
+   "telephone": "[{\"valeur\": \"01 40 81 21 22\", \"description\": \"\"}]",
+   "url_service_public": "https://lannuaire.service-public.gouv.fr/gouvernement/7a23cdde-0ca4-4d09-b47d-465f270efcd1",
+   "date_modification_datetime": "2025-12-03T16:51:10+00:00"
+  },
+  {
+   "id": "e117f49f-6e55-4fb7-94d1-a770d4f2f034",
+   "nom": "Ministre délégué auprès de la ministre de l’Aménagement du territoire et de la Décentralisation, chargé de la ruralité",
+   "affectation_personne": "[{\"personne\": {\"nom\": \"VIALA\", \"prenom\": \"Arnaud\", \"civilite\": \"M.\", \"grade\": \"\", \"texte_reference\": [{\"libelle\": \"JORF n°0262 du 8 novembre 2026\", \"valeur\": \"https://www.legifrance.gouv.fr/jorf/id/JORFTEXT000055070176\"}], \"adresse_courriel\": []}, \"fonction\": \"Ministre délégué chargé de la ruralité\", \"telephone\": \"\"}]",
+   "site_internet": "[{\"libelle\": \"\", \"valeur\": \"https://www.cohesion-territoires.gouv.fr/le-ministere\"}]",
+   "telephone": "[{\"valeur\": \"01 40 81 21 22\", \"description\": \"\"}]",
+   "url_service_public": "https://lannuaire.service-public.gouv.fr/gouvernement/e117f49f-6e55-4fb7-94d1-a770d4f2f034",
+   "date_modification_datetime": "2026-11-26T14:59:45+00:00"
+  },
+  {
+   "id": "59575d41-9204-4c91-a5ac-669cd791ca40",
+   "nom": "Ministre délégué auprès du ministre de l’Europe et des Affaires étrangères, chargé du commerce extérieur et de l'attractivité",
+   "affectation_personne": "[{\"personne\": {\"nom\": \"FORISSIER\", \"prenom\": \"Nicolas\", \"civilite\": \"M.\", \"grade\": \"\", \"texte_reference\": [{\"libelle\": \"JORF n°0241 du 13 octobre 2025\", \"valeur\": \"https://www.legifrance.gouv.fr/jorf/id/JORFTEXT000052382035\"}], \"adresse_courriel\": []}, \"fonction\": \"Ministre délégué\", \"telephone\": \"\"}]",
+   "site_internet": "[{\"libelle\": \"\", \"valeur\": \"https://www.diplomatie.gouv.fr/fr/\"}]",
+   "telephone": "[{\"valeur\": \"01 43 17 53 53\", \"description\": \"\"}]",
+   "url_service_public": "https://lannuaire.service-public.gouv.fr/gouvernement/59575d41-9204-4c91-a5ac-669cd791ca40",
+   "date_modification_datetime": "2026-04-14T08:56:32+00:00"
+  },
+  {
+   "id": "179128be-cf9d-4411-b66b-509f553bc855",
+   "nom": "Première direction du contrôle des banques",
+   "affectation_personne": "[{\"personne\": {\"nom\": \"LEBRUN\", \"prenom\": \"Ludovic\", \"civilite\": \"M.\", \"grade\": \"\", \"texte_reference\": [{\"libelle\": \"JORF n° 0260 du 5 novembre 2025\", \"valeur\": \"https://www.legifrance.gouv.fr/jorf/id/JORFTEXT000052499415\"}], \"adresse_courriel\": []}, \"fonction\": \"Directeur\", \"telephone\": \"\"}, {\"personne\": {\"nom\": \"WECK\", \"prenom\": \"Jean-Marie\", \"civilite\": \"M.\", \"grade\": \"\", \"texte_reference\": [], \"adresse_courriel\": []}, \"fonction\": \"Adjoint\", \"telephone\": \"\"}]",
+   "site_internet": "[{\"libelle\": \"\", \"valeur\": \"https://acpr.banque-france.fr/\"}]",
+   "telephone": "[{\"valeur\": \"01 49 95 40 00\", \"description\": \"\"}]",
+   "url_service_public": "https://lannuaire.service-public.gouv.fr/autorites-independantes/179128be-cf9d-4411-b66b-509f553bc855",
+   "date_modification_datetime": "2026-07-16T15:19:10+00:00"
+  },
+  {
+   "id": "4ca60afd-3886-434c-80bb-f6bc55581323",
+   "nom": "Ministère de l’Enseignement supérieur, de la Recherche et de l'Espace",
+   "affectation_personne": "[{\"personne\": {\"nom\": \"BAPTISTE\", \"prenom\": \"Philippe\", \"civilite\": \"M.\", \"grade\": \"\", \"texte_reference\": [{\"libelle\": \"JORF n°0241 du 13 octobre 2025\", \"valeur\": \"https://www.legifrance.gouv.fr/jorf/id/JORFTEXT000052382035\"}], \"adresse_courriel\": []}, \"fonction\": \"Ministre\", \"telephone\": \"\"}]",
+   "site_internet": "[{\"libelle\": \"\", \"valeur\": \"https://www.enseignementsup-recherche.gouv.fr/fr\"}]",
+   "telephone": "[{\"valeur\": \"01 55 55 10 10\", \"description\": \"\"}]",
+   "url_service_public": "https://lannuaire.service-public.gouv.fr/gouvernement/4ca60afd-3886-434c-80bb-f6bc55581323",
+   "date_modification_datetime": "2025-11-02T01:30:59+00:00"
+  },
+  {
+   "id": "534b1982-8f5c-4d45-babd-9e6bc74d2e04",
+   "nom": "Ministre déléguée auprès du ministre de l'Intérieur, chargée de la citoyenneté",
+   "affectation_personne": "[{\"personne\": {\"nom\": \"VEDRENNE\", \"prenom\": \"Marie-Pierre\", \"civilite\": \"M.\", \"grade\": \"\", \"texte_reference\": [{\"libelle\": \"JORF n°0241 du 13 octobre 2025\", \"valeur\": \"https://www.legifrance.gouv.fr/jorf/id/JORFTEXT000052382035\"}], \"adresse_courriel\": []}, \"fonction\": \"Ministre déléguée\", \"telephone\": \"\"}]",
+   "site_internet": "[{\"libelle\": \"\", \"valeur\": \"https://www.interieur.gouv.fr\"}]",
+   "telephone": "[{\"valeur\": \"01 49 27 49 27\", \"description\": \"\"}]",
+   "url_service_public": "https://lannuaire.service-public.gouv.fr/gouvernement/534b1982-8f5c-4d45-babd-9e6bc74d2e04",
+   "date_modification_datetime": "2026-03-20T08:21:51+00:00"
+  },
+  {
+   "id": "b03d23c5-a61e-4058-a320-34c1141175b0",
+   "nom": "Ministre déléguée auprès de la ministre des Armées et des Anciens combattants, chargée de la mémoire et des anciens combattants",
+   "affectation_personne": "[{\"personne\": {\"nom\": \"RUFO\", \"prenom\": \"Alice\", \"civilite\": \"Mme\", \"grade\": \"\", \"texte_reference\": [{\"libelle\": \"JORF n°0232 du 6 octobre 2022\", \"valeur\": \"https://www.legifrance.gouv.fr/jorf/id/JORFTEXT000046368752\"}], \"adresse_courriel\": []}, \"fonction\": \"Ministre déléguée\", \"telephone\": \"\"}]",
+   "site_internet": "[{\"libelle\": \"\", \"valeur\": \"https://www.defense.gouv.fr\"}]",
+   "telephone": "[{\"valeur\": \"01 42 19 30 11\", \"description\": \"\"}]",
+   "url_service_public": "https://lannuaire.service-public.gouv.fr/gouvernement/b03d23c5-a61e-4058-a320-34c1141175b0",
+   "date_modification_datetime": "2025-12-03T16:47:54+00:00"
+  },
+  {
+   "id": "3df550f4-361b-418d-9889-68ec6eea5cc0",
+   "nom": "Première présidence de la Cour de cassation",
+   "affectation_personne": "[{\"personne\": {\"nom\": \"SOULARD\", \"prenom\": \"Christophe\", \"civilite\": \"M.\", \"grade\": \"\", \"texte_reference\": [{\"libelle\": \"JORF n°0151 du 1 juillet 2022\", \"valeur\": \"https://www.legifrance.gouv.fr/jorf/id/JORFTEXT000045997435\"}, {\"libelle\": \"JORF n°0115 du 17 mai 2026\", \"valeur\": \"https://www.legifrance.gouv.fr/jorf/id/JORFTEXT000054105101\"}], \"adresse_courriel\": []}, \"fonction\": \"Premier président\", \"telephone\": \"\"}, {\"personne\": {\"nom\": \"PICHON\", \"prenom\": \"Elisabeth\", \"civilite\": \"Mme\", \"grade\": \"conseillère référendaire à la Cour de cassation\", \"texte_reference\": [{\"libelle\": \"JORF n°0193 du 21 août 2022\", \"valeur\": \"https://www.legifrance.gouv.fr/jorf/id/JORFTEXT000046204108\"}], \"adresse_courriel\": []}, \"fonction\": \"Secrétaire générale\", \"telephone\": \"\"}, {\"personne\": {}, \"fonction\": \"Chef du cabinet\", \"telephone\": \"\"}, {\"personne\": {\"nom\": \"MERLOZ\", \"prenom\": \"Florence\", \"civilite\": \"Mme\", \"grade\": \"conseillère référendaire à la Cour de cassation\", \"texte_reference\": [], \"adresse_courriel\": []}, \"fonction\": \"Cheffe du service des relations internationales\", \"telephone\": \"\"}, {\"personne\": {\"nom\": \"FRADIN\", \"prenom\": \"Guillaume\", \"civilite\": \"M.\", \"grade\": \"\", \"texte_reference\": [], \"adresse_courriel\": []}, \"fonction\": \"Responsable de la communication\", \"telephone\": \"\"}, {\"personne\": {\"nom\": \"GALANOPOULOS\", \"prenom\": \"Philippe\", \"civilite\": \"M.\", \"grade\": \"conservateur des bibliothèques\", \"texte_reference\": [{\"libelle\": \"JORF n°0067 du 19 mars 2021\", \"valeur\": \"https://www.legifrance.gouv.fr/jorf/id/JORFTEXT000043267040\"}], \"adresse_courriel\": []}, \"fonction\": \"Responsable de la bibliothèque de la Cour\", \"telephone\": \"\"}]",
+   "site_internet": "[{\"libelle\": \"\", \"valeur\": \"https://www.courdecassation.fr\"}]",
+   "telephone": "[{\"valeur\": \"01 44 32 95 95\", \"description\": \"\"}]",
+   "url_service_public": "https://lannuaire.service-public.gouv.fr/institutions-juridictions/3df550f4-361b-418d-9889-68ec6eea5cc0",
+   "date_modification_datetime": "2025-11-10T17:37:24+00:00"
+  },
+  {
+   "id": "9c4c3738-3be5-4920-8bc2-adad1040159f",
+   "nom": "Ministre déléguée auprès du ministre de l’Économie, des Finances et de la Souveraineté industrielle, énergétique et numérique, chargée de l'intelligence artificielle et du numérique",
+   "affectation_personne": "[{\"personne\": {\"nom\": \"LE HÉNANFF\", \"prenom\": \"Anne\", \"civilite\": \"Mme\", \"grade\": \"\", \"texte_reference\": [{\"libelle\": \"JORF n°0241 du 13 octobre 2025\", \"valeur\": \"https://www.legifrance.gouv.fr/jorf/id/JORFTEXT000052382035\"}], \"adresse_courriel\": []}, \"fonction\": \"Ministre déléguée\", \"telephone\": \"\"}]",
+   "site_internet": "[{\"libelle\": \"\", \"valeur\": \"https://www.economie.gouv.fr\"}]",
+   "telephone": "[{\"valeur\": \"01 40 04 04 04\", \"description\": \"\"}]",
+   "url_service_public": "https://lannuaire.service-public.gouv.fr/gouvernement/9c4c3738-3be5-4920-8bc2-adad1040159f",
+   "date_modification_datetime": "2025-12-03T16:58:55+00:00"
+  },
+  {
+   "id": "e7b98a63-fb68-4db6-89f3-2d2eb9ffdbf7",
+   "nom": "Ministre déléguée auprès du ministre de l’Économie, des Finances et de la Souveraineté industrielle, énergétique et numérique, chargée de l'énergie",
+   "affectation_personne": "[{\"personne\": {\"nom\": \"BREGEON\", \"prenom\": \"Maud\", \"civilite\": \"Mme\", \"grade\": \"\", \"texte_reference\": [{\"libelle\": \"JORF n°0241 du 13 octobre 2025\", \"valeur\": \"https://www.legifrance.gouv.fr/jorf/id/JORFTEXT000052382035\"}], \"adresse_courriel\": []}, \"fonction\": \"Ministre déléguée\", \"telephone\": \"\"}]",
+   "site_internet": "[{\"libelle\": \"\", \"valeur\": \"https://www.economie.gouv.fr\"}]",
+   "telephone": "[{\"valeur\": \"01 40 04 04 04\", \"description\": \"\"}]",
+   "url_service_public": "https://lannuaire.service-public.gouv.fr/gouvernement/e7b98a63-fb68-4db6-89f3-2d2eb9ffdbf7",
+   "date_modification_datetime": "2026-03-31T09:48:52+00:00"
+  },
+  {
+   "id": "f130ad96-4a81-4eb4-a40c-0539edad5fff",
+   "nom": "Ministère du Travail et des Solidarités",
+   "affectation_personne": "[{\"personne\": {\"nom\": \"FARANDOU\", \"prenom\": \"Jean-Pierre\", \"civilite\": \"M.\", \"grade\": \"\", \"texte_reference\": [{\"libelle\": \"JORF n°0241 du 13 octobre 2025\", \"valeur\": \"https://www.legifrance.gouv.fr/jorf/id/JORFTEXT000052382035\"}], \"adresse_courriel\": []}, \"fonction\": \"Ministre\", \"telephone\": \"\"}]",
+   "site_internet": "[{\"libelle\": \"\", \"valeur\": \"https://travail-emploi.gouv.fr\"}]",
+   "telephone": "[{\"valeur\": \"01 44 38 38 38\", \"description\": \"\"}]",
+   "url_service_public": "https://lannuaire.service-public.gouv.fr/gouvernement/f130ad96-4a81-4eb4-a40c-0539edad5fff",
+   "date_modification_datetime": "2026-03-20T08:44:26+00:00"
+  },
+  {
+   "id": "5df3b10a-08dc-4469-b0ef-9709a7f39c5b",
+   "nom": "Ministre déléguée auprès du Premier Ministre, chargée de l'égalité entre les femmes et les hommes et de la lutte contre les discriminations",
+   "affectation_personne": "[{\"personne\": {\"nom\": \"BERGÉ\", \"prenom\": \"Aurore\", \"civilite\": \"Mme\", \"grade\": \"\", \"texte_reference\": [{\"libelle\": \"JORF n°0241 du 13 octobre 2025\", \"valeur\": \"https://www.legifrance.gouv.fr/jorf/id/JORFTEXT000052382035\"}], \"adresse_courriel\": []}, \"fonction\": \"Ministre déléguée\", \"telephone\": \"\"}]",
+   "site_internet": "[{\"libelle\": \"\", \"valeur\": \"https://www.info.gouv.fr\"}]",
+   "telephone": null,
+   "url_service_public": "https://lannuaire.service-public.gouv.fr/gouvernement/5df3b10a-08dc-4469-b0ef-9709a7f39c5b",
+   "date_modification_datetime": "2025-12-03T16:39:20+00:00"
+  },
+  {
+   "id": "c4195774-f535-4d82-b03f-d5f0c6b08635",
+   "nom": "Ministère de l’Économie, des Finances et de la Souveraineté industrielle, énergétique et numérique",
+   "affectation_personne": "[{\"personne\": {\"nom\": \"LESCURE\", \"prenom\": \"Roland\", \"civilite\": \"M.\", \"grade\": \"\", \"texte_reference\": [{\"libelle\": \"JORF n°0241 du 13 octobre 2025\", \"valeur\": \"https://www.legifrance.gouv.fr/jorf/id/JORFTEXT000052382035\"}], \"adresse_courriel\": []}, \"fonction\": \"Ministre\", \"telephone\": \"\"}]",
+   "site_internet": "[{\"libelle\": \"\", \"valeur\": \"https://www.economie.gouv.fr\"}]",
+   "telephone": "[{\"valeur\": \"01 40 04 04 04\", \"description\": \"\"}]",
+   "url_service_public": "https://lannuaire.service-public.gouv.fr/gouvernement/c4195774-f535-4d82-b03f-d5f0c6b08635",
+   "date_modification_datetime": "2026-02-27T10:12:08+00:00"
+  },
+  {
+   "id": "d46810a3-6ed7-4a94-b950-1be135e43ad3",
+   "nom": "Ministère de la Santé, des Familles, de l’Autonomie et des Personnes handicapées",
+   "affectation_personne": "[{\"personne\": {\"nom\": \"RIST\", \"prenom\": \"Stéphanie\", \"civilite\": \"Mme\", \"grade\": \"\", \"texte_reference\": [{\"libelle\": \"JORF n°0241 du 13 octobre 2025\", \"valeur\": \"https://www.legifrance.gouv.fr/jorf/id/JORFTEXT000052382035\"}], \"adresse_courriel\": []}, \"fonction\": \"Ministre\", \"telephone\": \"\"}]",
+   "site_internet": "[{\"libelle\": \"\", \"valeur\": \"https://sante.gouv.fr/ministere/\"}]",
+   "telephone": "[{\"valeur\": \"01 40 56 60 00\", \"description\": \"\"}]",
+   "url_service_public": "https://lannuaire.service-public.gouv.fr/gouvernement/d46810a3-6ed7-4a94-b950-1be135e43ad3",
+   "date_modification_datetime": "2026-11-04T11:53:30+00:00"
+  },
+  {
+   "id": "11af833e-11ea-4890-9ee3-fcbace4cf36b",
+   "nom": "Ministre délégué auprès du ministre de l’Économie, des Finances et de la Souveraineté industrielle, énergétique et numérique, chargé de l’industrie",
+   "affectation_personne": "[{\"personne\": {\"nom\": \"MARTIN\", \"prenom\": \"Sébastien\", \"civilite\": \"M.\", \"grade\": \"\", \"texte_reference\": [{\"libelle\": \"JORF n°0241 du 13 octobre 2025\", \"valeur\": \"https://www.legifrance.gouv.fr/jorf/id/JORFTEXT000052382035\"}], \"adresse_courriel\": []}, \"fonction\": \"Ministre délégué\", \"telephone\": \"\"}]",
+   "site_internet": "[{\"libelle\": \"\", \"valeur\": \"https://www.economie.gouv.fr/\"}]",
+   "telephone": "[{\"valeur\": \"01 40 04 04 04\", \"description\": \"\"}]",
+   "url_service_public": "https://lannuaire.service-public.gouv.fr/gouvernement/11af833e-11ea-4890-9ee3-fcbace4cf36b",
+   "date_modification_datetime": "2025-12-03T16:56:06+00:00"
+  },
+  {
+   "id": "47e9c2f1-f143-4e17-b362-dafeeef7866e",
+   "nom": "Ministre délégué auprès du ministre de l'Intérieur",
+   "affectation_personne": "[{\"personne\": {\"nom\": \"BERGER\", \"prenom\": \"Jean-Didier\", \"civilite\": \"M.\", \"grade\": \"\", \"texte_reference\": [{\"libelle\": \"Composition du gouvernement (décret)\", \"valeur\": \"https://www.legifrance.gouv.fr/jorf/id/JORFTEXT000053586369\"}], \"adresse_courriel\": []}, \"fonction\": \"Ministre délégué\", \"telephone\": \"\"}]",
+   "site_internet": "[{\"libelle\": \"\", \"valeur\": \"https://www.interieur.gouv.fr\"}]",
+   "telephone": "[{\"valeur\": \"01 49 27 49 27\", \"description\": \"\"}]",
+   "url_service_public": "https://lannuaire.service-public.gouv.fr/gouvernement/47e9c2f1-f143-4e17-b362-dafeeef7866e",
+   "date_modification_datetime": "2026-03-20T08:26:00+00:00"
+  },
+  {
+   "id": "7bc12104-b232-46a6-a6d7-85bcf2dfccf1",
+   "nom": "Ministère de la Justice",
+   "affectation_personne": "[{\"personne\": {\"nom\": \"DARMANIN\", \"prenom\": \"Gérald\", \"civilite\": \"M.\", \"grade\": \"\", \"texte_reference\": [{\"libelle\": \"JORF n°0241 du 13 octobre 2025\", \"valeur\": \"https://www.legifrance.gouv.fr/jorf/id/JORFTEXT000052382035\"}], \"adresse_courriel\": []}, \"fonction\": \"Garde des Sceaux, ministre\", \"telephone\": \"\"}]",
+   "site_internet": "[{\"libelle\": \"\", \"valeur\": \"https://www.justice.gouv.fr/\"}]",
+   "telephone": "[{\"valeur\": \"01 44 77 60 60\", \"description\": \"\"}]",
+   "url_service_public": "https://lannuaire.service-public.gouv.fr/gouvernement/7bc12104-b232-46a6-a6d7-85bcf2dfccf1",
+   "date_modification_datetime": "2025-11-02T02:22:46+00:00"
+  },
+  {
+   "id": "05f90b6a-e3d9-4a41-a919-2e2f2d77e517",
+   "nom": "Ministère de la Transition écologique, de la Biodiversité et des Négociations internationales sur le Climat et la Nature",
+   "affectation_personne": "[{\"personne\": {\"nom\": \"BARBUT\", \"prenom\": \"Monique\", \"civilite\": \"Mme\", \"grade\": \"\", \"texte_reference\": [{\"libelle\": \"JORF n°0241 du 13 octobre 2025\", \"valeur\": \"https://www.legifrance.gouv.fr/jorf/id/JORFTEXT000052382035\"}], \"adresse_courriel\": []}, \"fonction\": \"Ministre\", \"telephone\": \"\"}]",
+   "site_internet": "[{\"libelle\": \"\", \"valeur\": \"https://www.ecologie.gouv.fr/\"}]",
+   "telephone": "[{\"valeur\": \"01 40 81 21 22\", \"description\": \"\"}]",
+   "url_service_public": "https://lannuaire.service-public.gouv.fr/gouvernement/05f90b6a-e3d9-4a41-a919-2e2f2d77e517",
+   "date_modification_datetime": "2025-12-16T16:37:01+00:00"
+  },
+  {
+   "id": "08c66976-6cd3-43c7-b2d4-2b08d7a8f0d7",
+   "nom": "Ministre déléguée auprès du Premier ministre, porte-parole du Gouvernement",
+   "affectation_personne": "[{\"personne\": {\"nom\": \"BREGEON\", \"prenom\": \"Maud\", \"civilite\": \"Mme\", \"grade\": \"\", \"texte_reference\": [{\"libelle\": \"JORF n°0241 du 13 octobre 2025\", \"valeur\": \"https://www.legifrance.gouv.fr/jorf/id/JORFTEXT000052382035\"}], \"adresse_courriel\": []}, \"fonction\": \"Ministre déléguée auprès du Premier ministre, porte-parole du Gouvernement\", \"telephone\": \"\"}, {\"personne\": {\"nom\": \"LEFÈVRE\", \"prenom\": \"Mathieu\", \"civilite\": \"M.\", \"grade\": \"\", \"texte_reference\": [{\"libelle\": \"JORF n°0241 du 13 octobre 2025\", \"valeur\": \"https://www.legifrance.gouv.fr/jorf/id/JORFTEXT000052382035\"}, {\"libelle\": \"JORF n°0262 du 8 novembre 2026  Texte n°3\", \"valeur\": \"https://www.legifrance.gouv.fr/jorf/id/JORFTEXT000055070195\"}], \"adresse_courriel\": []}, \"fonction\": \"Porte-parole du Gouvernement (par intérim)\", \"telephone\": \"\"}]",
+   "site_internet": "[{\"libelle\": \"\", \"valeur\": \"https://www.info.gouv.fr\"}]",
+   "telephone": "[{\"valeur\": \"01 42 75 80 00\", \"description\": \"\"}]",
+   "url_service_public": "https://lannuaire.service-public.gouv.fr/gouvernement/08c66976-6cd3-43c7-b2d4-2b08d7a8f0d7",
+   "date_modification_datetime": "2026-12-01T14:20:32+00:00"
+  },
+  {
+   "id": "a515667c-6dc0-4544-a1a8-2cf13d7da23b",
+   "nom": "Premier ministre",
+   "affectation_personne": "[{\"personne\": {\"nom\": \"LECORNU\", \"prenom\": \"Sébastien\", \"civilite\": \"M.\", \"grade\": \"\", \"texte_reference\": [{\"libelle\": \"JORF n°0210 du 10 septembre 2025\", \"valeur\": \"https://www.legifrance.gouv.fr/jorf/id/JORFTEXT000052221932\"}, {\"libelle\": \"JORF n°0235 du 7 octobre 2025 Texte n° 2\", \"valeur\": \"https://www.legifrance.gouv.fr/jorf/id/JORFTEXT000052367033\"}], \"adresse_courriel\": []}, \"fonction\": \"Premier ministre\", \"telephone\": \"\"}]",
+   "site_internet": "[{\"libelle\": \"\", \"valeur\": \"https://www.info.gouv.fr\"}]",
+   "telephone": "[{\"valeur\": \"01 42 75 80 00\", \"description\": \"\"}]",
+   "url_service_public": "https://lannuaire.service-public.gouv.fr/gouvernement/a515667c-6dc0-4544-a1a8-2cf13d7da23b",
+   "date_modification_datetime": "2026-03-19T09:49:28+00:00"
+  },
+  {
+   "id": "ac1a7fdb-50f4-4599-b306-ec06b7250965",
+   "nom": "Ministère de l'Europe et des Affaires étrangères",
+   "affectation_personne": "[{\"personne\": {\"nom\": \"BARROT\", \"prenom\": \"Jean-Noël\", \"civilite\": \"M.\", \"grade\": \"\", \"texte_reference\": [{\"libelle\": \"JORF n°0241 du 13 octobre 2025\", \"valeur\": \"https://www.legifrance.gouv.fr/jorf/id/JORFTEXT000052382035\"}], \"adresse_courriel\": []}, \"fonction\": \"Ministre\", \"telephone\": \"\"}]",
+   "site_internet": "[{\"libelle\": \"\", \"valeur\": \"https://www.diplomatie.gouv.fr/fr/\"}]",
+   "telephone": "[{\"valeur\": \"01 43 17 53 53\", \"description\": \"\"}]",
+   "url_service_public": "https://lannuaire.service-public.gouv.fr/gouvernement/ac1a7fdb-50f4-4599-b306-ec06b7250965",
+   "date_modification_datetime": "2026-12-08T15:31:30+00:00"
+  },
+  {
+   "id": "da1d6275-6710-485d-a249-282cac69dfe7",
+   "nom": "Ministère de la Culture",
+   "affectation_personne": "[{\"personne\": {\"nom\": \"PÉGARD\", \"prenom\": \"Catherine\", \"civilite\": \"Mme\", \"grade\": \"\", \"texte_reference\": [{\"libelle\": \"JORF n°0250 du 23 octobre 2025\", \"valeur\": \"https://www.legifrance.gouv.fr/jorf/id/JORFTEXT000052415523\"}, {\"libelle\": \"Composition du gouvernement (décret)\", \"valeur\": \"https://www.legifrance.gouv.fr/jorf/id/JORFTEXT000053586369\"}], \"adresse_courriel\": []}, \"fonction\": \"Ministre\", \"telephone\": \"\"}]",
+   "site_internet": "[{\"libelle\": \"\", \"valeur\": \"https://www.culture.gouv.fr/\"}, {\"libelle\": \"\", \"valeur\": \"https://mes-demarches.culturecommunication.gouv.fr\"}]",
+   "telephone": "[{\"valeur\": \"01 40 15 80 00\", \"description\": \"\"}]",
+   "url_service_public": "https://lannuaire.service-public.gouv.fr/gouvernement/da1d6275-6710-485d-a249-282cac69dfe7",
+   "date_modification_datetime": "2026-02-27T10:02:13+00:00"
+  },
+  {
+   "id": "535dd4d5-4813-4354-ba59-09eb33ba3636",
+   "nom": "Ministre déléguée auprès du ministre de l'Europe et des Affaires étrangères, chargée de la francophonie, des partenariats internationaux et des Français de l'étranger",
+   "affectation_personne": "[{\"personne\": {\"nom\": \"CAROIT\", \"prenom\": \"Eléonore\", \"civilite\": \"Mme\", \"grade\": \"\", \"texte_reference\": [{\"libelle\": \"JORF n°0241 du 13 octobre 2025\", \"valeur\": \"https://www.legifrance.gouv.fr/jorf/id/JORFTEXT000052382035\"}], \"adresse_courriel\": []}, \"fonction\": \"Ministre déléguée\", \"telephone\": \"\"}]",
+   "site_internet": "[{\"libelle\": \"\", \"valeur\": \"https://www.diplomatie.gouv.fr/fr/\"}]",
+   "telephone": "[{\"valeur\": \"01 43 17 53 53\", \"description\": \"\"}]",
+   "url_service_public": "https://lannuaire.service-public.gouv.fr/gouvernement/535dd4d5-4813-4354-ba59-09eb33ba3636",
+   "date_modification_datetime": "2026-04-14T08:56:32+00:00"
+  },
+  {
+   "id": "867fbcec-a978-40fd-b17b-99eb405406aa",
+   "nom": "Ministre délégué auprès de la Ministre de la transition écologique, de la biodiversité et des négociations internationales sur le climat et la nature, chargé de la transition écologique",
+   "affectation_personne": "[{\"personne\": {\"nom\": \"LEFÈVRE\", \"prenom\": \"Mathieu\", \"civilite\": \"M.\", \"grade\": \"\", \"texte_reference\": [{\"libelle\": \"JORF n°0241 du 13 octobre 2025\", \"valeur\": \"https://www.legifrance.gouv.fr/jorf/id/JORFTEXT000052382035\"}, {\"libelle\": \"JORF n°0262 du 8 novembre 2026  Texte n°3\", \"valeur\": \"https://www.legifrance.gouv.fr/jorf/id/JORFTEXT000055070195\"}], \"adresse_courriel\": []}, \"fonction\": \"Ministre délégué\", \"telephone\": \"\"}]",
+   "site_internet": "[{\"libelle\": \"\", \"valeur\": \"https://www.ecologie.gouv.fr/\"}]",
+   "telephone": "[{\"valeur\": \"01 40 81 21 22\", \"description\": \"\"}]",
+   "url_service_public": "https://lannuaire.service-public.gouv.fr/gouvernement/867fbcec-a978-40fd-b17b-99eb405406aa",
+   "date_modification_datetime": "2025-12-03T16:53:02+00:00"
+  },
+  {
+   "id": "9f101ac7-9a0e-4d62-8b27-8109876dff94",
+   "nom": "Ministère de l'Action et des Comptes publics",
+   "affectation_personne": "[{\"personne\": {\"nom\": \"AMIEL\", \"prenom\": \"David\", \"civilite\": \"M.\", \"grade\": \"\", \"texte_reference\": [{\"libelle\": \"JORF n°0241 du 13 octobre 2025\", \"valeur\": \"https://www.legifrance.gouv.fr/jorf/id/JORFTEXT000052382035\"}], \"adresse_courriel\": []}, \"fonction\": \"Ministre\", \"telephone\": \"\"}]",
+   "site_internet": "[{\"libelle\": \"\", \"valeur\": \"https://www.economie.gouv.fr/\"}, {\"libelle\": \"\", \"valeur\": \"https://www.transformation.gouv.fr\"}, {\"libelle\": \"\", \"valeur\": \"https://www.budget.gouv.fr\"}]",
+   "telephone": "[{\"valeur\": \"01 40 04 04 04\", \"description\": \"\"}]",
+   "url_service_public": "https://lannuaire.service-public.gouv.fr/gouvernement/9f101ac7-9a0e-4d62-8b27-8109876dff94",
+   "date_modification_datetime": "2026-12-15T11:40:06+00:00"
+  },
+  {
+   "id": "051be6c4-2693-45e0-9644-b84049e57f02",
+   "nom": "Ministère de la Ville et du Logement",
+   "affectation_personne": "[{\"personne\": {\"nom\": \"JEANBRUN\", \"prenom\": \"Vincent\", \"civilite\": \"M.\", \"grade\": \"\", \"texte_reference\": [{\"libelle\": \"JORF n°0241 du 13 octobre 2025\", \"valeur\": \"https://www.legifrance.gouv.fr/jorf/id/JORFTEXT000052382035\"}], \"adresse_courriel\": []}, \"fonction\": \"Ministre\", \"telephone\": \"\"}]",
+   "site_internet": "[{\"libelle\": \"\", \"valeur\": \"https://www.cohesion-territoires.gouv.fr/le-ministere\"}]",
+   "telephone": "[{\"valeur\": \"01 40 81 21 22\", \"description\": \"\"}]",
+   "url_service_public": "https://lannuaire.service-public.gouv.fr/gouvernement/051be6c4-2693-45e0-9644-b84049e57f02",
+   "date_modification_datetime": "2026-10-29T14:23:19+00:00"
+  },
+  {
+   "id": "26937b5c-fc5f-4fe5-b282-0f93c31d34dd",
+   "nom": "Ministre déléguée auprès du ministre du travail et des solidarités et du ministre de l'éducation nationale, chargée de l'enseignement et de la formation professionnels et de l'apprentissage",
+   "affectation_personne": "[{\"personne\": {\"nom\": \"ROUBACHE\", \"prenom\": \"Sabrina\", \"civilite\": \"Mme\", \"grade\": \"\", \"texte_reference\": [{\"libelle\": \"JORF n°0067 du 19 mars 2026 Texte n° 11\", \"valeur\": \"https://www.legifrance.gouv.fr/jorf/id/JORFTEXT000053700510\"}], \"adresse_courriel\": []}, \"fonction\": \"Ministre déléguée auprès du ministre du travail et des solidarités\", \"telephone\": \"\"}]",
+   "site_internet": "[{\"libelle\": \"\", \"valeur\": \"https://travail-emploi.gouv.fr\"}]",
+   "telephone": "[{\"valeur\": \"01 44 38 38 38\", \"description\": \"\"}]",
+   "url_service_public": "https://lannuaire.service-public.gouv.fr/gouvernement/26937b5c-fc5f-4fe5-b282-0f93c31d34dd",
+   "date_modification_datetime": "2026-03-20T08:49:59+00:00"
+  },
+  {
+   "id": "3ed2f725-e077-4973-a531-498e13fc7861",
+   "nom": "Ministère de l'Éducation nationale",
+   "affectation_personne": "[{\"personne\": {\"nom\": \"GEFFRAY\", \"prenom\": \"Édouard\", \"civilite\": \"M.\", \"grade\": \"\", \"texte_reference\": [{\"libelle\": \"JORF n°0241 du 13 octobre 2025\", \"valeur\": \"https://www.legifrance.gouv.fr/jorf/id/JORFTEXT000052382035\"}], \"adresse_courriel\": []}, \"fonction\": \"Ministre\", \"telephone\": \"\"}]",
+   "site_internet": "[{\"libelle\": \"\", \"valeur\": \"https://www.education.gouv.fr/\"}]",
+   "telephone": "[{\"valeur\": \"01 55 55 10 10\", \"description\": \"\"}]",
+   "url_service_public": "https://lannuaire.service-public.gouv.fr/gouvernement/3ed2f725-e077-4973-a531-498e13fc7861",
+   "date_modification_datetime": "2026-03-20T08:51:48+00:00"
+  },
+  {
+   "id": "7144b2c3-0b1a-47a4-9643-46ce0b1be9bc",
+   "nom": "Ministre déléguée auprès de la ministre de la Santé, des Familles, de l’Autonomie et des Personnes handicapées, chargée de l'autonomie et des personnes handicapées",
+   "affectation_personne": "[{\"personne\": {\"nom\": \"GALLIARD-MINIER\", \"prenom\": \"Camille\", \"civilite\": \"Mme\", \"grade\": \"\", \"texte_reference\": [{\"libelle\": \"Composition du gouvernement (décret)\", \"valeur\": \"https://www.legifrance.gouv.fr/jorf/id/JORFTEXT000053586369\"}], \"adresse_courriel\": []}, \"fonction\": \"Ministre déléguée\", \"telephone\": \"\"}]",
+   "site_internet": null,
+   "telephone": "[{\"valeur\": \"01 40 56 60 00\", \"description\": \"\"}]",
+   "url_service_public": "https://lannuaire.service-public.gouv.fr/gouvernement/7144b2c3-0b1a-47a4-9643-46ce0b1be9bc",
+   "date_modification_datetime": "2026-03-20T08:57:47+00:00"
+  },
+  {
+   "id": "7b9ab6ab-c8e4-4cfd-a63b-02416d0d5551",
+   "nom": "Ministère de l’Aménagement du Territoire et de la Décentralisation",
+   "affectation_personne": "[{\"personne\": {\"nom\": \"GATEL\", \"prenom\": \"Françoise\", \"civilite\": \"Mme\", \"grade\": \"\", \"texte_reference\": [{\"libelle\": \"JORF n°0304 du 24 décembre 2024\", \"valeur\": \"https://www.legifrance.gouv.fr/jorf/id/JORFTEXT000050822328\"}], \"adresse_courriel\": []}, \"fonction\": \"Ministre\", \"telephone\": \"\"}]",
+   "site_internet": "[{\"libelle\": \"\", \"valeur\": \"https://www.ecologie.gouv.fr/\"}]",
+   "telephone": "[{\"valeur\": \"01 40 81 21 22\", \"description\": \"\"}]",
+   "url_service_public": "https://lannuaire.service-public.gouv.fr/gouvernement/7b9ab6ab-c8e4-4cfd-a63b-02416d0d5551",
+   "date_modification_datetime": "2026-01-05T01:54:53+00:00"
+  },
+  {
+   "id": "7e64de10-cff7-43b6-bfce-71a0cc0c06f5",
+   "nom": "Première direction du contrôle des assurances",
+   "affectation_personne": "[{\"personne\": {\"nom\": \"GABRIEL\", \"prenom\": \"Flor\", \"civilite\": \"Mme\", \"grade\": \"\", \"texte_reference\": [{\"libelle\": \"JORF n°0260 du 5 novembre 2025\", \"valeur\": \"https://www.legifrance.gouv.fr/jorf/id/JORFTEXT000052499415\"}], \"adresse_courriel\": []}, \"fonction\": \"Directrice\", \"telephone\": \"\"}, {\"personne\": {\"nom\": \"DE HUBSCH-GOLDBERG\", \"prenom\": \"Caroline\", \"civilite\": \"Mme\", \"grade\": \"\", \"texte_reference\": [{\"libelle\": \"JORF n°0061 du 13 mars 2024\", \"valeur\": \"https://www.legifrance.gouv.fr/jorf/id/JORFTEXT000049268564\"}], \"adresse_courriel\": []}, \"fonction\": \"Adjointe\", \"telephone\": \"\"}]",
+   "site_internet": "[{\"libelle\": \"\", \"valeur\": \"https://acpr.banque-france.fr/\"}]",
+   "telephone": "[{\"valeur\": \"01 49 95 40 00\", \"description\": \"\"}]",
+   "url_service_public": "https://lannuaire.service-public.gouv.fr/autorites-independantes/7e64de10-cff7-43b6-bfce-71a0cc0c06f5",
+   "date_modification_datetime": "2026-04-10T11:42:24+00:00"
+  },
+  {
+   "id": "fa33b07a-3f71-46d4-b682-569c9faf211e",
+   "nom": "Ministère de l'Intérieur",
+   "affectation_personne": "[{\"personne\": {\"nom\": \"NUÑEZ\", \"prenom\": \"Laurent\", \"civilite\": \"M.\", \"grade\": \"\", \"texte_reference\": [{\"libelle\": \"JORF n°0241 du 13 octobre 2025\", \"valeur\": \"https://www.legifrance.gouv.fr/jorf/id/JORFTEXT000052382035\"}], \"adresse_courriel\": []}, \"fonction\": \"Ministre\", \"telephone\": \"\"}]",
+   "site_internet": "[{\"libelle\": \"\", \"valeur\": \"https://www.interieur.gouv.fr\"}]",
+   "telephone": "[{\"valeur\": \"01 49 27 49 27\", \"description\": \"\"}]",
+   "url_service_public": "https://lannuaire.service-public.gouv.fr/gouvernement/fa33b07a-3f71-46d4-b682-569c9faf211e",
+   "date_modification_datetime": "2026-08-28T10:38:37+00:00"
+  }
+ ]
+}

@@ -2321,6 +2321,7 @@ export class App {
           >⋯</button>
           <div class="header-overflow-menu" role="menu" data-overflow-menu hidden>
             <button class="header-overflow-menu__item" type="button" role="menuitem" data-note-report>Note de situation</button>
+            <button class="header-overflow-menu__item" type="button" role="menuitem" data-government>Gouvernement</button>
             <button class="header-overflow-menu__item" type="button" role="menuitem" data-export-menu>Export</button>
           </div>
         </div>
@@ -2412,6 +2413,11 @@ export class App {
       setOverflowOpen(false);
       overflowTrigger?.focus();
       void this.openSituationReport();
+    });
+    header.querySelector<HTMLButtonElement>('[data-government]')?.addEventListener('click', () => {
+      setOverflowOpen(false);
+      overflowTrigger?.focus();
+      void this.ensureRightSidebar().then((sidebar) => sidebar.openPanel());
     });
     header.querySelector<HTMLButtonElement>('[data-export-menu]')?.addEventListener('click', (event) => {
       event.stopPropagation();

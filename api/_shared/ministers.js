@@ -1,4 +1,5 @@
 import { GOUVERNEMENT_DATA } from '../../src/config/government-data.js';
+import { loadGovernment } from '../_lib/government-directory.js';
 
 const GOUVERNEMENT = GOUVERNEMENT_DATA;
 const SCRAPLING_PROXY_URL = process.env['VITE_SCRAPLING_PROXY_URL'] || process.env['SCRAPLING_PROXY_URL'] || 'http://localhost:8080';
@@ -85,33 +86,6 @@ function decodeHtmlEntities(value) {
     .replace(/&agrave;/g, 'à')
     .replace(/&ccedil;/g, 'ç')
     .replace(/&uuml;/g, 'ü');
-}
-
-function toTitleCaseName(value) {
-  return value
-    .toLowerCase()
-    .split(/([\s-]+)/)
-    .map((part) => {
-      if (!/[a-zà-ÿ]/i.test(part)) return part;
-      return part.charAt(0).toUpperCase() + part.slice(1);
-    })
-    .join('');
-}
-
-function inferShortTitle(title) {
-  const normalized = title.toLowerCase();
-  if (normalized.includes('premier ministre')) return 'Premier Ministre';
-  if (normalized.includes('président')) return 'Président de la République';
-  if (normalized.includes('intelligence artificielle') || normalized.includes('numérique')) return 'Numérique & IA';
-  if (normalized.includes('transports')) return 'Transports';
-  if (normalized.includes('armées')) return 'Armées';
-  if (normalized.includes('santé')) return 'Santé';
-  if (normalized.includes('travail')) return 'Travail';
-  if (normalized.includes('transition écologique') || normalized.includes('biodiversité')) return 'Écologie';
-  if (normalized.includes('affaires étrangères') || normalized.includes('europe')) return 'Affaires étrangères';
-  if (normalized.includes('économie') || normalized.includes('finances')) return 'Économie';
-  if (normalized.includes('intérieur')) return 'Intérieur';
-  return title;
 }
 
 function slugifyPerson(prenom, nom) {
@@ -571,65 +545,11 @@ async function fetchOfficialAgenda(minister) {
   return [{ title: `Consulter l'actualité et l'agenda de ${minister.prenom} ${minister.nom}`, date: 'Agenda officiel', sourceLabel: fallback.label, url: fallback.url }];
 }
 
-function normalizeMinisterFromLine(line) {
-  const match = line.match(/^(M\.|Mme)\s+(.+?),\s+(.+?);?$/);
-  if (!match) return null;
-  const rawName = match[2]?.trim() ?? '';
-  const title = match[3]?.trim() ?? '';
-  if (!rawName || !title) return null;
-  const nameParts = rawName.split(/\s+/).filter(Boolean);
-  if (nameParts.length < 2) return null;
-  const lastNameParts = [];
-  while (nameParts.length > 1) {
-    const candidate = nameParts[nameParts.length - 1] ?? '';
-    if (candidate === candidate.toUpperCase()) {
-      lastNameParts.unshift(nameParts.pop() ?? '');
-      continue;
-    }
-    break;
-  }
-  if (lastNameParts.length === 0) lastNameParts.unshift(nameParts.pop() ?? '');
-  const prenom = toTitleCaseName(nameParts.join(' '));
-  const nom = toTitleCaseName(lastNameParts.join(' '));
-  const ministerId = title.toLowerCase().includes('premier ministre') ? 'pm' : slugifyId(title);
-  return { id: ministerId, prenom, nom, titre: title.charAt(0).toUpperCase() + title.slice(1), titreShort: inferShortTitle(title), isPM: title.toLowerCase().includes('premier ministre') };
-}
-
 async function fetchPrimeMinisterRecord() {
   const apiUrl = 'https://api-lannuaire.service-public.gouv.fr/api/explore/v2.1/catalog/datasets/api-lannuaire-administration/records?limit=10&where=nom%20like%20%22Premier%25%22';
   const r = await fetch(apiUrl, { headers: { Accept: 'application/json' } });
   const data = await r.json();
   return (data.results ?? []).find((item) => item.nom === 'Premier ministre') ?? null;
-}
-
-async function fetchGovernmentCompositionFromJORF() {
-  const record = await fetchPrimeMinisterRecord();
-  if (!record) return [];
-  const references = tryParseArray(record.texte_reference);
-  const compositionUrl = references.find((item) => item.libelle?.toLowerCase().includes('composition du gouvernement'))?.valeur;
-  if (!compositionUrl) return [];
-  const page = await fetch(compositionUrl, { headers: { Accept: 'text/html' } });
-  const html = await page.text();
-  const articleMatch = html.match(/Sont nommés ministres\s*:\s*([\s\S]*?)Versions/);
-  if (!articleMatch) return [];
-  const text = stripTags(articleMatch[1]).replace(/\s*;\s*/g, ';\n').replace(/\s*Mme\s/g, '\nMme ').replace(/\sM\.\s/g, '\nM. ');
-  return text
-    .split('\n')
-    .map((line) => line.trim())
-    .filter(Boolean)
-    .map((line) => normalizeMinisterFromLine(line))
-    .filter(Boolean)
-    .map((item) => ({
-      ...item,
-      sourceLabel: 'JORF',
-      sourceUrl: compositionUrl,
-      sourceUpdatedAt: typeof record.date_modification_datetime === 'string' ? record.date_modification_datetime : undefined,
-      sourceChain: [
-        { label: 'Service-Public', kind: 'official' },
-        { label: 'JORF', url: compositionUrl, kind: 'official', updatedAt: typeof record.date_modification_datetime === 'string' ? record.date_modification_datetime : undefined },
-      ],
-      ...OFFICIAL_SOURCE_STATUS,
-    }));
 }
 
 export async function handleMinistersRequest(req, res) {
@@ -667,14 +587,14 @@ export async function handleMinistersRequest(req, res) {
       return true;
     }
     try {
-      const apiUrl = `https://www.wikidata.org/w/api.php?action=wbsearchentities&search=${encodeURIComponent(name)}&language=fr&format=json&limit=8&type=item`;
+      const apiUrl = `https://www.wikidata.org/w/api.php?action=wbsearchentities&search=${encodeURIComponent(name)}&language=fr&uselang=fr&format=json&limit=8&type=item`;
       const r = await fetch(apiUrl, { headers: { Accept: 'application/json', 'User-Agent': 'FranceMonitor/2.0' } });
       const data = await r.json();
       const POLITICAL_KEYWORDS = ['politi', 'ministre', 'premier', 'etat', 'état', 'fonctionnaire', 'depute', 'deputy', 'député', 'senator', 'sénateur', 'président', 'president', 'ambassad', 'secretaire', 'secrétaire', 'maire', 'élu', 'elu', 'personnalite', 'governor', 'officier', 'homme d', 'femme d', 'homme de', 'femme de'];
       const result = (data.search ?? []).find((item) => {
         const description = typeof item.description === 'string' ? item.description.toLowerCase() : '';
         return POLITICAL_KEYWORDS.some((keyword) => description.includes(keyword));
-      }) ?? data.search?.[0];
+      }); // aucun repli sur le premier résultat : un homonyme donnerait la photo d'une autre personne
       setJson(res, 200, result ?? {});
     } catch {
       setJson(res, 502, {});
@@ -743,10 +663,9 @@ export async function handleMinistersRequest(req, res) {
 
   if (requestUrl.startsWith('/api/ministers/composition')) {
     try {
-      const composition = await fetchGovernmentCompositionFromJORF();
-      setJson(res, 200, composition);
-    } catch {
-      setJson(res, 502, []);
+      setJson(res, 200, await loadGovernment());
+    } catch (err) {
+      setJson(res, 502, { error: `Annuaire officiel : ${err instanceof Error ? err.message : String(err)}` });
     }
     return true;
   }
