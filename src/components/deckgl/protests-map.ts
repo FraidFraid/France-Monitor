@@ -109,7 +109,7 @@ export const PROTEST_LAYERS: readonly LayerSpecification[] = [
   },
   {
     id: LYR_PROTEST_LABEL, type: 'symbol', source: SRC_PROTESTS,
-    layout: { 'text-field': ['get', 'label'], 'text-size': 11, 'text-offset': [0, 1.6], 'text-anchor': 'top', 'text-font': ['Open Sans Semibold'], visibility: 'none' },
+    layout: { 'text-field': ['get', 'label'], 'text-size': 11, 'text-offset': [0, 1.6], 'text-anchor': 'top', 'text-font': ['Open Sans Bold'], visibility: 'none' },
     paint: { 'text-color': '#ffffff', 'text-halo-color': '#0a0a0f', 'text-halo-width': 2 },
   },
 ];

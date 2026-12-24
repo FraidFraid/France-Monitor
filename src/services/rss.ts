@@ -421,6 +421,12 @@ export function mapIngestItem(raw: IngestApiItem): NewsItem | null {
 // les deux fetchFromIngestApi() à quelques centaines de ms d'écart.
 const INGEST_SINCE_BUCKET_MS = 5 * 60_000;
 const INGEST_MEMO_TTL_MS = 60_000;
+/** Échec gardé peu de temps : la page réessaie vite (INGEST_RETRY_MS), la note attend ces articles. */
+const INGEST_FAILURE_MEMO_MS = 5_000;
+/** Connexion lente : 8 s ne suffisaient pas, et la page passait aux flux directs, classés autrement. La note attend 20 s. */
+const INGEST_TIMEOUT_MS = 15_000;
+/** Nouvel essai de la page après un passage par les flux directs. */
+export const INGEST_RETRY_MS = 20_000;
 
 let ingestInFlight: Promise<NewsItem[] | null> | null = null;
 let ingestMemo: { items: NewsItem[] | null; fetchedAt: number } | null = null;
@@ -436,7 +442,7 @@ let ingestMemo: { items: NewsItem[] | null; fetchedAt: number } | null = null;
  */
 export async function fetchFromIngestApi(): Promise<NewsItem[] | null> {
     const now = Date.now();
-    if (ingestMemo && now - ingestMemo.fetchedAt < INGEST_MEMO_TTL_MS) {
+    if (ingestMemo && now - ingestMemo.fetchedAt < (ingestMemo.items ? INGEST_MEMO_TTL_MS : INGEST_FAILURE_MEMO_MS)) {
         return ingestMemo.items;
     }
     if (ingestInFlight) {
@@ -448,7 +454,7 @@ export async function fetchFromIngestApi(): Promise<NewsItem[] | null> {
             const sinceMs = floorToBucket(now - 24 * 60 * 60_000, INGEST_SINCE_BUCKET_MS);
             const since = new Date(sinceMs).toISOString();
             const url = `/api/news?since=${encodeURIComponent(since)}&limit=1000`;
-            const resp = await fetch(url, { signal: AbortSignal.timeout(8_000) });
+            const resp = await fetch(url, { signal: AbortSignal.timeout(INGEST_TIMEOUT_MS) });
             if (resp.status !== 200) return null;
 
             const payload = await resp.json() as IngestApiResponse;
@@ -662,7 +668,7 @@ export async function fetchAllFeeds(feeds: Feed[]): Promise<NewsItem[]> {
             for (const item of result.value) {
                 if (seenUrls.has(item.link)) continue;
                 seenUrls.add(item.link);
-                allItems.push(item);
+                allItems.push({ ...item, direct: true });
             }
         }
     }

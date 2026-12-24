@@ -245,7 +245,7 @@ describe('fichier ARCEP en retard : muet pour le score, les situations, l\u2019I
   it('score et brief (buildFranceSnapshot), note de situation et ISNR lisent telecomForScore(), jamais le fichier brut', () => {
     expect(methodBody('buildFranceSnapshot')).toContain('telecomOutages:       this.telecomForScore(),');
     expect(methodBody('buildSituationReportContext')).toContain('telecomOutages: this.telecomForScore(),');
-    expect(app).toMatch(/computeISNR\(\s*this\.newsItems,[^;]*this\.telecomForScore\(\),\s*\);/);
+    expect(app).toMatch(/computeISNR\(\s*newsForScore\(this\.newsItems\),[^;]*this\.telecomForScore\(\),\s*\);/);
   });
   it('seul l\u2019export garde le fichier lu (daté, il dit tout)', () => {
     const raw = app.match(/telecomOutages:\s+this\.currentOutTelecom\?\.telecom\.data \?\? null/g) ?? [];

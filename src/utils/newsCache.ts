@@ -6,8 +6,8 @@
 
 import type { NewsItem } from '../types/index.ts';
 
-const CACHE_KEY = 'fm_news_cache_v3';
-const LEGACY_CACHE_KEYS = ['fm_news_cache', 'fm_news_cache_v2'];
+const CACHE_KEY = 'fm_news_cache_v4';
+const LEGACY_CACHE_KEYS = ['fm_news_cache', 'fm_news_cache_v2', 'fm_news_cache_v3'];
 const CACHE_MAX_AGE = 30 * 60_000; // 30 min max (harmonisé avec le cache mémoire rss.ts)
 
 interface CachedNews {
@@ -24,6 +24,7 @@ interface CachedNews {
         isAlert?: boolean;
         tier?: number;
         threat?: NewsItem['threat'];
+        direct?: true;
     }>;
     savedAt: number;
 }
@@ -47,6 +48,7 @@ export function saveNewsToCache(items: NewsItem[]): void {
                 isAlert: it.isAlert,
                 tier: it.tier,
                 threat: it.threat,
+                direct: it.direct,
             })),
             savedAt: Date.now(),
         };

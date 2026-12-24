@@ -85,7 +85,7 @@ export const EXPOSURE_LAYERS: readonly LayerSpecification[] = [
   {
     id: LYR_EXPOSURE_LABEL, type: 'symbol', source: SRC_EXPOSURE, minzoom: 7, filter: ['==', ['get', 'labelled'], true],
     layout: {
-      'text-field': ['get', 'name'], 'text-size': 11, 'text-font': ['Open Sans Semibold'], 'text-offset': [0, 1.3], 'text-anchor': 'top',
+      'text-field': ['get', 'name'], 'text-size': 11, 'text-font': ['Open Sans Bold'], 'text-offset': [0, 1.3], 'text-anchor': 'top',
       'text-max-width': 12, 'text-optional': true, visibility: 'none',
     },
     paint: { 'text-color': '#e8e8ec', 'text-halo-color': '#05060a', 'text-halo-width': 1.4 },

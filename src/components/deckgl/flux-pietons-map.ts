@@ -157,7 +157,7 @@ export const FLUX_LAYERS: readonly LayerSpecification[] = [
   },
   {
     id: LYR_FLUX_OTHERS_LABEL, type: 'symbol', source: SRC_FLUX, filter: ['==', ['get', 'kind'], 'autre'],
-    layout: { visibility: 'none', 'text-field': ['get', 'label'], 'text-size': 11, 'text-offset': [0, 1.2], 'text-anchor': 'top', 'text-font': ['Open Sans Semibold'], 'text-optional': true },
+    layout: { visibility: 'none', 'text-field': ['get', 'label'], 'text-size': 11, 'text-offset': [0, 1.2], 'text-anchor': 'top', 'text-font': ['Open Sans Bold'], 'text-optional': true },
     paint: { 'text-color': ['match', ['get', 'moment'], 'encours', '#ffffff', 'passe', '#8a8f98', '#e8e8ec'], 'text-halo-color': '#0a0a0f', 'text-halo-width': 1.5 },
   },
   {

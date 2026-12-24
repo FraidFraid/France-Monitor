@@ -134,6 +134,16 @@ async function readCappedBody(resp, url, timeoutMs, maxBytes) {
   return new TextDecoder('utf-8').decode(bytes);
 }
 
+/** Attentes avant les nouvelles tentatives d'une connexion refusée : les refus arrivent par rafales de quelques secondes. */
+const RETRY_DELAYS_MS = [400, 2_500];
+const CONNECTION_CODES = new Set(['ECONNREFUSED', 'ECONNRESET', 'EPIPE', 'EAI_AGAIN', 'UND_ERR_SOCKET']);
+
+/** Code système d'un échec de connexion passager (porté par `cause`, ou par l'une des adresses essayées) ; null pour tout autre échec. */
+function connectionCode(err) {
+  const cause = /** @type {{ cause?: { code?: string, errors?: Array<{ code?: string }> } }} */ (err)?.cause;
+  return [cause?.code, ...(cause?.errors ?? []).map((e) => e?.code)].find((c) => typeof c === 'string' && CONNECTION_CODES.has(c)) ?? null;
+}
+
 /**
  * Réponse d'une URL, lue strictement : corps texte, statut et lecture d'en-tête (`header('x-rate-limit-remaining')`).
  * `headers` complète les en-têtes envoyés (Authorization, Content-Type…) ; le User-Agent reste fixe.
@@ -144,20 +154,32 @@ async function readCappedBody(resp, url, timeoutMs, maxBytes) {
  */
 export async function fetchStrictResponse(url, { expect = 'text', timeoutMs = DEFAULT_TIMEOUT_MS, headers = {}, method = 'GET', body, contentMarker, maxBytes, dispatcher } = {}) {
   let resp;
+  const signal = AbortSignal.timeout(timeoutMs);
+  const attempt = () => fetch(url, {
+    method,
+    body,
+    headers: { Accept: ACCEPT[expect] ?? ACCEPT.text, ...headers, 'User-Agent': HEALTH_USER_AGENT },
+    signal,
+    ...(dispatcher ? { dispatcher } : {}),
+  });
   try {
-    resp = await fetch(url, {
-      method,
-      body,
-      headers: { Accept: ACCEPT[expect] ?? ACCEPT.text, ...headers, 'User-Agent': HEALTH_USER_AGENT },
-      signal: AbortSignal.timeout(timeoutMs),
-      ...(dispatcher ? { dispatcher } : {}),
-    });
+    // Connexion refusée ou coupée avant toute réponse : deux nouvelles tentatives au plus, dans le même délai total. Météo-France refuse
+    // des connexions par rafales ; sans elles, la vigilance disparaissait 5 minutes à chaque fois (24/12/2026).
+    for (let i = 0; !resp; i += 1) {
+      try {
+        resp = await attempt();
+      } catch (err) {
+        if (method !== 'GET' || i >= RETRY_DELAYS_MS.length || signal.aborted || !connectionCode(err)) throw err;
+        await new Promise((resolve) => { setTimeout(resolve, RETRY_DELAYS_MS[i]); });
+      }
+    }
   } catch (err) {
     const name = errorName(err);
     if (name === 'TimeoutError' || name === 'AbortError') {
       throw new HealthFetchError(`délai dépassé (${formatTimeoutMs(timeoutMs)})`, { url, kind: 'timeout' });
     }
-    throw new HealthFetchError(`réseau : ${err instanceof Error ? err.message : String(err)}`, { url, kind: 'network' });
+    const code = connectionCode(err);
+    throw new HealthFetchError(`réseau : ${err instanceof Error ? err.message : String(err)}${code ? ` (${code})` : ''}`, { url, kind: 'network' });
   }
   if (!resp.ok) {
     // Défi anti-robot servi en 403 ou 429 : nommé comme tel ; corps illisible : l'erreur HTTP suffit.

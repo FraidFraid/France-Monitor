@@ -75,7 +75,7 @@ export const WEBCAM_LAYERS: readonly LayerSpecification[] = [
   },
   {
     id: LYR_WEBCAM_CLUSTER_COUNT, type: 'symbol', source: SRC_WEBCAMS, filter: ['has', 'point_count'],
-    layout: { 'text-field': ['get', 'point_count_abbreviated'], 'text-size': 11, 'text-font': ['Open Sans Semibold'], visibility: 'none' },
+    layout: { 'text-field': ['get', 'point_count_abbreviated'], 'text-size': 11, 'text-font': ['Open Sans Bold'], visibility: 'none' },
     paint: { 'text-color': '#0a0a0f' },
   },
   {

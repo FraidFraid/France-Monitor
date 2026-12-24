@@ -1420,7 +1420,7 @@ export class DeckGLMap {
         'text-size': 11,
         'text-offset': [0, 1.7],
         'text-anchor': 'top',
-        'text-font': ['Noto Sans Bold'],
+        'text-font': ['Open Sans Bold'],
         visibility: 'none',
       },
       paint: {
@@ -1830,7 +1830,7 @@ export class DeckGLMap {
         'text-size': 11,
         'text-anchor': 'left',
         'text-offset': [1.2, 0],
-        'text-font': ['Open Sans Semibold'],
+        'text-font': ['Open Sans Bold'],
       },
       paint: {
         'text-color': '#e8e8ec',
@@ -2257,7 +2257,7 @@ export class DeckGLMap {
         'text-offset': [0, 0.5],
         'text-anchor': 'top',
         'text-allow-overlap': false,
-        'text-font': ['Open Sans Semibold'],
+        'text-font': ['Open Sans Bold'],
       },
       paint: {
         'text-color': [

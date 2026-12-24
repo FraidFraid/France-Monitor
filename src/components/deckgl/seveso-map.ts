@@ -64,7 +64,7 @@ export const SEVESO_LAYERS: readonly LayerSpecification[] = [
   },
   {
     id: LYR_SEVESO_CLUSTER_COUNT, type: 'symbol', source: SRC_SEVESO, filter: ['has', 'point_count'],
-    layout: { 'text-field': ['get', 'point_count_abbreviated'], 'text-size': 10, 'text-font': ['Open Sans Semibold'], visibility: 'none' },
+    layout: { 'text-field': ['get', 'point_count_abbreviated'], 'text-size': 10, 'text-font': ['Open Sans Bold'], visibility: 'none' },
     paint: { 'text-color': '#05262a' },
   },
   {
@@ -77,7 +77,7 @@ export const SEVESO_LAYERS: readonly LayerSpecification[] = [
   },
   {
     id: LYR_SEVESO_LABEL, type: 'symbol', source: SRC_SEVESO, minzoom: 9, filter: ['all', ['!', ['has', 'point_count']], ['==', ['get', 'haut'], true]],
-    layout: { 'text-field': ['get', 'name'], 'text-size': 10, 'text-font': ['Open Sans Semibold'], 'text-offset': [0, 1.1], 'text-anchor': 'top', 'text-optional': true, 'text-max-width': 11, visibility: 'none' },
+    layout: { 'text-field': ['get', 'name'], 'text-size': 10, 'text-font': ['Open Sans Bold'], 'text-offset': [0, 1.1], 'text-anchor': 'top', 'text-optional': true, 'text-max-width': 11, visibility: 'none' },
     paint: { 'text-color': '#e8e8ec', 'text-halo-color': '#05060a', 'text-halo-width': 1.3 },
   },
 ];

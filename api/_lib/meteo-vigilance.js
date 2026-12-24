@@ -279,7 +279,9 @@ export function __resetVigilanceStateForTests() {
  */
 async function readPart(key, label, read) {
   try {
-    const value = await cachedSource(key, { ttlSec: TTL_SEC, staleSec: STALE_SEC, shared: false }, async () => {
+    // Cache partagé (24/12/2026) : gardée en mémoire seulement, la dernière carte était perdue à chaque mise en ligne, et un refus de
+    // Météo-France juste après laissait le site sans vigilance.
+    const value = await cachedSource(key, { ttlSec: TTL_SEC, staleSec: STALE_SEC }, async () => {
       try {
         const parsed = await read();
         failures.delete(key);

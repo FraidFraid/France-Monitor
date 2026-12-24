@@ -2,49 +2,16 @@
  * summarization.ts — The summarization fallback chain for FranceMonitor.
  * 1. Ollama local (mistral:instruct) -> max privacy, local
  * 2. Groq cloud (llama3) -> if Groq key exists and Ollama is down
- * 3. Browser T5 (@huggingface/transformers) -> ultimate local fallback
+ * Sans réponse : pas de résumé, l'article garde son texte. L'IA embarquée dans le navigateur a été retirée le 24/12/2026 (modèle
+ * anglophone lourd, en échec chez les visiteurs).
  */
 
 import { noEmDash } from './typography.ts';
 
-let messageId = 0;
-type SummarizationPending = { resolve: (val: string) => void; reject: (err: Error) => void };
-const pendingRequests = new Map<number, SummarizationPending>();
 const inFlightSummaries = new Map<string, Promise<string | undefined>>();
 
 // TTL de sécurité : si une promesse ne se résout jamais, l'entrée est purgée après 60s.
 const IN_FLIGHT_TTL_MS = 60_000;
-
-// Worker lazy : créé uniquement au premier fallback T5 pour éviter de charger
-// Transformers.js (+ WASM onnxruntime) au boot de l'application.
-let worker: Worker | null = null;
-
-function getWorker(): Worker {
-    if (worker) return worker;
-    worker = new Worker(new URL('./summarization-worker.ts', import.meta.url), { type: 'module' });
-    worker.addEventListener('message', (event) => {
-        const { id, result, error } = event.data;
-        const pending = pendingRequests.get(id);
-        if (!pending) return;
-        pendingRequests.delete(id);
-
-        if (error) {
-            pending.reject(new Error(error));
-        } else {
-            pending.resolve(result);
-        }
-    });
-    return worker;
-}
-
-function summarizeT5(text: string): Promise<string> {
-    const id = messageId++;
-    const promise = new Promise<string>((resolve, reject) => {
-        pendingRequests.set(id, { resolve, reject });
-    });
-    getWorker().postMessage({ id, text });
-    return promise;
-}
 
 const OLLAMA_URL = import.meta.env.VITE_OLLAMA_URL ?? 'http://localhost:11434/api/generate';
 const OLLAMA_MODEL = 'mistral:instruct';
@@ -119,15 +86,8 @@ async function summarizeWithFallbackUncached(text: string): Promise<string | und
             return data.summary;
         }
     } catch (err) {
-        console.warn('[Summarization] Groq proxy error, fallback to T5:', err instanceof Error ? err.message : err);
+        console.warn('[Summarization] Groq proxy error:', err instanceof Error ? err.message : err);
     }
 
-    // 3. Browser T5
-    try {
-        const summary = await summarizeT5(text);
-        return summary;
-    } catch (err) {
-        console.error('[Summarization] T5 Worker failed', err);
-        return undefined;
-    }
+    return undefined;
 }

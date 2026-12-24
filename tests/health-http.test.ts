@@ -54,6 +54,35 @@ describe('lecture stricte', () => {
     stubFetch(() => respond('   '));
     expect((await failure(fetchStrictJson(URL_ODISSE))).kind).toBe('empty');
   });
+  it('connexion refusée : deux nouvelles tentatives au plus ; jamais pour une erreur HTTP, un délai ou un POST', async () => {
+    const refused = () => Object.assign(new TypeError('fetch failed'), { cause: { errors: [{ code: 'ECONNREFUSED' }] } });
+    const once = vi.fn(async () => respond('{"a":1}')).mockRejectedValueOnce(refused());
+    vi.stubGlobal('fetch', once);
+    expect(await fetchStrictJson(URL_ODISSE)).toEqual({ a: 1 });
+    expect(once).toHaveBeenCalledTimes(2);
+    const always = vi.fn(async () => { throw refused(); });
+    vi.stubGlobal('fetch', always);
+    expect(await failure(fetchStrictJson(URL_ODISSE))).toMatchObject({ kind: 'network', message: 'réseau : fetch failed (ECONNREFUSED)' });
+    expect(always).toHaveBeenCalledTimes(3);
+    always.mockClear();
+    await failure(fetchStrictJson(URL_ODISSE, { method: 'POST', body: '{}' }));
+    expect(always).toHaveBeenCalledTimes(1);
+    const http = vi.fn(async () => respond('{}', 503));
+    vi.stubGlobal('fetch', http);
+    await failure(fetchStrictJson(URL_ODISSE));
+    expect(http).toHaveBeenCalledTimes(1);
+  });
+  it('panne de connexion : relancée après une minute, pas cinq', async () => {
+    vi.useFakeTimers();
+    const read = vi.fn(async () => 'ok').mockRejectedValueOnce(new HealthFetchError('réseau : refusé', { kind: 'network' }));
+    const get = () => cachedSource('test:reseau', { ttlSec: 60, shared: false }, read);
+    await expect(get()).rejects.toThrow('refusé');
+    await vi.advanceTimersByTimeAsync(30_000);
+    await expect(get()).rejects.toThrow('refusé');
+    expect(read).toHaveBeenCalledTimes(1);
+    await vi.advanceTimersByTimeAsync(31_000);
+    expect(await get()).toBe('ok');
+  });
   it('délai dépassé et panne réseau : erreur typée', async () => {
     vi.stubGlobal('fetch', vi.fn(async () => { throw new DOMException('trop long', 'TimeoutError'); }));
     expect((await failure(fetchStrictJson(URL_ODISSE, { timeoutMs: 10 }))).kind).toBe('timeout');

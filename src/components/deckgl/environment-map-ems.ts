@@ -43,7 +43,7 @@ export const EMS_LAYERS: readonly LayerSpecification[] = [
   },
   {
     id: LYR_EMS_ZONE_LABEL, type: 'symbol', source: SRC_EMS_ZONES,
-    layout: { 'text-field': ['get', 'label'], 'text-size': 10, 'text-font': ['Open Sans Semibold'], 'symbol-placement': 'point', visibility: 'none' },
+    layout: { 'text-field': ['get', 'label'], 'text-size': 10, 'text-font': ['Open Sans Bold'], 'symbol-placement': 'point', visibility: 'none' },
     paint: { 'text-color': EMS_ZONE_HEX, 'text-halo-color': '#0a0a0f', 'text-halo-width': 1.5 },
   },
 ];

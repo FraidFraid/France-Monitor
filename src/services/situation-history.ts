@@ -120,9 +120,17 @@ export function historySnapshotReady(coverage: ScoreCoverage, sinceLoadMs: numbe
 
 /** Articles de moins de 24 h exigés pour dire « presse lue » : un jour normal en compte 2 000 à 3 000 (la page en charge 1 000). */
 export const MIN_PRESS_ITEMS = 100;
+/**
+ * Articles comptés dans la note (24/12/2026) : ceux que le serveur a classés, les mêmes pour tous. Lus en direct par le navigateur quand
+ * /api/news échoue ou tarde, d'autres flux classés par mots-clés donnaient 84 à un visiteur et 88 aux autres, « 15 sources sur 15 ».
+ */
+export function newsForScore<T extends { direct?: true }>(items: readonly T[]): T[] {
+  return items.filter((i) => !i.direct);
+}
+
 /** Presse lue pour de bon (24/12/2026) : un seul article, ou un vieux cache du navigateur, comptait comme une lecture complète. */
-export function pressRead(items: ReadonlyArray<{ pubDate: Date }>, now: number): boolean {
-  return items.filter((i) => now - new Date(i.pubDate).getTime() < 86_400_000).length >= MIN_PRESS_ITEMS;
+export function pressRead(items: ReadonlyArray<{ pubDate: Date; direct?: true }>, now: number): boolean {
+  return newsForScore(items).filter((i) => now - new Date(i.pubDate).getTime() < 86_400_000).length >= MIN_PRESS_ITEMS;
 }
 
 /** Attente maximale d'une source en retard avant d'afficher la note à l'écran. */

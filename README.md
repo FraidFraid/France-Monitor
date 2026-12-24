@@ -341,7 +341,7 @@ france-monitor/
 | Server | Node HTTP server, Caddy, systemd timers |
 | Storage | Postgres (Neon), VM disk, Upstash Redis |
 | AI, server | Groq (OpenAI-compatible endpoint, replaceable) |
-| AI, client | Ollama (local) → Transformers.js in the browser |
+| AI, client | Ollama (local, development only) |
 | Client persistence | IndexedDB, localStorage |
 | Hosting | Oracle Cloud Always Free VM behind Cloudflare |
 | PWA | Vite Plugin PWA (Workbox) |

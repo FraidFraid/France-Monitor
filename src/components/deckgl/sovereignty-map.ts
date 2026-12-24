@@ -306,7 +306,7 @@ export function sovSourceSpec(): GeoJSONSourceSpecification {
   return { type: 'geojson', data: { type: 'FeatureCollection', features: [] } };
 }
 
-const LABEL_FONT = ['Open Sans Semibold'];
+const LABEL_FONT = ['Open Sans Bold'];
 
 /** Couches nouvelles, toutes masquées jusqu'à setLayerVisibility ; ajoutées au-dessus des câbles. */
 export const SOV_LAYERS: readonly LayerSpecification[] = [

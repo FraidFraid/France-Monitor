@@ -86,9 +86,8 @@ import { connectAis, isAisRequested } from './services/ais-connection.ts';
 import { detectAisAnomalies } from './services/ais-anomalies.ts';
 import { ALL_FEEDS } from './config/feeds.ts';
 import { VIEW_PRESETS } from './config/geo.ts';
-import { fetchAllFeeds, fetchFromIngestApi } from './services/rss.ts';
+import { INGEST_RETRY_MS, fetchAllFeeds, fetchFromIngestApi } from './services/rss.ts';
 import { classifyByKeywords } from './services/classifier.ts';
-import { classifyWithAI } from './services/ai-classifier.ts';
 import { summarizeWithFallback } from './services/summarization.ts';
 import { geocodeNewsItem } from './services/geocoder.ts';
 import { fetchEcowatt } from './services/ecowatt.ts';
@@ -278,7 +277,7 @@ import type { AnticipationController } from './components/anticipation/anticipat
 import { resolvedSituationsFromHistory } from './services/situation-brief.ts';
 import type { SituationHistoryPanel } from './components/SituationHistoryPanel.ts';
 import { scoreHabit, type ScoreRecord } from './services/score-context.ts';
-import { getHistory, isRecorderPage, pushHistorySnapshot, pressRead, scoreCoverageOf, scoreReady } from './services/situation-history.ts';
+import { getHistory, isRecorderPage, newsForScore, pushHistorySnapshot, pressRead, scoreCoverageOf, scoreReady } from './services/situation-history.ts';
 import type { AlertMonitor } from './components/AlertMonitor.ts';
 import { UpdateNotification } from './components/UpdateNotification.ts';
 import type { NuclearState, NuclearUnavailability, InfrastructurePoint, ScoreCoverage } from './types/index.ts';
@@ -349,7 +348,6 @@ const MAX_NEWS_ITEMS = 500;
 const GEOCODE_BATCH_DELAY_MS = 50;
 const SUMMARIZE_BATCH_DELAY_MS = 50;
 // AI classification fallback: items processed in parallel batches of this size.
-const AI_CLASSIFY_BATCH_SIZE = 5;
 
 /** Interval pausable quand l'onglet est caché (visibilitychange). */
 interface PausableTimer {
@@ -7435,6 +7433,10 @@ export class App {
       this.statusPanel?.updateSource('RSS PQR', { status: 'loading', lastUpdate: null });
       const requestId = ++this.rssRequestSeq;
       const rawItems = await fetchAllFeeds(ALL_FEEDS);
+      // Flux directs (serveur muet ou lent) : les articles s'affichent, la note attend ceux du serveur, redemandés vite.
+      if (rawItems.length === 0 || rawItems.some((i) => i.direct)) {
+        window.setTimeout(() => { if (!document.hidden && requestId === this.rssRequestSeq) void this.fetchAndProcessRSS(); }, INGEST_RETRY_MS);
+      }
       console.log(`[RSS] Fetched ${rawItems.length} raw items`);
 
       if (rawItems.length === 0) {
@@ -7486,13 +7488,11 @@ export class App {
   // ─── Background AI & Geocoding ─────────────────────────────────────────────
 
   private async augmentItemsInBackground(items: NewsItem[], requestId: number): Promise<void> {
-    // Run AI classification and geocoding in PARALLEL — geocoding must NOT wait for AI model to load
-    // Résumés à part : ils attendent la fin du démarrage, le classement et les lieux n'ont pas à les attendre.
+    // Le classement vient du serveur, le même pour tous (24/12/2026) : un petit modèle anglophone chargé dans le navigateur (100 Mo)
+    // donnait une gravité aux articles sans classement, chez certains visiteurs seulement, et pouvait changer leur note.
+    // Résumés à part : ils attendent la fin du démarrage, les lieux n'ont pas à les attendre.
     const summarized = this.runSummarization(items, requestId);
-    await Promise.all([
-      this.runAIClassification(items, requestId),
-      this.runGeocoding(items, requestId),
-    ]);
+    await this.runGeocoding(items, requestId);
     if (!this.applyAugmentedAndCache(items, requestId)) return;
     console.log(`[RSS] Pipeline stage 2 (background) complete: AI & Geocoding.`);
 
@@ -7513,33 +7513,6 @@ export class App {
   private publishAugmentedItemsIfCurrent(items: NewsItem[], requestId: number): void {
     if (requestId !== this.rssRequestSeq) return;
     this.applyNewsItems(items);
-  }
-
-  /** Classify items that have no threat yet via AI (slower — model load takes time) */
-  private async runAIClassification(items: NewsItem[], requestId: number): Promise<void> {
-    try {
-      let updated = false;
-      const itemsToAI = items.filter(it => !it.threat);
-      for (let i = 0; i < itemsToAI.length; i += AI_CLASSIFY_BATCH_SIZE) {
-        // Abort if a newer RSS request superseded this one
-        if (requestId !== this.rssRequestSeq) return;
-        const batch = itemsToAI.slice(i, i + AI_CLASSIFY_BATCH_SIZE);
-        await Promise.all(
-          batch.map(async (item) => {
-            const aiFallback = await classifyWithAI(item.title, item.summary);
-            if (aiFallback) {
-              item.threat = aiFallback;
-              updated = true;
-            }
-          }),
-        );
-      }
-      if (updated) {
-        this.publishAugmentedItemsIfCurrent(items, requestId);
-      }
-    } catch (err) {
-      console.error('[RSS] AI classification failed:', err);
-    }
   }
 
   /** Geocode items without coordinates, batched and throttled */
@@ -9116,7 +9089,7 @@ export class App {
     const sov = this.sovereigntyInputs();
     const raw: FranceRawData = {
       unread:               new Set(this.shownCoverage(env).missing),
-      newsItems:            this.newsItems,
+      newsItems:            newsForScore(this.newsItems),
       isnrData:             this.currentISNRData,
       eventPressure:        this.currentEventPressure,
       ...env,
@@ -9319,7 +9292,7 @@ export class App {
     const sov = this.sovereigntyInputs();
     return scoreCoverageOf({
       presse: pressRead(this.newsItems, Date.now()),
-      isnr: this.currentISNRData !== null,
+      isnr: this.currentISNRData !== null && pressRead(this.newsItems, Date.now()),
       ecowatt: this.currentEcowattResponse !== null,
       vigilance: env.environmentAvailable.vigilance,
       crues: env.environmentAvailable.floods,
@@ -9342,7 +9315,9 @@ export class App {
   private shownCoverage(env: EnvironmentInputs): ScoreCoverage {
     const base = this.scoreCoverage(env);
     const cables = this.sovereigntyInputs().sovereigntyAvailable.cables;
-    return { read: base.read + (cables ? 1 : 0), total: base.total + 1, missing: cables ? base.missing : [...base.missing, 'cables'] };
+    // Étendue des manifestations et des violences : elle peut plafonner la note un jour de crise ; muette, le plafond disparaissait en silence.
+    const missing = [...(this.currentEventPressure === null ? ['mobilisations'] : []), ...(cables ? [] : ['cables'])];
+    return { read: base.read + 2 - missing.length, total: base.total + 2, missing: [...base.missing, ...missing] };
   }
 
   private refreshFranceIntelPanel(): void {
@@ -9944,7 +9919,7 @@ export class App {
   private updateISNR(): void {
     const env = this.environmentInputs();
     this.currentISNRData = computeISNR(
-      this.newsItems,
+      newsForScore(this.newsItems),
       env.meteoAlerts,
       env.floodSegments,
       this.currentEcowattResponse,

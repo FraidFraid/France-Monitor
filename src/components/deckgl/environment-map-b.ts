@@ -221,7 +221,7 @@ export const ENV_B_POINT_LAYERS: readonly LayerSpecification[] = [
   },
   {
     id: LYR_QUAKE_LABEL, type: 'symbol', source: SRC_QUAKES,
-    layout: { 'text-field': ['get', 'label'], 'text-size': 11, 'text-offset': [0, 1.3], 'text-anchor': 'top', 'text-font': ['Open Sans Semibold'], visibility: 'none' },
+    layout: { 'text-field': ['get', 'label'], 'text-size': 11, 'text-offset': [0, 1.3], 'text-anchor': 'top', 'text-font': ['Open Sans Bold'], visibility: 'none' },
     paint: { 'text-color': '#ffffff', 'text-halo-color': '#0a0a0f', 'text-halo-width': 2 },
   },
   {

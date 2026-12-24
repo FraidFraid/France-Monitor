@@ -191,14 +191,10 @@ export default defineConfig(({ mode }) => {
           cleanupOutdatedCaches: true,
           clientsClaim: true,
           globPatterns: ['**/*.{js,css,html,ico,png,svg,json,geojson}'],
-          // Exclure les workers AI (~800 KB chacun) et les chunks lourds du precache.
+          // Exclure les chunks lourds du precache.
           // Ils sont chargés à la demande et mis en cache via runtimeCaching.
           globIgnores: [
-            '**/ai-worker-*.js',
-            '**/summarization-worker-*.js',
             '**/maplibre-*.js',
-            '**/onnxruntime-*.js',
-            '**/transformers-*.js',
             'version.json',
             // Images de la landing : jamais nécessaires au démarrage du
             // tableau de bord, mises en cache à la demande via le
@@ -293,7 +289,7 @@ export default defineConfig(({ mode }) => {
             {
               urlPattern: ({ url }) =>
                 url.origin === self.location.origin &&
-                /^\/assets\/(?:maplibre|onnxruntime|transformers|ai-worker|summarization-worker)-.*\.(?:js|css)$/.test(url.pathname),
+                /^\/assets\/(?:maplibre)-.*\.(?:js|css)$/.test(url.pathname),
               handler: 'CacheFirst',
               options: {
                 cacheName: 'lazy-assets',
@@ -361,8 +357,6 @@ export default defineConfig(({ mode }) => {
             // Le module relais motion-lib.ts va dans le même lot : laissé seul, il est fusionné dans le lot d'entrée,
             // qui importe alors Motion dès le premier affichage.
             if (/node_modules\/(motion|motion-dom|motion-utils|framer-motion)\//.test(id) || id.endsWith('src/utils/motion-lib.ts')) return 'motion';
-            if (id.includes('@huggingface/transformers')) return 'transformers';
-            if (id.includes('onnxruntime-web')) return 'onnxruntime';
             // Deck.gl ecosystem — ~750 KB, cached independently from app code.
             // Covered by the SW CacheFirst rule on lazy-assets.
             if (

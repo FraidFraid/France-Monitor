@@ -552,7 +552,7 @@ export const TRAFFIC_LAYERS: readonly LayerSpecification[] = [
   },
   {
     id: LYR_AIR_EMERGENCY_LABEL, type: 'symbol', source: SRC_AIR_EMERGENCIES,
-    layout: { 'text-field': ['get', 'label'], 'text-size': 11, 'text-offset': [0, 1.4], 'text-anchor': 'top', 'text-font': ['Open Sans Semibold'], visibility: 'none' },
+    layout: { 'text-field': ['get', 'label'], 'text-size': 11, 'text-offset': [0, 1.4], 'text-anchor': 'top', 'text-font': ['Open Sans Bold'], visibility: 'none' },
     paint: { 'text-color': '#ffffff', 'text-halo-color': '#0a0a0f', 'text-halo-width': 2 },
   },
   {

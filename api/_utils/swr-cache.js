@@ -80,6 +80,9 @@ function rememberFailure(key, memo) {
 /** @type {Map<string, Promise<unknown>>} */
 const inflight = new Map();
 
+/** Mémoire de panne la plus longue pour une connexion refusée ou coupée (erreur `kind: 'network'`). */
+const NETWORK_MEMO_SEC = 60;
+
 /** Échecs mémorisés par clé : erreur du producer et instant jusqu'auquel elle est renvoyée sans relance. */
 /** @type {Map<string, { error: unknown, until: number }>} */
 const failures = new Map();
@@ -102,7 +105,10 @@ function withFailureMemo(key, negativeTtlSec, producer) {
       failures.delete(key);
       return value;
     } catch (error) {
-      rememberFailure(key, { error, until: Date.now() + negativeTtlSec * 1000 });
+      // Panne de connexion : relancée après une minute au plus. Un hôte qui refuse la connexion ne nous bloque pas, il est indisponible
+      // un instant ; attendre 5 minutes privait le site de vigilance météo (24/12/2026).
+      const seconds = /** @type {{ kind?: string }} */ (error)?.kind === 'network' ? Math.min(negativeTtlSec, NETWORK_MEMO_SEC) : negativeTtlSec;
+      rememberFailure(key, { error, until: Date.now() + seconds * 1000 });
       throw error;
     }
   };

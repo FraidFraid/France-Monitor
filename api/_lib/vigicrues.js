@@ -237,7 +237,7 @@ export async function loadFloods(now = Date.now(), { hubeauWaitMs = HUBEAU_WAIT_
   const errors = [];
   let info = null;
   try {
-    info = await withDeadline(() => cachedSource('env:vigicrues:info', { ttlSec: INFO_TTL_SEC, staleSec: 172_800, shared: false }, () => tracked('env:vigicrues:info', async () => ({
+    info = await withDeadline(() => cachedSource('env:vigicrues:info', { ttlSec: INFO_TTL_SEC, staleSec: 172_800 }, () => tracked('env:vigicrues:info', async () => ({
       readAt: new Date(now).toISOString(),
       ...parseInfoVigiCru(await fetchStrictJson(INFOVIGICRU_URL, { timeoutMs: 20_000 })),
     }))), remaining());

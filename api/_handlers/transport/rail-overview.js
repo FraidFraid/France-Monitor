@@ -12,7 +12,7 @@ export async function loadRailOverview(now = Date.now()) {
   const empty = { updatedAt: null, longDistance: { active: 0, delayed15: 0 }, axes: [], regions: [], topDelays: [], trains: [] };
   if (!auth) return { ...empty, errors: ['SNCF : clé absente (SNCF_API_KEY)'] };
   try {
-    return await cachedSource('traffic:sncf:overview', { ttlSec: 300, staleSec: 3600, shared: false }, async () => {
+    return await cachedSource('traffic:sncf:overview', { ttlSec: 300, staleSec: 3600 }, async () => {
       const { disruptions, at, total } = await fetchDisruptions(now, auth);
       const { stops, failures, skipped } = await readCancelledTripStops(disruptions, auth, now);
       const errors = [];

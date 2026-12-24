@@ -93,7 +93,7 @@ const COVERAGE_LABELS: Readonly<Record<string, readonly [string, string]>> = {
   vigilance: ['vigilance météo', 'weather warnings'], crues: ['crues', 'floods'], feux: ['feux', 'fires'],
   trains: ['trains', 'trains'], routes: ['routes', 'roads'], telecom: ['télécoms', 'telecoms'], cyber: ['cyber', 'cyber'],
   militaire: ['vols militaires', 'military flights'], finance: ['finance', 'finance'], carburants: ['carburants', 'fuel'],
-  petrole: ['pétrole', 'oil'], cables: ['navires près des câbles sous-marins', 'ships near subsea cables'],
+  petrole: ['pétrole', 'oil'], mobilisations: ['manifestations et violences', 'protests and violence'], cables: ['navires près des câbles sous-marins', 'ships near subsea cables'],
 };
 
 /**

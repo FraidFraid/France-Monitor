@@ -76,6 +76,8 @@ export interface NewsItem {
   scoredBy?: 'keywords' | 'groq' | 'jev' | 'llm';  // moteur ayant produit category/severity/confidence
   /** Événement consolidé de rattachement (serveur, spec 2026-10-14) ; absent en repli flux directs. */
   eventId?: number;
+  /** Lu dans le flux du média par le navigateur, faute de réponse du serveur : affiché, jamais compté dans la note (24/12/2026). */
+  direct?: true;
 }
 
 // ═══ Time & Filters ═══
