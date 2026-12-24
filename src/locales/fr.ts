@@ -2,7 +2,7 @@ const fr = {
   app: {
     loadingMap: 'Chargement de la carte…',
     infoPagesAria: 'Pages d’information France Monitor',
-    openModules: 'Voir les modules',
+    openModules: 'Historique et actualités',
     backToMap: 'Revenir à la carte',
     live: 'En direct',
     languageSwitcher: 'Sélecteur de langue',

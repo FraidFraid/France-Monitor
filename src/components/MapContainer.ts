@@ -1,5 +1,5 @@
 /**
- * MapContainer.ts — Wrapper qui choisit DeckGLMap (desktop) ou Map (mobile).
+ * MapContainer.ts — choisit DeckGLMap (vraie carte, téléphones compris) ou Map (secours sans WebGL).
  * Expose toutes les méthodes de calques unifié.
  */
 
@@ -31,22 +31,23 @@ import type { FluxFeature } from '../services/flux-pietons.ts';
 import type { FluxInstant, FluxOtherEvent } from './deckgl/flux-pietons-map.ts';
 import type { UrgencesSyndrome } from './layer-panel/health-format.ts';
 
-/** Detect if the device is mobile (no WebGL or small screen) */
-function isMobileDevice(): boolean {
-  if (window.innerWidth < 768) return true;
+/**
+ * Carte de secours (dessin fixe, sans zoom ni couches) : seulement si l'appareil ne sait pas afficher la vraie carte. Jusqu'au
+ * 24/12/2026 tout écran de moins de 768 px la recevait : aucun téléphone n'avait ni zoom, ni couches, ni navires.
+ */
+export function needsFallbackMap(): boolean {
   try {
     const canvas = document.createElement('canvas');
     const gl = canvas.getContext('webgl2') || canvas.getContext('webgl');
     if (!gl) return true;
+    // Le contexte d'essai est rendu : un téléphone n'en accorde que quelques-uns.
+    gl.getExtension('WEBGL_lose_context')?.loseContext();
   } catch {
     return true;
   }
-  if ('maxTouchPoints' in navigator && navigator.maxTouchPoints > 0) {
-    // @ts-expect-error -- deviceMemory is not in all browsers
-    const memory = navigator.deviceMemory;
-    if (typeof memory === 'number' && memory < 4) return true;
-  }
-  return false;
+  // @ts-expect-error -- deviceMemory n'existe pas dans tous les navigateurs
+  const memory: unknown = navigator.deviceMemory;
+  return navigator.maxTouchPoints > 0 && typeof memory === 'number' && memory < 3;
 }
 
 export class MapContainer {
@@ -88,7 +89,7 @@ export class MapContainer {
 
   constructor(container: HTMLElement) {
     this.container = container;
-    this.isMobile = isMobileDevice();
+    this.isMobile = needsFallbackMap();
   }
 
   async init(): Promise<void> {
@@ -100,7 +101,7 @@ export class MapContainer {
       if (this.onItemClick) this.svgMap.setOnItemClick(this.onItemClick);
       if (this.onItemHover) this.svgMap.setOnItemHover(this.onItemHover);
       await this.svgMap.init();
-      console.log('[MapContainer] Mobile map (D3/SVG) initialized');
+      console.log('[MapContainer] Carte de secours (D3/SVG) prête');
       return;
     }
 
@@ -138,7 +139,7 @@ export class MapContainer {
     // Pastilles Énergie allumées avant que la carte soit prête.
     if (this.energyFocusKeys.length > 0) this.deckMap.setEnergyFocus(this.energyFocusKeys);
     this.deckMap.setEchoTopsOverlay(this.radar2dManifest, this.echoTopsEnabled);
-    console.log('[MapContainer] Desktop map (MapLibre) initialized');
+    console.log('[MapContainer] Carte MapLibre prête');
   }
 
   /**
@@ -147,6 +148,7 @@ export class MapContainer {
    */
   resize(): void {
     this.svgMap?.resize();
+    this.deckMap?.shown();
   }
 
   // ─── News ───

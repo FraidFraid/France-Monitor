@@ -841,6 +841,8 @@ export class DeckGLMap {
     this.map.addControl(new FranceFitControl(this), 'bottom-right');
     // Cadrage « France » accroché : suivi de la taille de la carte ; tout déplacement ou zoom à la main le décroche.
     this.map.on('movestart', (e: { originalEvent?: unknown }) => { if (e.originalEvent) this.franceFitSticky = false; });
+    // Téléphone : la carte naît dans un onglet masqué ; la France est cadrée quand elle s'affiche.
+    if (window.innerWidth < 700) this.franceFitSticky = true;
     if (typeof ResizeObserver !== 'undefined') {
       this.franceFitObserver = new ResizeObserver(() => this.refitFrance());
       this.franceFitObserver.observe(this.container);
@@ -2186,6 +2188,7 @@ export class DeckGLMap {
       id: LYR_METRO_LOAD_LABEL,
       type: 'symbol',
       source: SRC_METRO_LOAD,
+      minzoom: 4.6, // France entière sur un téléphone (≈ 3,8) : les noms se recouvraient tous
       layout: {
         'text-field': ['concat', ['get', 'name'], '\n', ['get', 'mwLabel']],
         // Juste sous le bord du cercle proportionnel, quelle que soit sa taille.
@@ -5020,8 +5023,15 @@ export class DeckGLMap {
     return [b.getWest(), b.getSouth(), b.getEast(), b.getNorth()];
   }
 
+  /** Onglet « Carte » du téléphone affiché : taille reprise tout de suite, avant un éventuel déplacement demandé par l'appelant. */
+  shown(): void {
+    this.map?.resize();
+    this.refitFrance();
+  }
+
   flyTo(longitude: number, latitude: number, zoom = 10): void {
     if (!this.map) return;
+    this.franceFitSticky = false; // un lieu demandé ne doit pas être recouvert par un recadrage
 
     // Calculer la distance pour ajuster la durée
     const currentCenter = this.map.getCenter();
@@ -5094,6 +5104,7 @@ export class DeckGLMap {
     const check = (): void => {
       if (!this.franceFitSticky || !this.map) return;
       const r = this.container.getBoundingClientRect();
+      if (r.width === 0 || r.height === 0) return; // onglet masqué
       const padding = this.franceFitPadding(r);
       const key = `${Math.round(r.width)}x${Math.round(r.height)}|${padding.top},${padding.right},${padding.bottom},${padding.left}`;
       if (key !== this.franceFitLast) this.fitFrance(false);

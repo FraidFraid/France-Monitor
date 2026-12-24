@@ -6,8 +6,8 @@ import type { SituationType } from '../types/index.ts';
 import type { LayerPresetId } from '../config/layer-presets.ts';
 
 export type ThemeId = LayerPresetId;
-/** Thèmes à éléments « À traiter » et à voyant ; l'Anticipation (04/11/2026) n'en a pas : ses scénarios vivent dans sa salle. */
-export type SpecificThemeId = Exclude<ThemeId, 'general' | 'anticipation'>;
+/** Thèmes à éléments « À traiter » et à voyant ; l'Anticipation (04/11/2026) et la Finance (24/12/2026) n'en ont pas : elles ont leur propre page. */
+export type SpecificThemeId = Exclude<ThemeId, 'general' | 'finance' | 'anticipation'>;
 type Lang = 'fr' | 'en';
 
 interface ThemeDef {
@@ -24,6 +24,7 @@ export const THEMES: ReadonlyArray<ThemeDef> = [
   { id: 'health', fr: 'Santé', en: 'Health' },
   { id: 'environment', fr: 'Environnement', en: 'Environment' },
   { id: 'transport', fr: 'Transports', en: 'Transport' },
+  { id: 'finance', fr: 'Finance', en: 'Finance' },
   { id: 'anticipation', fr: 'Anticipation', en: 'Anticipation' },
 ];
 

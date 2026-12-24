@@ -394,6 +394,33 @@ describe('PosteSituation', () => {
     expect(document.activeElement instanceof HTMLElement && document.activeElement.classList.contains('wl-title')).toBe(true);
   });
 
+  it('Finance : page à part, aucun onglet du bas actif ; ouvrir un élément ou un onglet ramène à la Vue générale (24/12/2026)', () => {
+    const { roots, cb, poste } = setup(390);
+    const finance = (): void => roots.themes.querySelector<HTMLButtonElement>('[data-theme="finance"]')?.click();
+    finance();
+    expect(cb.onThemeChange).toHaveBeenLastCalledWith('finance');
+    expect(roots.app.dataset.v2Theme).toBe('finance');
+    expect(roots.app.dataset.v2Fiche).toBe('default');
+    expect(roots.tabs.querySelector('.v2-tab.is-on')).toBeNull();
+    roots.tabs.querySelector<HTMLButtonElement>('[data-tab="map"]')?.click();
+    expect(roots.app.dataset.v2Theme).toBe('general');
+    expect(roots.app.dataset.v2Tab).toBe('map');
+    finance();
+    poste.select('situation:energy-stress');
+    expect(roots.app.dataset.v2Theme).toBe('general');
+    expect(roots.app.dataset.v2Fiche).toBe('open');
+  });
+
+  it('mobile, onglet Carte : un thème filtre la carte sans la recouvrir ; second appui, sa fiche (24/12/2026)', () => {
+    const { roots } = setup(390);
+    roots.tabs.querySelector<HTMLButtonElement>('[data-tab="map"]')?.click();
+    const energy = (): void => roots.themes.querySelector<HTMLButtonElement>('[data-theme="energy"]')?.click();
+    energy();
+    expect(roots.app.dataset.v2Fiche).toBe('default');
+    energy();
+    expect(roots.app.dataset.v2Fiche).toBe('open');
+  });
+
   it('mobile : passer sur l’onglet Carte redimensionne la carte, une fois par passage (relecture finale m7)', () => {
     const { roots, cb, poste } = setup(390);
     const tab = (id: string): HTMLButtonElement | null => roots.tabs.querySelector<HTMLButtonElement>(`[data-tab="${id}"]`);

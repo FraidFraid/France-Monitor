@@ -56,6 +56,7 @@ function findTheme(root: ParentNode, id: string): HTMLElement | null {
 export class ThemeBar {
   private readonly root: HTMLElement;
   private lastHtml = '';
+  private lastSelected: ThemeId | null = null;
   private onSelect: ((theme: ThemeId) => void) | null = null;
   private onSelectFrance: (() => void) | null = null;
 
@@ -96,8 +97,20 @@ export class ThemeBar {
     const inside = active instanceof HTMLElement && this.root.contains(active);
     const focused = inside ? active.dataset.theme : undefined;
     const franceFocused = inside && active.hasAttribute('data-france');
+    const scroll = this.root.querySelector<HTMLElement>('.tb-list')?.scrollLeft ?? 0;
     this.root.innerHTML = html;
     this.lastHtml = html;
+    // La barre défile sur les petits écrans : sa position survit au rendu, et le thème qu'on vient de choisir vient à l'écran.
+    const list = this.root.querySelector<HTMLElement>('.tb-list');
+    if (list) {
+      list.scrollLeft = scroll;
+      const on = list.querySelector<HTMLElement>('.tb-theme.is-on');
+      if (on && this.lastSelected !== null && this.lastSelected !== model.selected) {
+        const delta = on.getBoundingClientRect().left - list.getBoundingClientRect().left;
+        list.scrollLeft = scroll + delta - (list.clientWidth - on.offsetWidth) / 2;
+      }
+    }
+    this.lastSelected = model.selected;
     if (franceFocused) this.root.querySelector<HTMLElement>('[data-france]')?.focus({ preventScroll: true });
     else if (focused) findTheme(this.root, focused)?.focus({ preventScroll: true });
   }

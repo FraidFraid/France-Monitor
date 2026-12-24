@@ -100,7 +100,7 @@ const PENDING_CURVE = '<span class="fin-row__pending">en constitution</span>';
 
 /** Ce que mesure le bloc (26/10/2026) : sans elle, les sigles (CISS, €STR, OAT) ne disaient rien. */
 const FIN_INTRO = '<p class="fin-table__intro">Tensions sur les marchés : stress mesuré par la BCE (CISS, 0 calme, 1 crise), '
-  + 'écart de taux France-Allemagne, taux de la BCE, euro et CAC 40. Survoler une ligne pour le détail.</p>';
+  + 'écart de taux France-Allemagne, taux de la BCE, euro et CAC 40.<span class="fin-hover-hint"> Survoler une ligne pour le détail.</span></p>';
 
 function spreadRow(sp: OatBundSpread | undefined, official: string | null): FinTableRow {
   const base = { id: 'spread', name: 'Écart OAT-Bund' };

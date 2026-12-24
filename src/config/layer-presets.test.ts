@@ -26,7 +26,7 @@ const GROUP_KEYS = new Set([
 
 describe('layer-presets', () => {
   it('expose exactement 8 vues nommées, dans l’ordre de la barre des thèmes (Anticipation en dernier, 04/11/2026)', () => {
-    assert.deepEqual(LAYER_PRESETS.map((p) => p.id), ['general', 'energy', 'security', 'outages', 'health', 'environment', 'transport', 'anticipation']);
+    assert.deepEqual(LAYER_PRESETS.map((p) => p.id), ['general', 'energy', 'security', 'outages', 'health', 'environment', 'transport', 'finance', 'anticipation']);
   });
 
   it('« Pannes » : vue transversale des quatre couches Pannes, qui restent dans Sécurité et Énergie (21/10/2026)', () => {
@@ -57,7 +57,7 @@ describe('layer-presets', () => {
 
   it('une vue thématique coche toutes les couches de son thème, sauf les actualités brutes (décision du 12/10/2026)', () => {
     for (const preset of LAYER_PRESETS) {
-      if (preset.id === 'general' || preset.id === 'outages' || preset.id === 'anticipation') continue;
+      if (preset.id === 'general' || preset.id === 'outages' || preset.id === 'finance' || preset.id === 'anticipation') continue;
       assert.deepEqual([...preset.layers].sort(), THEME_LAYERS[preset.id].filter((key) => key !== 'news').sort(), preset.id);
     }
   });

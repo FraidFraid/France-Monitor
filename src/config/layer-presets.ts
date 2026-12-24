@@ -17,7 +17,7 @@ import { OUTAGES_LAYER_KEYS } from './outages-sources.ts';
 import type { MapLayers } from '../types/index.ts';
 import type { IconName } from '../components/shared/icons.ts';
 
-export type LayerPresetId = 'general' | 'energy' | 'security' | 'outages' | 'health' | 'environment' | 'transport' | 'anticipation';
+export type LayerPresetId = 'general' | 'energy' | 'security' | 'outages' | 'health' | 'environment' | 'transport' | 'finance' | 'anticipation';
 
 export interface LayerPreset {
   id: LayerPresetId;
@@ -84,7 +84,7 @@ export const ALL_PRESETABLE_LAYER_KEYS: ReadonlyArray<keyof MapLayers> = [
  * exactement un thème (vérifié par test). La vue d'un thème les coche toutes, sauf `news`.
  */
 /** Partition des couches par thème. « Pannes » n'y figure pas : c'est une vue transversale (ses couches restent à Sécurité et Énergie). */
-export const THEME_LAYERS: Readonly<Record<Exclude<LayerPresetId, 'general' | 'outages' | 'anticipation'>, ReadonlyArray<keyof MapLayers>>> = {
+export const THEME_LAYERS: Readonly<Record<Exclude<LayerPresetId, 'general' | 'outages' | 'finance' | 'anticipation'>, ReadonlyArray<keyof MapLayers>>> = {
   energy: ['powerGrid', 'nuclearFleet', 'gasNetwork', 'oilNetwork', 'outagesElec', 'hydroBackbone', 'windMonitor', 'dromEnergy', 'metroLoad'],
   security: ['military', 'cyber', 'outagesTelecom', 'outagesInternet', 'outagesCloud', 'subseaCables', 'protests', 'pedestrianFlows', 'crime', 'news', 'stability'],
   health: ['health', 'healthOscour', 'hospitals', 'healthApl'],
@@ -158,6 +158,15 @@ export const LAYER_PRESETS: ReadonlyArray<LayerPreset> = [
     events: false,
   },
   {
+    // Finance (24/12/2026) : page à part (stabilité financière, matières premières), auparavant cachée sous la carte ; aucune couche.
+    id: 'finance',
+    label: 'Finance',
+    icon: 'trending-up',
+    description: 'Tensions sur les marchés, taux, euro et cours des matières premières.',
+    layers: [],
+    events: false,
+  },
+  {
     // Anticipation (04/11/2026) : salle montée sur la carte, sans couche propre ; elle colore les départements de ses scénarios.
     id: 'anticipation',
     label: 'Anticipation',
@@ -203,7 +212,7 @@ export function themeLayers(uiV2: boolean, id: LayerPresetId): Partial<MapLayers
   const layers = layersForPreset(id);
   if (!uiV2) return layers;
   // Anticipation (04/11/2026) : sa salle tient la colonne de droite (fiche du scénario), pas d'En bref.
-  return { ...layers, events: LAYER_PRESETS.find((p) => p.id === id)?.events ?? false, brief: id !== 'environment' && id !== 'anticipation' };
+  return { ...layers, events: LAYER_PRESETS.find((p) => p.id === id)?.events ?? false, brief: id !== 'environment' && id !== 'finance' && id !== 'anticipation' };
 }
 
 /**

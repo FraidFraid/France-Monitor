@@ -8671,3 +8671,81 @@ a.fiche-source, button.fiche-source { color: var(--text-accent); }
 /* Fiche webcam : les attributions sont longues, le libellé garde sa colonne et la valeur passe à la ligne (24/12/2026). */
 #app .webcams-panel-modal .fmk .fmk-kv { grid-template-columns: auto minmax(0, 1fr); }
 #app .webcams-panel-modal .fmk .fmk-kv-v { text-align: right; overflow-wrap: anywhere; }
+
+/* ═══ Onglet Finance (24/12/2026) : page à part, à la place de la liste, de la carte et de la fiche ═══ */
+.fm-finance { display: none; }
+#app.ui-v2[data-v2-theme="finance"] .main-container > :not(.fm-finance):not(.right-sidebar) { display: none !important; }
+#app.ui-v2[data-v2-theme="finance"] .fm-finance {
+  display: block; flex: 1 1 auto; min-width: 0; min-height: 0; overflow-y: auto; padding: 20px 24px 32px; background: var(--bg-primary);
+}
+.fm-finance > * { max-width: 1240px; margin-inline: auto; }
+.fm-finance__head { margin-bottom: 14px; }
+.fm-finance__head h2 { margin: 0; font-size: 20px; font-weight: 700; color: var(--text-primary); }
+.fm-finance__head p { margin: 4px 0 0; font-size: 13px; color: var(--text-secondary); }
+.fm-finance .under-map-market-band { height: auto; }
+/* L'un sous l'autre, un bloc prend la hauteur de son contenu : la base de 260 px (prévue en largeur) laissait un grand vide dessous. */
+@media (max-width: 768px) {
+  .fm-finance .under-map-market-band { flex-wrap: nowrap; }
+  .fm-finance .under-map-market-band__col { flex: none; }
+}
+/* Sous la carte ne restent que l'historique et le fil : toute la largeur. */
+#app.ui-v2 .under-map-grid { grid-template-columns: minmax(0, 1fr); }
+/* Aucune couche ni région à choisir sur cette page. */
+#app.ui-v2[data-v2-theme="finance"] .fm-v2-tools { display: none; }
+@media (hover: none) { .fin-hover-hint { display: none; } }
+/* Neuf thèmes : sans leurs pictogrammes, la barre tient entière sur un écran d'ordinateur courant (« Anticipation » était coupé). */
+@media (min-width: 1101px) and (max-width: 1700px) {
+  #app.ui-v2 .tb-theme .fm-icon { display: none; }
+  #app.ui-v2 .fm-v2-tools .region-preset-select { max-width: 8.5rem; }
+}
+@media (min-width: 1101px) and (max-width: 1450px) { #app.ui-v2 .tb-theme { padding-inline: 7px; gap: 5px; } }
+
+/* ═══ Téléphone (24/12/2026) : en-tête sur deux lignes, thèmes lisibles, outils de carte dans l'onglet Carte ═══ */
+@media (max-width: 699px) {
+  #app.ui-v2 .right-sidebar-mobile-toggle { display: none; } /* Gouvernement est dans le menu « ⋯ » */
+  #app.ui-v2 .header { row-gap: 6px; padding: 8px 10px; }
+  #app.ui-v2 .header-title { order: 0; }
+  #app.ui-v2 .header-status { order: 1; margin-left: auto; width: auto; flex: none; gap: 6px; }
+  #app.ui-v2 .header .fm-v2-status { order: 2; flex: 1 0 100%; }
+  #app.ui-v2 .fm-v2-bar { flex-wrap: wrap; padding: 6px 0; gap: 6px; }
+  #app.ui-v2 .fm-v2-themes { flex: 1 0 100%; }
+  #app.ui-v2 .tb-list { padding: 0 10px; -webkit-overflow-scrolling: touch; }
+  #app.ui-v2 .tb-sep { display: none; }
+  #app.ui-v2 .tb-france, #app.ui-v2 .tb-theme { min-height: 36px; font-size: 13px; }
+  #app.ui-v2 .fm-v2-tools { display: none; flex: 1 0 100%; padding: 0 10px; justify-content: space-between; }
+  #app.ui-v2[data-v2-tab="map"]:not([data-v2-theme="finance"]) .fm-v2-tools { display: flex; }
+  #app.ui-v2 .fm-v2-tools .region-preset-select { max-width: none; min-height: 36px; }
+  #app.ui-v2 .header-sidebar-toggle { min-height: 36px; }
+  #app.ui-v2 .header-sidebar-toggle__label { display: inline; }
+  #app.ui-v2 .header-language-toggle__btn, #app.ui-v2 .header-overflow-trigger { min-height: 32px; min-width: 36px; }
+  /* Couches : feuille au-dessus de la carte, jusqu'aux onglets (avant : une demi-page coupée au milieu des boutons). */
+  #app.ui-v2 .sidebar { display: none; }
+  #app.ui-v2[data-v2-tab="map"]:not(.sidebar-collapsed) .sidebar {
+    display: flex; position: absolute; inset: 0 0 52px 0; width: 100%; max-height: none; z-index: var(--z-drawer); overflow-y: auto; background: var(--bg-primary);
+  }
+  /* Carte : sélecteur Satellite sous la rangée des pastilles ; panne sur une ligne en bas. */
+  #app.ui-v2 .maplibregl-ctrl-top-right { top: 46px; }
+  /* Le zoom se fait aux doigts ; le bouton « France » reste, au-dessus de la panne et de la légende. */
+  #app.ui-v2 .maplibregl-ctrl-bottom-right .maplibregl-ctrl-group:has(.maplibregl-ctrl-zoom-in) { display: none; }
+  #app.ui-v2 .outages-now-banner { left: 10px; right: 10px; width: auto; max-width: none; transform: none; }
+  #app.ui-v2 .outages-now-banner .onb-head { flex-wrap: nowrap; min-height: 40px; }
+  #app.ui-v2 .outages-now-banner .onb-title { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  #app.ui-v2 .outages-now-banner:not(.is-open) .onb-meta { display: none; }
+  /* Le panneau ouvert donne déjà ses niveaux ; la mini-légende le recouvrait. */
+  #general-focus-key, #energy-focus-key { display: none; }
+  /* Gouvernement : pleine page, au-dessus des panneaux de la carte. */
+  #app.ui-v2 .right-sidebar { top: 0; max-width: none; z-index: var(--z-drawer); }
+  #app.ui-v2 .map-key-host { bottom: 40px; }
+  #app.ui-v2 .outages-now-banner { bottom: 86px; }
+  #app.ui-v2 .maplibregl-ctrl-bottom-right .maplibregl-ctrl-group { margin-bottom: 100px; }
+  #app.ui-v2 .fiche-close { min-width: 40px; min-height: 40px; }
+  #app.ui-v2[data-v2-theme="finance"] .fm-finance { padding: 14px 10px 24px; }
+}
+/* Pastilles de la carte avec leur nom, sur une rangée qui défile en haut (icônes seules auparavant : on ne savait pas ce qu'elles ouvraient). */
+@media (max-width: 699px) {
+  #app.ui-v2 .floating-panel-switcher { top: 8px; bottom: auto; left: 0; right: 0; max-width: none; padding: 2px 10px; justify-content: flex-start; }
+  #app.ui-v2 .floating-panel-switcher .floating-panel-switcher__chip,
+  #app.ui-v2 .floating-panel-switcher.is-icon-only .floating-panel-switcher__chip { flex: none; max-width: none; height: 34px; border-radius: 17px; font-size: 12px; }
+  #app.ui-v2 .floating-panel-switcher .floating-panel-switcher__label,
+  #app.ui-v2 .floating-panel-switcher.is-icon-only .floating-panel-switcher__label { display: block; }
+}

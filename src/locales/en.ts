@@ -2,7 +2,7 @@ const en = {
   app: {
     loadingMap: 'Loading map…',
     infoPagesAria: 'France Monitor information pages',
-    openModules: 'Show modules',
+    openModules: 'History and news',
     backToMap: 'Back to map',
     live: 'Live',
     languageSwitcher: 'Language switcher',

@@ -87,12 +87,17 @@ describe('barre « Panneaux ouverts » de la carte', () => {
       if (!block.includes('.floating-panel-switcher')) continue;
       // Le bloc mobile (≤ 768 px) ne fait que ramener la taille à celle d'origine et réduire le halo, couleurs gardées.
       if (/^@media \(max-width: 768px\)/.test(block)) continue;
+      // Téléphone (24/12/2026) : puces plus hautes, avec leur nom ; taille seulement, aucune couleur.
+      if (/^@media \(max-width: 699px\)/.test(block)) {
+        expect(block).not.toMatch(/--v2-brand|background:|border:|box-shadow:/);
+        continue;
+      }
       expect(block).not.toMatch(/--v2-brand|background:|border:|box-shadow:|border-radius:|font-size:/);
     }
     expect(css).not.toMatch(/@media \(min-width: 1101px\)\s*\{\s*#app\.ui-v2 \.floating-panel-switcher__chip/);
   });
 
-  it('v2 : sous 769 px le libellé reste caché (règle d\u2019affichage dans @media (min-width: 769px) seulement)', () => {
+  it('v2 : entre 700 et 768 px le libellé reste caché, le téléphone le montre dans sa propre règle (règle d\u2019affichage dans @media (min-width: 769px) seulement)', () => {
     const show = '#app.ui-v2 .floating-panel-switcher:not(.is-icon-only) .floating-panel-switcher__label { display: block; }';
     expect(css.split(show).length - 1).toBe(1);
     const at = css.indexOf(show);

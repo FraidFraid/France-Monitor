@@ -241,6 +241,7 @@ import {
 } from './components/layer-panel/traffic-legend.ts';
 import { fetchAirTrafficSnapshot } from './services/air-traffic.ts';
 import { fetchMarketData } from './services/finance.ts';
+import { blockLevel } from './services/financial-stability-levels.ts';
 import type { EventPressureResponse } from './types/index.ts';
 import type { ArchivedNoteSummary } from './services/situation-notes.ts';
 import { upcomingFromSources } from './services/upcoming.ts';
@@ -2802,7 +2803,17 @@ export class App {
     // carte individuelle de chaque enfant en CSS (main.css).
     const marketBand = document.createElement('div');
     marketBand.className = 'under-map-market-band';
-    underMapGrid.appendChild(marketBand);
+    if (this.uiV2) {
+      // Onglet Finance (24/12/2026) : page à part, à la place de la liste, de la carte et de la fiche (elle était cachée sous la carte).
+      const page = document.createElement('section');
+      page.className = 'fm-finance';
+      page.setAttribute('aria-label', 'Finance');
+      page.innerHTML = '<div class="fm-finance__head"><h2>Finance</h2><p>Tensions sur les marchés et cours des matières premières.</p></div>';
+      page.appendChild(marketBand);
+      this.container.querySelector('.main-container')?.appendChild(page);
+    } else {
+      underMapGrid.appendChild(marketBand);
+    }
 
     const marketStripContainer = document.createElement('div');
     marketStripContainer.className = 'under-map-market-band__col';
@@ -5193,7 +5204,7 @@ export class App {
     const theme = this.v2Theme;
     const keys: Array<keyof MapLayers> = theme === 'general'
       ? this.watchEntries.map((e) => e.key)
-      : theme === 'environment' || theme === 'anticipation' ? [] : theme === 'outages' ? [...OUTAGES_LAYER_KEYS]
+      : theme === 'environment' || theme === 'finance' || theme === 'anticipation' ? [] : theme === 'outages' ? [...OUTAGES_LAYER_KEYS]
         : THEME_LAYERS[theme].filter((k) => k !== 'news' && k !== 'pedestrianFlows');
     // En-tête du panneau de chaque pastille (dernière vue retenue par le cadre ; « Pression par département » = panneau « pressure »).
     return keys.map((key) => ({ key, label: label(key), level: this.watchLevelMap.get(key) ?? null, head: lastLayerHead(key === 'stability' ? 'pressure' : key) }));
@@ -5208,7 +5219,7 @@ export class App {
     const label = (key: keyof MapLayers): string => FLOATING_PANEL_DEFS.find((d) => d.id === key)?.label ?? key;
     const themeLevel = !q ? null : theme === 'general'
       ? (Object.values(q.themeLevels) as VigilanceLevel[]).reduce<VigilanceLevel | null>((m, l) => (m === null || LEVEL_RANK[l] > LEVEL_RANK[m] ? l : m), null)
-      : theme === 'environment' || theme === 'anticipation' ? null : q.themeLevels[theme];
+      : theme === 'environment' || theme === 'finance' || theme === 'anticipation' ? null : q.themeLevels[theme];
     return {
       themeName: themeLabel(theme),
       pastilles,
@@ -7359,6 +7370,7 @@ export class App {
     this.statusPanel?.updateSource(BCE_SOURCE_NAME, bceStatus(this.currentFinancialStability));
     this.statusPanel?.updateSource(SPREAD_SOURCE_NAME, spreadStatus(this.currentFinancialStability));
     this.renderFinancialStrip();
+    this.repaintPoste(); // voyant de l'onglet Finance
   }
 
   /** Rendu du bloc : le CAC 40 en repère vient du relevé TradingView déjà fait pour le score. */
@@ -9829,6 +9841,7 @@ export class App {
       markets: this.currentMarketData,
       commodities: this.currentCommodityData,
       outagesLevel: this.outagesNowLevel(),
+      financeLevel: blockLevel(this.currentFinancialStability?.data ?? null),
       sources: this.statusPanel?.getSources() ?? [],
       coverage: this.shownCoverage(env),
       archivedNotes: this.archivedNotes,

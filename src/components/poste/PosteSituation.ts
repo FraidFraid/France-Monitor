@@ -75,6 +75,8 @@ export interface PosteData {
   commodities: readonly CommodityData[];
   /** Panne en cours la plus grave (/api/outages/now) : niveau de l'onglet Pannes ; absent ou null sans réponse. */
   outagesLevel?: VigilanceLevel | null;
+  /** Stabilité financière : voyant de l'onglet Finance ; null tant que rien n'est lu. */
+  financeLevel?: VigilanceLevel | null;
   sources: readonly DataSourceStatus[];
   /** Sources lues par l'indice (App.scoreCoverage) : ligne d'état de la fiche France. */
   coverage?: ScoreCoverage | null;
@@ -338,13 +340,15 @@ export class PosteSituation {
     // Second clic sur le thème actif : sa fiche (spec 2026-09-29 § 7). Hors ordinateur, choisir un
     // thème ouvre aussi sa fiche (la fiche n'y est visible qu'en volet).
     // Anticipation (04/11/2026) : pas de fiche thème, sa salle tient la colonne de droite (l'onglet État sur mobile).
-    const hasFiche = theme !== 'general' && theme !== 'anticipation';
+    const hasFiche = theme !== 'general' && theme !== 'finance' && theme !== 'anticipation';
     if (theme === this.theme && hasFiche) {
       this.select(`theme:${theme}`);
       return;
     }
     this.setTheme(theme);
-    if (hasFiche && this.layout() !== 'desktop') this.select(`theme:${theme}`);
+    // Téléphone, onglet Carte : la carte filtrée reste visible ; un second appui sur le thème ouvre sa fiche.
+    const onPhoneMap = this.layout() === 'mobile' && this.tab === 'map';
+    if (hasFiche && this.layout() !== 'desktop' && !onPhoneMap) this.select(`theme:${theme}`);
   }
 
   /** Clé de la fiche ouverte (« theme:health », « event:42 »…) ; null : fiche par défaut. */
@@ -353,6 +357,7 @@ export class PosteSituation {
   }
 
   select(key: string | null): void {
+    if (key !== null) this.leaveFinance();
     if (key !== null) this.callbacks.onSelect(key);
     this.selection = key;
     this.render();
@@ -404,7 +409,13 @@ export class PosteSituation {
     this.restoreFocus(key);
   }
 
+  /** La page Finance remplace la liste, la carte et la fiche : ouvrir l'une d'elles ramène à la Vue générale. */
+  private leaveFinance(): void {
+    if (this.theme === 'finance') this.setTheme('general');
+  }
+
   setTab(tab: PosteTab): void {
+    this.leaveFinance();
     const mapShown = tab === 'map' && this.tab !== 'map';
     this.tab = tab;
     if (tab === 'fiche') this.selection = null; // l'onglet « France » montre la fiche du pays ou du thème
@@ -506,11 +517,12 @@ export class PosteSituation {
       lang,
     });
     this.newsWire.update(wireItems(queue.items, now), now, lang);
-    const franceOn = this.selection === 'france' || (this.selection === null && (this.layout() === 'desktop' || this.tab === 'fiche'));
-    this.themeBar.update({ selected: this.theme, franceOn, levels: national ? { general: national, ...queue.themeLevels } : null, lang });
+    const franceOn = this.theme !== 'finance' && (this.selection === 'france' || (this.selection === null && (this.layout() === 'desktop' || this.tab === 'fiche')));
+    this.themeBar.update({ selected: this.theme, franceOn, levels: national ? { general: national, ...queue.themeLevels, ...(data.financeLevel ? { finance: data.financeLevel } : {}) } : null, lang });
     this.workList.update({ view: viewWorkQueue(queue, this.theme, this.showAll), selectedKey: this.selection, ready: data.ready, lang, now, foreignOpen: this.foreignOpen });
     this.renderTabs(lang);
     this.roots.app.dataset.v2Tab = this.tab;
+    this.roots.app.dataset.v2Theme = this.theme;
     this.roots.app.dataset.v2Fiche = this.selection === null ? 'default' : 'open';
   }
 
@@ -717,7 +729,7 @@ export class PosteSituation {
       ['fiche', ficheLabel],
     ];
     const html = `<div class="v2-tabs" role="tablist">${tabs.map(([id, label]) => {
-      const on = this.tab === id;
+      const on = this.tab === id && this.theme !== 'finance'; // Finance remplace les trois onglets
       return `<button type="button" role="tab" class="v2-tab${on ? ' is-on' : ''}" data-tab="${id}" aria-selected="${on ? 'true' : 'false'}">${escapeHtml(label)}</button>`;
     }).join('')}</div>`;
     if (html === this.lastTabsHtml) return;
